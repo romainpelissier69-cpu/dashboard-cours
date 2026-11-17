@@ -1,0 +1,30 @@
+# Dashboard Cours — instructions pour Claude Code
+
+Application web personnelle (PWA) qui aide Romain, élève de Terminale, à organiser ses cours : matières, fiches de révision, échéances (DS, compositions), emploi du temps et planning de révision généré automatiquement.
+Spécification complète : `docs/SPEC.md`. Ne la relis pas en entier à chaque session : lis seulement les sections demandées dans le prompt.
+
+## Règles d'or
+- Réponds en français, de façon concise. Code, noms de variables et commits en anglais. Interface utilisateur en français.
+- Travaille sur UN seul jalon (milestone) par session. Avant tout jalon non trivial : propose un plan court et attends mon accord.
+- Lis uniquement les fichiers nécessaires. Pas de refactor, pas de renommage, pas de nouvelle dépendance sans me le demander.
+- Avant de dire « terminé » : `npm run lint`, `npm run test` et `npm run build` doivent passer. Indique le résultat en une ligne.
+- Un commit par jalon terminé (message court, impératif, en anglais). Ne pousse (`git push`) que si je le demande.
+- En cas d'ambiguïté sur le produit, pose UNE question courte plutôt que de deviner.
+- Ne jamais mettre de secret, de clé d'API ou de donnée personnelle dans le dépôt.
+
+## Stack (décidée, ne pas changer)
+React 18 + TypeScript + Vite · Tailwind CSS · framer-motion · lucide-react · Zustand (avec `persist`) · react-router en `HashRouter` · date-fns (locale `fr`) · zod · vite-plugin-pwa · Vitest.
+Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent dans le navigateur (localStorage via Zustand persist).
+
+## Conventions
+- Structure : `src/app` (routes, layout), `src/features/<nom>` (subjects, fiches, deadlines, schedule, planner, importer), `src/lib` (fonctions pures), `src/store`, `src/ui` (composants génériques).
+- La logique de calcul (planner, dates, scores) vit dans `src/lib` ou `src/features/planner` en fonctions PURES, testées avec Vitest. Les composants React n'ont pas de logique métier.
+- Dates stockées en chaîne locale `YYYY-MM-DD` et heures en `HH:mm` (jamais de `Date` sérialisée en UTC) pour éviter les bugs de fuseau. Fuseau Europe/Paris, semaine commençant le lundi, format 24 h.
+- Tous les tokens de design (couleurs, rayons, ombres) sont dans `tailwind.config` et `src/ui/tokens.ts`, afin de pouvoir refaire l'esthétique plus tard sans toucher aux écrans.
+- Markdown des fiches : rendu sans HTML brut (pas de `rehype-raw`).
+
+## Commandes
+`npm run dev` · `npm run build` · `npm run preview` · `npm run test` · `npm run lint`
+
+## Environnement
+PC Windows. Utilise des commandes compatibles PowerShell / Git Bash. Chemins avec `/` dans le code et la config.
