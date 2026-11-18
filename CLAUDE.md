@@ -5,7 +5,8 @@ Spécification complète : `docs/SPEC.md`. Ne la relis pas en entier à chaque s
 
 ## Règles d'or
 - Réponds en français, de façon concise. Code, noms de variables et commits en anglais. Interface utilisateur en français.
-- Travaille sur UN seul jalon (milestone) par session. Avant tout jalon non trivial : propose un plan court et attends mon accord.
+- Tu peux enchaîner plusieurs jalons dans la même session, dans l'ordre de §9, avec un commit par jalon.
+- Avant un jalon non trivial : propose un plan court et attends mon accord. Exception : si je te demande d'enchaîner des jalons en autonomie, écris le plan en une ligne et continue ; envoie-moi une notification seulement si tu es bloqué ou si une décision produit me revient.
 - Lis uniquement les fichiers nécessaires. Pas de refactor, pas de renommage, pas de nouvelle dépendance sans me le demander.
 - Avant de dire « terminé » : `npm run lint`, `npm run test` et `npm run build` doivent passer. Indique le résultat en une ligne.
 - Un commit par jalon terminé (message court, impératif, en anglais). Ne pousse (`git push`) que si je le demande.

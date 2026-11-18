@@ -145,7 +145,7 @@ Référence visuelle : un dashboard type « glass » — fond pastel (menthe, bl
 En v1 : appliquer cette palette via les tokens, cartes arrondies, une animation légère (framer-motion) sur l'apparition des cartes et le compte à rebours. Rien de plus. Aucun graphique en v1.
 Mise en page pensée pour écran de PC ; elle ne doit pas casser sur petit écran (responsive simple) mais n'est pas optimisée pour le téléphone.
 
-## §9. Jalons (un jalon = une session Claude Code = un commit)
+## §9. Jalons (un jalon = un commit ; plusieurs jalons peuvent s'enchaîner dans une même session)
 
 **M0 — Squelette en ligne.** Projet Vite/React/TS/Tailwind/PWA, page « Hello Dashboard », `HashRouter` avec 2 routes de test, manifest + icônes, lint/test/build OK, dépôt prêt à pousser. *Critères* : j'ouvre l'URL publique sur PC, je clique « Installer », l'app s'ouvre dans sa fenêtre avec une icône, un rechargement sur une sous-route ne casse rien, aucun bandeau parasite en bas à droite, l'app s'ouvre hors-ligne après une première visite.
 **M1 — Données et paramètres.** Types (§4), store persisté + migrations, export/import JSON de base, écran Paramètres, rappel de sauvegarde. Tests du store et des schémas zod.
@@ -161,7 +161,7 @@ Définition de « terminé » pour chaque jalon : critères du jalon + `lint`, `
 
 ## §10. Gestion des limites d'usage (consigne de travail)
 
-- Un jalon par session ; vider le contexte (`/clear`) entre deux jalons.
+- Plusieurs jalons peuvent s'enchaîner dans une même session ; un commit par jalon. `/clear` reste utile si la conversation devient très longue.
 - Pour M5 et M7 (les plus complexes) : plan d'abord, code ensuite.
 - Ne pas coller de gros documents dans la conversation ; me demander le fichier si nécessaire.
 - Réponses courtes : pas de récapitulatif des étapes, pas de ré-explication du code évident.
