@@ -8,8 +8,14 @@ import { pickData, useAppStore } from './useAppStore';
 
 describe('migrate', () => {
   it('returns empty data for garbage input', () => {
-    expect(migrate(null, 0)).toEqual(createEmptyData());
-    expect(migrate('oops', 0)).toEqual(createEmptyData());
+    expect(migrate(null, 0)).toEqual({ ...createEmptyData(), planMeta: null });
+    expect(migrate('oops', 0)).toEqual({ ...createEmptyData(), planMeta: null });
+  });
+
+  it('keeps valid plan metadata and drops invalid one', () => {
+    const planMeta = { generatedAt: '2026-11-18T10:00:00.000Z', alerts: [], fingerprint: 'abc' };
+    expect(migrate({ planMeta }, 1).planMeta).toEqual(planMeta);
+    expect(migrate({ planMeta: { generatedAt: 3 } }, 1).planMeta).toBeNull();
   });
 
   it('fills missing collections and settings with defaults', () => {
@@ -67,6 +73,32 @@ describe('operations', () => {
 
   it('drops revision tasks of a deleted deadline', () => {
     expect(ops.deleteDeadline(base, 'ds-1').revisionTasks.map((t) => t.id)).toEqual(['t2']);
+  });
+
+  it('upserts several busy slots and deletes one', () => {
+    const slot = { id: 'gym-lun', weekday: 1 as const, start: '18:15', end: '20:45', kind: 'sport' as const, label: 'Gym' };
+    const withSlots = ops.upsertBusySlots(base, [slot, { ...slot, id: 'gym-mer', weekday: 3 }]);
+    expect(withSlots.busySlots.map((s) => s.id)).toEqual(['gym-lun', 'gym-mer']);
+    const updated = ops.upsertBusySlots(withSlots, [{ ...slot, end: '20:30' }]);
+    expect(updated.busySlots.map((s) => s.end)).toEqual(['20:30', '20:45']);
+    expect(ops.deleteBusySlot(updated, 'gym-lun').busySlots.map((s) => s.id)).toEqual(['gym-mer']);
+  });
+
+  it('upserts and deletes manual blocks', () => {
+    const block = { id: 'dentiste', date: '2026-11-20', start: '17:00', end: '18:00', label: 'Dentiste' };
+    const withBlock = ops.upsertManualBlock(base, block);
+    expect(withBlock.manualBlocks).toEqual([block]);
+    expect(ops.deleteManualBlock(withBlock, 'dentiste').manualBlocks).toEqual([]);
+  });
+
+  it('checks a task and records the fiche as reviewed', () => {
+    const next = ops.setTaskDone(base, 't1', true, '2026-11-18');
+    expect(next.revisionTasks.find((t) => t.id === 't1')?.done).toBe(true);
+    expect(next.fiches.find((f) => f.id === 'fiche-1')?.lastReviewedAt).toBe('2026-11-18');
+    const unchecked = ops.setTaskDone(next, 't1', false, '2026-11-18');
+    expect(unchecked.revisionTasks.find((t) => t.id === 't1')?.done).toBe(false);
+    expect(unchecked.fiches.find((f) => f.id === 'fiche-1')?.lastReviewedAt).toBe('2026-11-18');
+    expect(ops.setTaskDone(base, 'unknown', true, '2026-11-18')).toBe(base);
   });
 });
 

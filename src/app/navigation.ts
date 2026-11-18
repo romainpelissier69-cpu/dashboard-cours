@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, Home, Settings, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarClock, CalendarDays, Home, Settings, type LucideIcon } from 'lucide-react';
 
 /** `alsoActiveOn`: other path prefixes that belong to this section (e.g. a fiche belongs to "Matières"). */
 export type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; alsoActiveOn?: string[] };
@@ -6,6 +6,7 @@ export type NavItem = { to: string; label: string; icon: LucideIcon; end?: boole
 // Data-driven so future modules can register their own entries.
 export const navItems: NavItem[] = [
   { to: '/', label: "Aujourd'hui", icon: Home, end: true },
+  { to: '/semaine', label: 'Semaine', icon: CalendarDays },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock },
   { to: '/matieres', label: 'Matières', icon: BookOpen, alsoActiveOn: ['/fiches/'] },
   { to: '/parametres', label: 'Paramètres', icon: Settings },

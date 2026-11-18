@@ -1,5 +1,6 @@
 import type { Deadline, DeadlineType, Fiche, Weight } from '../../lib/schemas';
 import { daysBetween } from '../../lib/dates';
+import { formatMinutes } from '../../lib/time';
 import type { BadgeTone } from '../../ui/Badge';
 
 export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
@@ -64,10 +65,6 @@ export function describeScope(deadline: Deadline, fiches: Fiche[]): string {
 export function formatTimeAndDuration(deadline: Pick<Deadline, 'startTime' | 'durationMin'>): string {
   const parts: string[] = [];
   if (deadline.startTime) parts.push(deadline.startTime);
-  if (deadline.durationMin) {
-    const h = Math.floor(deadline.durationMin / 60);
-    const m = deadline.durationMin % 60;
-    parts.push(h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`);
-  }
+  if (deadline.durationMin) parts.push(formatMinutes(deadline.durationMin));
   return parts.join(' · ');
 }

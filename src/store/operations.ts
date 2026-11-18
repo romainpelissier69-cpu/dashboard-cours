@@ -1,5 +1,14 @@
 // Pure state transitions on AppData. The Zustand store only wires them up.
-import type { Deadline, Fiche, Settings, Subject, TeacherProfile } from '../lib/schemas';
+import type {
+  BusySlot,
+  Deadline,
+  Fiche,
+  ManualBlock,
+  RevisionTask,
+  Settings,
+  Subject,
+  TeacherProfile,
+} from '../lib/schemas';
 import type { AppData } from './data';
 
 type WithId = { id: string };
@@ -80,4 +89,39 @@ export function deleteDeadline(data: AppData, deadlineId: string): AppData {
 
 export function updateSettings(data: AppData, patch: Partial<Settings>): AppData {
   return { ...data, settings: { ...data.settings, ...patch } };
+}
+
+export function upsertBusySlots(data: AppData, slots: BusySlot[]): AppData {
+  return { ...data, busySlots: slots.reduce((acc, slot) => upsertById(acc, slot), data.busySlots) };
+}
+
+export function deleteBusySlot(data: AppData, slotId: string): AppData {
+  return { ...data, busySlots: data.busySlots.filter((s) => s.id !== slotId) };
+}
+
+export function upsertManualBlock(data: AppData, block: ManualBlock): AppData {
+  return { ...data, manualBlocks: upsertById(data.manualBlocks, block) };
+}
+
+export function deleteManualBlock(data: AppData, blockId: string): AppData {
+  return { ...data, manualBlocks: data.manualBlocks.filter((b) => b.id !== blockId) };
+}
+
+export function replaceRevisionTasks(data: AppData, tasks: RevisionTask[]): AppData {
+  return { ...data, revisionTasks: tasks };
+}
+
+/** Checks or unchecks a revision task; checking it also records the fiche as reviewed today. */
+export function setTaskDone(data: AppData, taskId: string, done: boolean, today: string): AppData {
+  const task = data.revisionTasks.find((t) => t.id === taskId);
+  if (!task) return data;
+  return {
+    ...data,
+    revisionTasks: data.revisionTasks.map((t) => (t.id === taskId ? { ...t, done } : t)),
+    fiches: done
+      ? data.fiches.map((f) =>
+          f.id === task.ficheId && (!f.lastReviewedAt || f.lastReviewedAt < today) ? { ...f, lastReviewedAt: today } : f,
+        )
+      : data.fiches,
+  };
 }

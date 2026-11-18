@@ -3,6 +3,7 @@ import { Layout } from './Layout';
 import { HomePage } from './pages/HomePage';
 import { DeadlinesPage } from '../features/deadlines/DeadlinesPage';
 import { FichePage } from '../features/fiches/FichePage';
+import { WeekPage } from '../features/schedule/WeekPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { SubjectPage } from '../features/subjects/SubjectPage';
 import { SubjectsPage } from '../features/subjects/SubjectsPage';
@@ -12,6 +13,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="semaine" element={<WeekPage />} />
         <Route path="echeances" element={<DeadlinesPage />} />
         <Route path="matieres" element={<SubjectsPage />} />
         <Route path="matieres/:subjectId" element={<SubjectPage />} />

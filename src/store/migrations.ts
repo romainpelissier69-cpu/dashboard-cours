@@ -1,19 +1,29 @@
-import { COLLECTION_KEYS, createEmptyData, type AppData } from './data';
+import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from './data';
 
 /** Bump when the persisted shape changes, and add a step in {@link migrate}. */
 export const SCHEMA_VERSION = 1;
 
 export const STORAGE_KEY = 'dashboard-cours:v1';
 
+/** What is saved in localStorage: the user's data plus derived planner metadata. */
+export type PersistedState = AppData & { planMeta: PlanMeta | null };
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readPlanMeta(value: unknown): PlanMeta | null {
+  if (!isRecord(value)) return null;
+  const { generatedAt, alerts, fingerprint } = value;
+  if (typeof generatedAt !== 'string' || typeof fingerprint !== 'string' || !Array.isArray(alerts)) return null;
+  return { generatedAt, fingerprint, alerts: alerts as PlanMeta['alerts'] };
 }
 
 /**
  * Brings persisted data from any older version to the current shape.
  * Missing collections or settings are filled with defaults; unknown keys are dropped.
  */
-export function migrate(persisted: unknown, fromVersion: number): AppData {
+export function migrate(persisted: unknown, fromVersion: number): PersistedState {
   const source = isRecord(persisted) ? persisted : {};
   const data = createEmptyData();
 
@@ -27,5 +37,5 @@ export function migrate(persisted: unknown, fromVersion: number): AppData {
   if (isRecord(source.settings)) {
     data.settings = { ...data.settings, ...(source.settings as Partial<AppData['settings']>) };
   }
-  return data;
+  return { ...data, planMeta: readPlanMeta(source.planMeta) };
 }

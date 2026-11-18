@@ -9,8 +9,13 @@ import {
   type Subject,
   type TeacherProfile,
 } from '../lib/schemas';
+/** Revision time (minutes) the planner could not place before a deadline. */
+export type PlanAlert = { deadlineId: string; missingMin: number };
 
-/** Everything the app persists. */
+/** Last generated revision plan: when, what could not be placed, and on which data (to detect a stale plan). */
+export type PlanMeta = { generatedAt: string; alerts: PlanAlert[]; fingerprint: string };
+
+/** Everything the user owns (exported in backups). */
 export type AppData = {
   subjects: Subject[];
   teachers: TeacherProfile[];
