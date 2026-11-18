@@ -1,0 +1,37 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-11-20T21:30:00+01:00",
+  "fiches": [
+    {
+      "id": "exemple-histoire-2026-11-17-japon",
+      "subjectId": "exemple-histoire",
+      "title": "Le Japon, une puissance économique",
+      "courseDate": "2026-11-17",
+      "contentMd": "# Le Japon\n\n## Points clés\n\n1. Reconstruction rapide après 1945.\n2. *Haute croissance* des années 1950-1970.\n3. Puissance technologique et culturelle (*soft power*).\n\n**Notion** : la « décennie perdue » des années 1990.\n\n## Ajout du 20/11\n\n- Vieillissement de la population : un défi majeur.",
+      "tags": ["Asie", "économie", "démographie"],
+      "status": "a_revoir"
+    },
+    {
+      "id": "exemple-maths-2026-11-19-suites",
+      "subjectId": "exemple-maths",
+      "title": "Suites numériques : récurrence",
+      "courseDate": "2026-11-19",
+      "contentMd": "# Raisonnement par récurrence\n\n1. **Initialisation** : vérifier la propriété au premier rang.\n2. **Hérédité** : supposer P(n) vraie et démontrer P(n+1).\n3. **Conclusion** : P(n) est vraie pour tout n.\n\n```\nExemple : u(n+1) = 2u(n) + 1, u(0) = 0\n```",
+      "tags": ["suites", "méthode"],
+      "status": "moyen"
+    }
+  ],
+  "deadlines": [
+    {
+      "id": "exemple-compo-maths-2027-02-01",
+      "subjectId": "exemple-maths",
+      "title": "Composition de maths",
+      "type": "composition",
+      "date": "2027-02-01",
+      "durationMin": 240,
+      "weight": 3,
+      "ficheIds": []
+    }
+  ]
+}

@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
-// French error messages for built-in checks.
-z.config(z.locales.fr());
+// French error messages for built-in checks, with a plainer message for missing fields.
+z.config({
+  ...z.locales.fr(),
+  customError: (issue) =>
+    issue.code === 'invalid_type' && issue.input === undefined ? 'Champ obligatoire manquant' : undefined,
+});
 
 function isRealDate(value: string): boolean {
   const [y, m, d] = value.split('-').map(Number);
@@ -154,12 +158,17 @@ export const DEFAULT_SETTINGS: Settings = {
   baseMinutesPerFiche: 30,
 };
 
-/** Formats zod issues as French messages with a readable field path, e.g. `fiches[2].courseDate : Date inexistante`. */
+/** Technical path of a field, e.g. `fiches[2].courseDate`. */
+export function formatPath(path: readonly PropertyKey[]): string {
+  return path
+    .map((part, index) => (typeof part === 'number' ? `[${part}]` : `${index === 0 ? '' : '.'}${String(part)}`))
+    .join('');
+}
+
+/** Formats zod issues as French messages with their field path, e.g. `fiches[2].courseDate : Date inexistante`. */
 export function formatIssues(error: z.ZodError): string[] {
   return error.issues.map((issue) => {
-    const path = issue.path
-      .map((part, index) => (typeof part === 'number' ? `[${part}]` : `${index === 0 ? '' : '.'}${String(part)}`))
-      .join('');
+    const path = formatPath(issue.path);
     return path ? `${path} : ${issue.message}` : issue.message;
   });
 }

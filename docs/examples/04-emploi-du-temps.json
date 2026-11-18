@@ -1,0 +1,23 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-11-18T18:00:00+01:00",
+  "busySlots": [
+    { "id": "exemple-lycee-lundi", "weekday": 1, "start": "08:00", "end": "17:00", "kind": "cours", "label": "Lycée" },
+    { "id": "exemple-trajet-lundi", "weekday": 1, "start": "17:00", "end": "17:20", "kind": "autre", "label": "Trajet" },
+    { "id": "exemple-sport-mercredi", "weekday": 3, "start": "14:00", "end": "16:00", "kind": "sport", "label": "Sport" },
+    { "id": "exemple-maths-mardi", "weekday": 2, "start": "10:00", "end": "12:00", "kind": "cours", "label": "Maths", "subjectId": "exemple-maths" }
+  ],
+  "manualBlocks": [
+    { "id": "exemple-rendez-vous-2026-11-25", "date": "2026-11-25", "start": "17:30", "end": "18:30", "label": "Rendez-vous" }
+  ],
+  "settings": {
+    "dayStart": "08:30",
+    "dayEnd": "21:30",
+    "maxMinutesPerDayWeek": 90,
+    "maxMinutesPerDayWeekend": 180,
+    "sessionMinMin": 20,
+    "sessionMaxMin": 45,
+    "baseMinutesPerFiche": 30
+  }
+}

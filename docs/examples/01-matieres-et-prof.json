@@ -1,0 +1,24 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-11-17T21:30:00+01:00",
+  "subjects": [
+    { "id": "exemple-histoire", "name": "Histoire-Géo (exemple)", "color": "#7bc4a4", "coef": 6 },
+    { "id": "exemple-maths", "name": "Maths (exemple)", "color": "#f8c9b0", "coef": 16 }
+  ],
+  "teachers": [
+    {
+      "id": "exemple-prof-histoire",
+      "name": "M. Exemple",
+      "subjectId": "exemple-histoire",
+      "expectations": [
+        "Une problématique posée dès l'introduction",
+        "Des dates et des acteurs précis",
+        "Un plan apparent en deux ou trois parties"
+      ],
+      "pitfalls": ["Réciter le cours sans répondre au sujet", "Oublier la conclusion"],
+      "methodNotes": "## Méthode de la composition\n\n1. **Analyser** les termes du sujet et ses bornes.\n2. Formuler une *problématique*.\n3. Construire le plan au brouillon avant de rédiger.",
+      "updatedAt": "2026-11-17"
+    }
+  ]
+}

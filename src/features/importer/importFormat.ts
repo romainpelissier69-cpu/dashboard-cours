@@ -1,16 +1,18 @@
-// Import / export format (SPEC §7). Pure functions, no React.
+// Import / export format (SPEC §7): the "contract" with the Claude chat. Pure functions, no React.
 import { z } from 'zod';
 import {
   busySlotSchema,
   deadlineSchema,
   ficheSchema,
-  formatIssues,
+  formatPath,
   manualBlockSchema,
   revisionTaskSchema,
   settingsSchema,
   subjectSchema,
   teacherProfileSchema,
+  type Fiche,
 } from '../../lib/schemas';
+import { formatShortDate } from '../../lib/dates';
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { upsertById, upsertTeacher } from '../../store/operations';
 
@@ -48,31 +50,184 @@ export type ImportPayload = z.infer<typeof importPayloadSchema>;
 
 export type ParseResult = { ok: true; payload: ImportPayload } | { ok: false; errors: string[] };
 
-/** Parses and validates raw JSON text (size, syntax, strict schema). */
+/**
+ * Pulls the JSON object out of what was pasted: the content of a ``` code block when there is one
+ * (a chat answer), otherwise everything from the first "{" to the last "}".
+ */
+export function extractJson(text: string): string {
+  // The closing fence must start a line: "```" inside a JSON string (fiche with code) never does.
+  const fenced = /```[\w-]*[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/.exec(text);
+  if (fenced) return fenced[1].trim();
+  const BYTE_ORDER_MARK = 0xfeff;
+  const trimmed = (text.charCodeAt(0) === BYTE_ORDER_MARK ? text.slice(1) : text).trim();
+  if (trimmed.startsWith('{')) return trimmed;
+  const start = trimmed.indexOf('{');
+  const end = trimmed.lastIndexOf('}');
+  return start !== -1 && end > start ? trimmed.slice(start, end + 1) : trimmed;
+}
+
+/** French explanation of a JSON syntax error, with the line and column when the browser gives them. */
+function describeJsonError(error: unknown, source: string): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/end of (json )?(input|data)/i.test(message)) {
+    return 'JSON incomplet : le bloc semble coupé à la fin (accolade ou crochet manquant). Recopie-le en entier.';
+  }
+  let line: number | undefined;
+  let column: number | undefined;
+  const lineColumn = /line (\d+) column (\d+)/i.exec(message);
+  const position = /position (\d+)/i.exec(message);
+  if (lineColumn) {
+    line = Number(lineColumn[1]);
+    column = Number(lineColumn[2]);
+  } else if (position) {
+    const before = source.slice(0, Number(position[1]));
+    line = before.split('\n').length;
+    column = before.length - before.lastIndexOf('\n');
+  }
+  const where = line !== undefined ? ` à la ligne ${line}, colonne ${column}` : '';
+  return `JSON invalide${where} : vérifie les virgules, les guillemets et les accolades à cet endroit.`;
+}
+
+const ITEM_LABELS: Record<CollectionKey, string> = {
+  subjects: 'Matière',
+  teachers: 'Profil de prof',
+  fiches: 'Fiche',
+  deadlines: 'Échéance',
+  busySlots: 'Créneau',
+  manualBlocks: 'Indisponibilité',
+  revisionTasks: 'Tâche de révision',
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  id: 'identifiant',
+  name: 'nom',
+  title: 'titre',
+  color: 'couleur',
+  coef: 'coefficient',
+  teacherId: 'profil de prof (teacherId)',
+  subjectId: 'matière (subjectId)',
+  expectations: "ce qu'il valorise",
+  pitfalls: "ce qu'il sanctionne",
+  methodNotes: 'notes de méthode',
+  updatedAt: 'date de mise à jour',
+  courseDate: 'date du cours',
+  contentMd: 'contenu',
+  tags: 'mots-clés',
+  status: 'statut',
+  lastReviewedAt: 'dernière révision',
+  type: 'type',
+  date: 'date',
+  startTime: 'heure de début',
+  durationMin: 'durée en minutes',
+  weight: 'importance',
+  ficheIds: 'fiches du périmètre (ficheIds)',
+  weekday: 'jour',
+  start: 'début',
+  end: 'fin',
+  kind: 'type',
+  label: 'libellé',
+  deadlineId: 'échéance (deadlineId)',
+  ficheId: 'fiche (ficheId)',
+  pass: 'passe',
+  done: 'faite',
+  dayStart: 'début de journée',
+  dayEnd: 'fin de journée',
+  maxMinutesPerDayWeek: 'révision max. en semaine',
+  maxMinutesPerDayWeekend: 'révision max. le week-end',
+  sessionMinMin: 'session minimale',
+  sessionMaxMin: 'session maximale',
+  baseMinutesPerFiche: 'temps de base par fiche',
+  lastExportAt: 'dernier export',
+};
+
+function isCollectionKey(value: unknown): value is CollectionKey {
+  return typeof value === 'string' && (COLLECTION_KEYS as readonly string[]).includes(value);
+}
+
+/** A short name for a raw (possibly invalid) item: its title, name, label or id. */
+function rawItemName(raw: unknown): string | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const record = raw as Record<string, unknown>;
+  const name = [record.title, record.name, record.label, record.id].find((v) => typeof v === 'string' && v.trim());
+  if (typeof name !== 'string') return undefined;
+  return name.length > 40 ? `${name.slice(0, 39)}…` : name;
+}
+
+/** Human description of where an error is, e.g. "Fiche n°2 « Japon » › date du cours". */
+export function describeIssuePath(path: readonly PropertyKey[], json: unknown): string {
+  if (path.length === 0) return 'Bloc JSON';
+  const [first, second] = path;
+  const parts: string[] = [];
+  let rest: readonly PropertyKey[];
+  if (isCollectionKey(first) && typeof second === 'number') {
+    const raw = (json as Record<string, unknown[] | undefined> | null)?.[first]?.[second];
+    const name = rawItemName(raw);
+    parts.push(`${ITEM_LABELS[first]} n°${second + 1}${name ? ` « ${name} »` : ''}`);
+    rest = path.slice(2);
+  } else if (isCollectionKey(first)) {
+    parts.push(`Liste « ${first} »`);
+    rest = path.slice(1);
+  } else if (first === 'settings') {
+    parts.push('Paramètres');
+    rest = path.slice(1);
+  } else {
+    parts.push(`Champ « ${String(first)} »`);
+    rest = path.slice(1);
+  }
+  for (const part of rest) parts.push(typeof part === 'number' ? `n°${part + 1}` : (FIELD_LABELS[String(part)] ?? String(part)));
+  return parts.join(' › ');
+}
+
+/** One clear French message per problem, with the technical path in parentheses for Claude. */
+export function formatImportIssues(error: z.ZodError, json: unknown): string[] {
+  return error.issues.map((issue) => {
+    const technical = issue.path.length > 1 ? ` (${formatPath(issue.path)})` : '';
+    return `${describeIssuePath(issue.path, json)} : ${issue.message}${technical}`;
+  });
+}
+
+/** Parses and validates pasted text or a file: size, JSON syntax, strict schema. */
 export function parseImport(text: string): ParseResult {
   if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
-    return { ok: false, errors: ['Fichier trop volumineux (1 Mo maximum).'] };
+    return { ok: false, errors: ['Bloc trop volumineux (1 Mo maximum).'] };
   }
+  const source = extractJson(text);
+  if (!source) return { ok: false, errors: ['Le bloc est vide.'] };
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(source);
   } catch (error) {
-    return { ok: false, errors: [`JSON invalide : ${(error as Error).message}`] };
+    return { ok: false, errors: [describeJsonError(error, source)] };
   }
   const result = importPayloadSchema.safeParse(json);
-  if (!result.success) return { ok: false, errors: formatIssues(result.error) };
+  if (!result.success) return { ok: false, errors: formatImportIssues(result.error, json) };
   return { ok: true, payload: result.data };
 }
 
+export type ApplyOptions = {
+  /** Keep the status and last review date of fiches that already exist (default: replace them). */
+  keepProgress?: boolean;
+};
+
+function withProgressOf(incoming: Fiche, existing: Fiche): Fiche {
+  const { lastReviewedAt: _ignored, ...rest } = incoming;
+  void _ignored;
+  return { ...rest, status: existing.status, ...(existing.lastReviewedAt ? { lastReviewedAt: existing.lastReviewedAt } : {}) };
+}
+
 /** Upserts every item of the payload by id. Never deletes anything. */
-export function applyImport(data: AppData, payload: ImportPayload): AppData {
+export function applyImport(data: AppData, payload: ImportPayload, options: ApplyOptions = {}): AppData {
   let next: AppData = { ...data };
   for (const subject of payload.subjects ?? []) {
     const existing = next.subjects.find((s) => s.id === subject.id);
-    next.subjects = upsertById(next.subjects, { ...subject, teacherId: subject.teacherId ?? existing?.teacherId });
+    const teacherId = subject.teacherId ?? existing?.teacherId;
+    next.subjects = upsertById(next.subjects, { ...subject, ...(teacherId ? { teacherId } : {}) });
   }
   for (const teacher of payload.teachers ?? []) next = upsertTeacher(next, teacher);
-  for (const fiche of payload.fiches ?? []) next.fiches = upsertById(next.fiches, fiche);
+  for (const fiche of payload.fiches ?? []) {
+    const existing = options.keepProgress ? next.fiches.find((f) => f.id === fiche.id) : undefined;
+    next.fiches = upsertById(next.fiches, existing ? withProgressOf(fiche, existing) : fiche);
+  }
   for (const deadline of payload.deadlines ?? []) next.deadlines = upsertById(next.deadlines, deadline);
   for (const slot of payload.busySlots ?? []) next.busySlots = upsertById(next.busySlots, slot);
   for (const block of payload.manualBlocks ?? []) next.manualBlocks = upsertById(next.manualBlocks, block);
@@ -126,40 +281,118 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   revisionTasks: 'Tâches de révision',
 };
 
-export type ImportSummaryLine = { key: CollectionKey; created: number; updated: number };
+export type ItemChange = 'new' | 'updated' | 'unchanged';
 
-export function summarizeImport(data: AppData, payload: ImportPayload): ImportSummaryLine[] {
-  const lines: ImportSummaryLine[] = [];
+export type PreviewItem = { id: string; label: string; change: ItemChange };
+
+export type ImportSummaryLine = { key: CollectionKey; created: number; updated: number; unchanged: number };
+
+/** JSON with sorted keys, to compare objects whatever their key order. */
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** Every item of the payload, with what importing it would do. */
+export function previewItems(
+  data: AppData,
+  payload: ImportPayload,
+  options: ApplyOptions = {},
+): Partial<Record<CollectionKey, PreviewItem[]>> {
+  const applied = applyImport(data, payload, options);
+  const result: Partial<Record<CollectionKey, PreviewItem[]>> = {};
   for (const key of COLLECTION_KEYS) {
     const incoming = payload[key] ?? [];
     if (incoming.length === 0) continue;
-    const existingIds = new Set(data[key].map((item) => item.id));
-    const updated = incoming.filter((item) => existingIds.has(item.id)).length;
-    lines.push({ key, created: incoming.length - updated, updated });
+    const before = new Map<string, unknown>(data[key].map((item) => [item.id, item]));
+    const after = new Map<string, unknown>(applied[key].map((item) => [item.id, item]));
+    result[key] = incoming.map((item) => {
+      const existing = before.get(item.id);
+      const change: ItemChange = !existing
+        ? 'new'
+        : stableStringify(existing) === stableStringify(after.get(item.id))
+          ? 'unchanged'
+          : 'updated';
+      return { id: item.id, label: rawItemName(item) ?? item.id, change };
+    });
   }
-  return lines;
+  return result;
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count > 1 ? pluralForm : singular}`;
 }
 
-/** e.g. "Fiches : 3 ajouts, 1 mise à jour". */
+/** e.g. "Fiches : 3 ajouts, 1 mise à jour, 2 sans changement". */
 export function formatSummaryLine(line: ImportSummaryLine): string {
   const parts: string[] = [];
   if (line.created) parts.push(plural(line.created, 'ajout', 'ajouts'));
   if (line.updated) parts.push(plural(line.updated, 'mise à jour', 'mises à jour'));
+  if (line.unchanged) parts.push(`${line.unchanged} sans changement`);
   return `${COLLECTION_LABELS[line.key]} : ${parts.join(', ')}`;
 }
 
-export type ImportPreview = { summary: ImportSummaryLine[]; settingsReplaced: boolean; errors: string[] };
+export type ImportPreview = {
+  summary: ImportSummaryLine[];
+  items: Partial<Record<CollectionKey, PreviewItem[]>>;
+  settingsReplaced: boolean;
+  /** Broken links: the import cannot be applied. */
+  errors: string[];
+  /** Worth knowing, but the import can still be applied. */
+  warnings: string[];
+  /** Existing fiches whose status or last review date differs in the payload. */
+  progressConflicts: number;
+  /** True when applying would change nothing. */
+  nothingToDo: boolean;
+};
 
 /** What an import would change, and whether the result would be consistent. */
-export function previewImport(data: AppData, payload: ImportPayload): ImportPreview {
+export function previewImport(
+  data: AppData,
+  payload: ImportPayload,
+  options: ApplyOptions & { today?: string } = {},
+): ImportPreview {
+  const items = previewItems(data, payload, options);
+  const summary: ImportSummaryLine[] = COLLECTION_KEYS.filter((key) => items[key]).map((key) => ({
+    key,
+    created: items[key]!.filter((i) => i.change === 'new').length,
+    updated: items[key]!.filter((i) => i.change === 'updated').length,
+    unchanged: items[key]!.filter((i) => i.change === 'unchanged').length,
+  }));
+
+  const warnings: string[] = [];
+  if (options.today) {
+    for (const d of payload.deadlines ?? []) {
+      if (d.date < options.today) warnings.push(`Échéance « ${d.title} » : date déjà passée (${formatShortDate(d.date)}).`);
+    }
+  }
+  for (const f of payload.fiches ?? []) {
+    if (!f.contentMd.trim()) warnings.push(`Fiche « ${f.title} » : contenu vide.`);
+  }
+
+  const existingFiches = new Map(data.fiches.map((f) => [f.id, f]));
+  const progressConflicts = (payload.fiches ?? []).filter((f) => {
+    const existing = existingFiches.get(f.id);
+    return existing && (existing.status !== f.status || existing.lastReviewedAt !== f.lastReviewedAt);
+  }).length;
+
+  const settingsReplaced =
+    payload.settings !== undefined && stableStringify(payload.settings) !== stableStringify(data.settings);
+
   return {
-    summary: summarizeImport(data, payload),
-    settingsReplaced: payload.settings !== undefined,
-    errors: checkReferences(applyImport(data, payload)),
+    summary,
+    items,
+    settingsReplaced,
+    errors: checkReferences(applyImport(data, payload, options)),
+    warnings,
+    progressConflicts,
+    nothingToDo: !settingsReplaced && summary.every((line) => line.created === 0 && line.updated === 0),
   };
 }
 

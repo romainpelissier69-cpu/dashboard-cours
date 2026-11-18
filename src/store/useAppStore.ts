@@ -11,7 +11,7 @@ import type {
   TeacherProfile,
 } from '../lib/schemas';
 import { todayLocal } from '../lib/dates';
-import { applyImport, type ImportPayload } from '../features/importer/importFormat';
+import { applyImport, type ApplyOptions, type ImportPayload } from '../features/importer/importFormat';
 import { createEmptyData, type AppData, type PlanMeta } from './data';
 import { migrate, SCHEMA_VERSION, STORAGE_KEY, type PersistedState } from './migrations';
 import * as ops from './operations';
@@ -33,7 +33,7 @@ type Actions = {
   setTaskDone: (taskId: string, done: boolean) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   markExported: (date: string) => void;
-  importPayload: (payload: ImportPayload) => void;
+  importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
 };
 
 export type AppState = PersistedState & Actions;
@@ -74,7 +74,7 @@ export const useAppStore = create<AppState>()(
         setTaskDone: (id, done) => apply((d) => ops.setTaskDone(d, id, done, todayLocal())),
         updateSettings: (patch) => apply((d) => ops.updateSettings(d, patch)),
         markExported: (date) => apply((d) => ops.updateSettings(d, { lastExportAt: date })),
-        importPayload: (payload) => apply((d) => applyImport(d, payload)),
+        importPayload: (payload, options) => apply((d) => applyImport(d, payload, options)),
       };
     },
     {

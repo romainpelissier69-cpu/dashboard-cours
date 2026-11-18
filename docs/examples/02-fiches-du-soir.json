@@ -1,0 +1,38 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-11-17T21:45:00+01:00",
+  "fiches": [
+    {
+      "id": "exemple-histoire-2026-11-17-chine",
+      "subjectId": "exemple-histoire",
+      "title": "La Chine depuis 1949 : repères",
+      "courseDate": "2026-11-17",
+      "contentMd": "# La Chine depuis 1949\n\n## Repères chronologiques\n\n| Date | Événement |\n|---|---|\n| 1949 | Proclamation de la République populaire |\n| 1978 | Début des réformes économiques |\n| 2001 | Entrée dans l'OMC |\n\n## À retenir\n\n- **Puissance économique** : « atelier du monde », puis montée en gamme.\n- **Puissance politique** : membre permanent du Conseil de sécurité.\n  - Affirmation régionale en mer de Chine.\n\n> Astuce : relier chaque date à un acteur et à une conséquence.",
+      "tags": ["Asie", "puissance", "dates"],
+      "status": "a_revoir"
+    },
+    {
+      "id": "exemple-histoire-2026-11-17-japon",
+      "subjectId": "exemple-histoire",
+      "title": "Le Japon, une puissance économique",
+      "courseDate": "2026-11-17",
+      "contentMd": "# Le Japon\n\n## Points clés\n\n1. Reconstruction rapide après 1945.\n2. *Haute croissance* des années 1950-1970.\n3. Puissance technologique et culturelle (*soft power*).\n\n**Notion** : la « décennie perdue » des années 1990.",
+      "tags": ["Asie", "économie"],
+      "status": "a_revoir"
+    }
+  ],
+  "deadlines": [
+    {
+      "id": "exemple-ds-histoire-2026-12-07",
+      "subjectId": "exemple-histoire",
+      "title": "DS d'histoire : l'Asie",
+      "type": "DS",
+      "date": "2026-12-07",
+      "startTime": "13:45",
+      "durationMin": 110,
+      "weight": 2,
+      "ficheIds": ["exemple-histoire-2026-11-17-chine", "exemple-histoire-2026-11-17-japon"]
+    }
+  ]
+}

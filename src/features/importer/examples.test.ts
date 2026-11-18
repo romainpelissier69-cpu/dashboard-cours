@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { createEmptyData } from '../../store/data';
+import { applyImport, parseImport, previewImport } from './importFormat';
+
+// Every example of docs/examples, as raw text, sorted by file name.
+const files = Object.entries(
+  import.meta.glob<string>('/docs/examples/*.json', { query: '?raw', import: 'default', eager: true }),
+).sort(([a], [b]) => a.localeCompare(b));
+
+const validExamples = files.filter(([path]) => !path.includes('erreurs'));
+
+describe('docs/examples', () => {
+  it('contains the documented examples', () => {
+    expect(files.map(([path]) => path.split('/').pop())).toEqual([
+      '01-matieres-et-prof.json',
+      '02-fiches-du-soir.json',
+      '03-mise-a-jour.json',
+      '04-emploi-du-temps.json',
+      'erreurs-exemple.json',
+    ]);
+  });
+
+  it('valid examples import in order on an empty app, without broken links', () => {
+    let data = createEmptyData();
+    for (const [path, text] of validExamples) {
+      const parsed = parseImport(text);
+      expect(parsed.ok, path).toBe(true);
+      if (!parsed.ok) continue;
+      const preview = previewImport(data, parsed.payload);
+      expect(preview.errors, path).toEqual([]);
+      expect(preview.nothingToDo, path).toBe(false);
+      data = applyImport(data, parsed.payload);
+    }
+    expect(data.fiches.map((f) => f.id)).toEqual([
+      'exemple-histoire-2026-11-17-chine',
+      'exemple-histoire-2026-11-17-japon',
+      'exemple-maths-2026-11-19-suites',
+    ]);
+  });
+
+  it('the update example updates a fiche of the evening example', () => {
+    let data = createEmptyData();
+    for (const [, text] of validExamples.slice(0, 2)) {
+      const parsed = parseImport(text);
+      if (parsed.ok) data = applyImport(data, parsed.payload);
+    }
+    const update = parseImport(validExamples[2][1]);
+    expect(update.ok).toBe(true);
+    if (update.ok) {
+      expect(previewImport(data, update.payload).items.fiches?.map((i) => i.change)).toEqual(['updated', 'new']);
+    }
+  });
+
+  it('the error example shows clear messages', () => {
+    const [, text] = files.find(([path]) => path.includes('erreurs'))!;
+    const parsed = parseImport(text);
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.errors).toEqual(
+      expect.arrayContaining([
+        'Champ « version » : Version 1 attendue',
+        'Fiche n°1 « Fiche avec une date impossible » › date du cours : Date inexistante (fiches[0].courseDate)',
+        expect.stringMatching(/^Fiche n°2 « Fiche en double.* › statut : Option invalide/),
+        expect.stringMatching(/^Fiche n°2 « Fiche en double.* : Clé non reconnue/),
+      ]),
+    );
+  });
+});

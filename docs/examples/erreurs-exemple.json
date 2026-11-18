@@ -1,0 +1,24 @@
+{
+  "format": "dashboard-import",
+  "fiches": [
+    {
+      "id": "exemple-erreur-1",
+      "subjectId": "exemple-histoire",
+      "title": "Fiche avec une date impossible",
+      "courseDate": "2026-02-30",
+      "contentMd": "Contenu",
+      "tags": [],
+      "status": "a_revoir"
+    },
+    {
+      "id": "exemple-erreur-1",
+      "subjectId": "exemple-histoire",
+      "title": "Fiche en double, avec un champ inconnu et un statut faux",
+      "courseDate": "2026-11-17",
+      "contentMd": "Contenu",
+      "tags": [],
+      "status": "parfait",
+      "couleur": "rouge"
+    }
+  ]
+}
