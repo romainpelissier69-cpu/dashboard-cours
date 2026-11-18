@@ -7,12 +7,13 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
 import { PageHeader } from '../../ui/PageHeader';
-import { addDays, currentTimeLocal, formatDateTime, formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
+import { addDays, formatDateTime, formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
 import type { RevisionTask } from '../../lib/schemas';
 import { formatMinutes } from '../../lib/time';
 import { pickData, useAppStore } from '../../store/useAppStore';
-import { PASS_LABELS } from '../schedule/schedule';
-import { buildPlanInput, deadlinesWithoutFiches, generatePlan, groupByDate, planFingerprint } from './planner';
+import { activeAlerts, deadlinesWithoutFiches, groupByDate, planFingerprint } from './planner';
+import { TaskRow } from './TaskRow';
+import { usePlanGenerator } from './usePlanGenerator';
 
 function dayTitle(date: string, today: string): string {
   const long = formatLongDate(date);
@@ -25,8 +26,8 @@ function dayTitle(date: string, today: string): string {
 export function PlanningPage() {
   const data = useAppStore(useShallow(pickData));
   const planMeta = useAppStore((s) => s.planMeta);
-  const applyPlan = useAppStore((s) => s.applyPlan);
   const setTaskDone = useAppStore((s) => s.setTaskDone);
+  const generate = usePlanGenerator();
   const [showPast, setShowPast] = useState(false);
 
   const today = todayLocal();
@@ -35,60 +36,30 @@ export function PlanningPage() {
   const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
-  const alerts = (planMeta?.alerts ?? []).filter((a) => (deadlineById.get(a.deadlineId)?.date ?? '') >= today);
+  const alerts = activeAlerts(planMeta?.alerts ?? [], data.deadlines, today);
   const withoutFiches = deadlinesWithoutFiches(data.deadlines, data.fiches, today);
   const upcomingDays = groupByDate(data.revisionTasks.filter((t) => t.date >= today));
   const pastDays = groupByDate(data.revisionTasks.filter((t) => t.date < today)).reverse();
   const pastCount = pastDays.reduce((sum, day) => sum + day.tasks.length, 0);
   const upcomingMinutes = upcomingDays.reduce((sum, day) => sum + day.minutes, 0);
 
-  function handleGenerate() {
-    const now = new Date();
-    const result = generatePlan(buildPlanInput(data, todayLocal(now), currentTimeLocal(now)));
-    applyPlan(result.tasks, { generatedAt: now.toISOString(), alerts: result.alerts, fingerprint });
-  }
-
   const generateButton = (
-    <Button onClick={handleGenerate}>
+    <Button onClick={generate}>
       <RefreshCw size={16} aria-hidden="true" /> {planMeta ? 'Régénérer le planning' : 'Générer le planning'}
     </Button>
   );
 
   const renderTask = (task: RevisionTask) => {
     const fiche = ficheById.get(task.ficheId);
-    const deadline = deadlineById.get(task.deadlineId);
-    const subject = fiche ? subjectById.get(fiche.subjectId) : undefined;
-    const title = fiche?.title ?? 'Fiche supprimée';
     return (
-      <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-        <input
-          type="checkbox"
-          className="h-4 w-4 accent-primary"
-          checked={task.done}
-          onChange={(e) => setTaskDone(task.id, e.target.checked)}
-          aria-label={`${title}, ${task.start}–${task.end} : faite`}
-        />
-        <span className="w-24 shrink-0 tabular-nums text-muted">
-          {task.start}–{task.end}
-        </span>
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subject?.color ?? '#cbd5e1' }} aria-hidden="true" />
-        <span className={`min-w-0 flex-1 ${task.done ? 'text-muted line-through' : ''}`}>
-          {fiche ? (
-            <Link to={`/fiches/${fiche.id}`} className="font-medium hover:underline">
-              {title}
-            </Link>
-          ) : (
-            title
-          )}
-          {deadline && (
-            <span className="text-muted">
-              {' '}
-              · pour « {deadline.title} » ({formatShortDate(deadline.date)})
-            </span>
-          )}
-        </span>
-        <Badge tone={task.pass === 1 ? 'primary' : 'neutral'}>{PASS_LABELS[task.pass]}</Badge>
-      </li>
+      <TaskRow
+        key={task.id}
+        task={task}
+        fiche={fiche}
+        subject={fiche ? subjectById.get(fiche.subjectId) : undefined}
+        deadline={deadlineById.get(task.deadlineId)}
+        onToggle={(done) => setTaskDone(task.id, done)}
+      />
     );
   };
 
@@ -172,7 +143,7 @@ export function PlanningPage() {
       ) : (
         <div className="flex flex-col gap-4">
           {upcomingDays.map((day) => (
-            <Card key={day.date} className="p-0" aria-label={dayTitle(day.date, today)}>
+            <Card key={day.date} flush aria-label={dayTitle(day.date, today)}>
               <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
                 <h2 className={`font-semibold ${day.date === today ? 'text-primary' : ''}`}>{dayTitle(day.date, today)}</h2>
                 <span className="text-xs text-muted">{formatMinutes(day.minutes)}</span>
@@ -197,7 +168,7 @@ export function PlanningPage() {
           {showPast && (
             <div className="flex flex-col gap-3">
               {pastDays.map((day) => (
-                <Card key={day.date} className="p-0 opacity-80" aria-label={dayTitle(day.date, today)}>
+                <Card key={day.date} flush className="opacity-80" aria-label={dayTitle(day.date, today)}>
                   <h3 className="border-b border-border px-4 py-2 text-sm font-semibold">{dayTitle(day.date, today)}</h3>
                   <ul className="divide-y divide-border">{day.tasks.map(renderTask)}</ul>
                 </Card>

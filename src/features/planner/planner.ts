@@ -280,6 +280,28 @@ export function groupByDate(tasks: RevisionTask[]): { date: string; tasks: Revis
   }));
 }
 
+/** Sessions of one day, with the planned and already done minutes. */
+export function daySummary(tasks: RevisionTask[], date: string): { tasks: RevisionTask[]; minutes: number; doneMinutes: number } {
+  const dayTasks = groupByDate(tasks.filter((t) => t.date === date))[0]?.tasks ?? [];
+  const length = (t: RevisionTask) => toMinutes(t.end) - toMinutes(t.start);
+  return {
+    tasks: dayTasks,
+    minutes: dayTasks.reduce((sum, t) => sum + length(t), 0),
+    doneMinutes: dayTasks.filter((t) => t.done).reduce((sum, t) => sum + length(t), 0),
+  };
+}
+
+/** First session not done after `date`, if any. */
+export function nextSession(tasks: RevisionTask[], date: string): RevisionTask | undefined {
+  return groupByDate(tasks.filter((t) => t.date > date && !t.done))[0]?.tasks[0];
+}
+
+/** Alerts of the last plan that still concern an upcoming deadline. */
+export function activeAlerts(alerts: PlanAlert[], deadlines: Deadline[], today: string): PlanAlert[] {
+  const dateOf = new Map(deadlines.map((d) => [d.id, d.date]));
+  return alerts.filter((a) => (dateOf.get(a.deadlineId) ?? '') >= today);
+}
+
 /** Upcoming deadlines whose scope has no fiche: nothing can be planned for them. */
 export function deadlinesWithoutFiches(deadlines: Deadline[], fiches: Fiche[], today: string): Deadline[] {
   return deadlines

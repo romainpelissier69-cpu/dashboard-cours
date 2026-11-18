@@ -4,9 +4,12 @@ import { DEFAULT_SETTINGS, type BusySlot, type RevisionTask, type Weekday } from
 import { overlaps, toMinutes, type Interval } from '../../lib/time';
 import { makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
 import {
+  activeAlerts,
+  daySummary,
   deadlinesWithoutFiches,
   generatePlan,
   groupByDate,
+  nextSession,
   passDuration,
   planFingerprint,
   planPasses,
@@ -329,6 +332,38 @@ describe('groupByDate', () => {
       [TODAY, ['a'], 20],
       ['2026-11-17', ['c', 'b'], 75],
     ]);
+  });
+});
+
+describe('today helpers', () => {
+  const tasks = [
+    task({ id: 'b', start: '19:00', end: '19:20', done: true }),
+    task({ id: 'a', start: '18:00', end: '18:45' }),
+    task({ id: 'later', date: '2026-11-18', start: '17:00', end: '17:30' }),
+    task({ id: 'done-tomorrow', date: '2026-11-17', done: true }),
+    task({ id: 'yesterday', date: '2026-11-15' }),
+  ];
+
+  it('summarizes the sessions of a day', () => {
+    const summary = daySummary(tasks, TODAY);
+    expect(summary.tasks.map((t) => t.id)).toEqual(['a', 'b']);
+    expect(summary).toMatchObject({ minutes: 65, doneMinutes: 20 });
+    expect(daySummary(tasks, '2026-11-20')).toEqual({ tasks: [], minutes: 0, doneMinutes: 0 });
+  });
+
+  it('finds the next session not done', () => {
+    expect(nextSession(tasks, TODAY)?.id).toBe('later');
+    expect(nextSession(tasks, '2026-11-18')).toBeUndefined();
+  });
+
+  it('keeps only the alerts of upcoming deadlines', () => {
+    const deadlines = [makeDeadline({ id: 'old', date: '2026-11-10' }), makeDeadline({ id: 'soon', date: '2026-11-20' })];
+    const alerts = [
+      { deadlineId: 'old', missingMin: 30 },
+      { deadlineId: 'soon', missingMin: 45 },
+      { deadlineId: 'deleted', missingMin: 20 },
+    ];
+    expect(activeAlerts(alerts, deadlines, TODAY)).toEqual([{ deadlineId: 'soon', missingMin: 45 }]);
   });
 });
 

@@ -1,6 +1,7 @@
 import type { HTMLAttributes } from 'react';
-import { cardClass } from './styles';
+import { cardClass, cardFlushClass } from './styles';
 
-export function Card({ className = '', ...rest }: HTMLAttributes<HTMLElement>) {
-  return <section className={`${cardClass} ${className}`} {...rest} />;
+/** `flush`: no inner padding, for cards made of full-width rows. */
+export function Card({ className = '', flush = false, ...rest }: HTMLAttributes<HTMLElement> & { flush?: boolean }) {
+  return <section className={`${flush ? cardFlushClass : cardClass} ${className}`} {...rest} />;
 }
