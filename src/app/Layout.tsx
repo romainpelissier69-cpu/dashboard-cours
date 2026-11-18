@@ -1,9 +1,10 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { GraduationCap } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
 import { navItems } from './navigation';
 
 export function Layout() {
+  const { pathname } = useLocation();
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col border-r border-border bg-surface md:w-56">
@@ -12,7 +13,7 @@ export function Layout() {
           <span className="hidden font-semibold md:inline">Dashboard Cours</span>
         </div>
         <nav className="flex flex-col gap-1 px-2" aria-label="Navigation principale">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
+          {navItems.map(({ to, label, icon: Icon, end, alsoActiveOn }) => (
             <NavLink
               key={to}
               to={to}
@@ -20,7 +21,9 @@ export function Layout() {
               title={label}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors ${
-                  isActive ? 'bg-primary-soft font-medium text-primary' : 'text-muted hover:bg-background hover:text-text'
+                  isActive || alsoActiveOn?.some((prefix) => pathname.startsWith(prefix))
+                    ? 'bg-primary-soft font-medium text-primary'
+                    : 'text-muted hover:bg-background hover:text-text'
                 }`
               }
             >

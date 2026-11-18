@@ -1,9 +1,11 @@
-import { Home, Settings, type LucideIcon } from 'lucide-react';
+import { BookOpen, Home, Settings, type LucideIcon } from 'lucide-react';
 
-export type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
+/** `alsoActiveOn`: other path prefixes that belong to this section (e.g. a fiche belongs to "Matières"). */
+export type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; alsoActiveOn?: string[] };
 
 // Data-driven so future modules can register their own entries.
 export const navItems: NavItem[] = [
   { to: '/', label: "Aujourd'hui", icon: Home, end: true },
+  { to: '/matieres', label: 'Matières', icon: BookOpen, alsoActiveOn: ['/fiches/'] },
   { to: '/parametres', label: 'Paramètres', icon: Settings },
 ];
