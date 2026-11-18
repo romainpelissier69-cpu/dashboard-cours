@@ -9,6 +9,8 @@ import { BUSY_KIND_LABELS, BUSY_KINDS, WEEKDAY_LABELS, WEEKDAY_SHORT, WEEKDAYS }
 
 type Props = {
   initial?: BusySlot;
+  /** Pre-filled values for a new slot (e.g. the day and time clicked in the grid). */
+  defaults?: Partial<Omit<BusySlot, 'id'>>;
   subjects: Subject[];
   onSubmit: (slots: BusySlot[]) => void;
   onCancel: () => void;
@@ -16,13 +18,14 @@ type Props = {
 
 type Errors = Partial<Record<'days' | 'start' | 'end' | 'label', string>>;
 
-export function BusySlotForm({ initial, subjects, onSubmit, onCancel }: Props) {
-  const [days, setDays] = useState<Set<Weekday>>(() => new Set(initial ? [initial.weekday] : []));
-  const [start, setStart] = useState(initial?.start ?? '08:00');
-  const [end, setEnd] = useState(initial?.end ?? '09:00');
-  const [kind, setKind] = useState<BusySlot['kind']>(initial?.kind ?? 'cours');
-  const [label, setLabel] = useState(initial?.label ?? '');
-  const [subjectId, setSubjectId] = useState(initial?.subjectId ?? '');
+export function BusySlotForm({ initial, defaults, subjects, onSubmit, onCancel }: Props) {
+  const base = initial ?? defaults;
+  const [days, setDays] = useState<Set<Weekday>>(() => new Set(base?.weekday ? [base.weekday] : []));
+  const [start, setStart] = useState(base?.start ?? '08:00');
+  const [end, setEnd] = useState(base?.end ?? '09:00');
+  const [kind, setKind] = useState<BusySlot['kind']>(base?.kind ?? 'cours');
+  const [label, setLabel] = useState(base?.label ?? '');
+  const [subjectId, setSubjectId] = useState(base?.subjectId ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const prefix = initial ? `slot-${initial.id}` : 'slot-new';
 

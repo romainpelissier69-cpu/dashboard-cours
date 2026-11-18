@@ -34,9 +34,14 @@ type Actions = {
   updateSettings: (patch: Partial<Settings>) => void;
   markExported: (date: string) => void;
   importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
+  /** Restores the data as it was before the last change (in-memory history, not persisted). */
+  undo: () => boolean;
 };
 
-export type AppState = PersistedState & Actions;
+/** Number of changes that can be undone. */
+export const HISTORY_LIMIT = 20;
+
+export type AppState = PersistedState & Actions & { past: AppData[] };
 
 export function pickData(state: AppData): AppData {
   return {
@@ -53,11 +58,23 @@ export function pickData(state: AppData): AppData {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => {
-      const apply = (transition: (data: AppData) => AppData) => set((state) => transition(pickData(state)));
+    (set, get) => {
+      const apply = (transition: (data: AppData) => AppData) =>
+        set((state) => {
+          const before = pickData(state);
+          return { ...transition(before), past: [...(state.past ?? []).slice(-(HISTORY_LIMIT - 1)), before] };
+        });
       return {
         ...createEmptyData(),
         planMeta: null,
+        past: [],
+        undo: () => {
+          const past = get().past ?? [];
+          const previous = past[past.length - 1];
+          if (!previous) return false;
+          set({ ...previous, past: past.slice(0, -1) });
+          return true;
+        },
         upsertSubject: (subject) => apply((d) => ops.upsertSubject(d, subject)),
         deleteSubject: (id) => apply((d) => ops.deleteSubject(d, id)),
         upsertTeacher: (teacher) => apply((d) => ops.upsertTeacher(d, teacher)),

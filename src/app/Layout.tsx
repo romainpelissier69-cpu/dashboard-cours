@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { GraduationCap } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
+import { Toaster } from '../ui/Toaster';
 import { navItems } from './navigation';
 
 const MAIN_ID = 'contenu';
@@ -49,6 +50,7 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
+      <Toaster />
     </div>
   );
 }

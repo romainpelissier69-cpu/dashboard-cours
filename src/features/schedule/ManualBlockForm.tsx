@@ -6,15 +6,22 @@ import { todayLocal } from '../../lib/dates';
 import { newId } from '../../lib/ids';
 import { manualBlockSchema, type ManualBlock } from '../../lib/schemas';
 
-type Props = { initial?: ManualBlock; onSubmit: (block: ManualBlock) => void; onCancel: () => void };
+type Props = {
+  initial?: ManualBlock;
+  /** Pre-filled values for a new block (e.g. the day and time clicked in the grid). */
+  defaults?: Partial<Omit<ManualBlock, 'id'>>;
+  onSubmit: (block: ManualBlock) => void;
+  onCancel: () => void;
+};
 
 type Errors = Partial<Record<'date' | 'start' | 'end' | 'label', string>>;
 
-export function ManualBlockForm({ initial, onSubmit, onCancel }: Props) {
-  const [date, setDate] = useState(initial?.date ?? todayLocal());
-  const [start, setStart] = useState(initial?.start ?? '14:00');
-  const [end, setEnd] = useState(initial?.end ?? '16:00');
-  const [label, setLabel] = useState(initial?.label ?? '');
+export function ManualBlockForm({ initial, defaults, onSubmit, onCancel }: Props) {
+  const base = initial ?? defaults;
+  const [date, setDate] = useState(base?.date ?? todayLocal());
+  const [start, setStart] = useState(base?.start ?? '14:00');
+  const [end, setEnd] = useState(base?.end ?? '16:00');
+  const [label, setLabel] = useState(base?.label ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const prefix = initial ? `block-${initial.id}` : 'block-new';
 

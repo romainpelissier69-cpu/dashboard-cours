@@ -9,8 +9,8 @@ import type {
   Subject,
   Weekday,
 } from '../../lib/schemas';
-import { weekdayOf } from '../../lib/dates';
-import { toMinutes } from '../../lib/time';
+import { addDays, weekdayOf } from '../../lib/dates';
+import { fromMinutes, toMinutes } from '../../lib/time';
 
 export const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -70,8 +70,12 @@ export function sortManualBlocks(blocks: ManualBlock[]): ManualBlock[] {
 
 export type DayItemKind = BusySlot['kind'] | 'indispo' | 'echeance' | 'revision';
 
+/** What a grid item stands for, so the grid can edit it. */
+export type DayItemRef = { type: 'busy' | 'block' | 'deadline' | 'task'; id: string };
+
 export type DayItem = {
   key: string;
+  ref: DayItemRef;
   kind: DayItemKind;
   start: number;
   end: number;
@@ -104,6 +108,7 @@ export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDa
     if (slot.weekday !== weekday) continue;
     timed.push({
       key: `busy-${slot.id}`,
+      ref: { type: 'busy', id: slot.id },
       kind: slot.kind,
       start: toMinutes(slot.start),
       end: toMinutes(slot.end),
@@ -117,6 +122,7 @@ export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDa
     if (block.date !== date) continue;
     timed.push({
       key: `block-${block.id}`,
+      ref: { type: 'block', id: block.id },
       kind: 'indispo',
       start: toMinutes(block.start),
       end: toMinutes(block.end),
@@ -134,6 +140,7 @@ export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDa
     const start = toMinutes(deadline.startTime);
     timed.push({
       key: `deadline-${deadline.id}`,
+      ref: { type: 'deadline', id: deadline.id },
       kind: 'echeance',
       start,
       end: Math.min(24 * 60, start + (deadline.durationMin ?? DEFAULT_DEADLINE_DISPLAY_MIN)),
@@ -149,6 +156,7 @@ export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDa
     const deadline = deadlineById.get(task.deadlineId);
     timed.push({
       key: `task-${task.id}`,
+      ref: { type: 'task', id: task.id },
       kind: 'revision',
       start: toMinutes(task.start),
       end: toMinutes(task.end),
@@ -207,4 +215,32 @@ export function layoutLanes<T extends { start: number; end: number }>(items: T[]
   }
   flush();
   return result;
+}
+
+/** Grid snapping step, in minutes. */
+export const GRID_SNAP_MIN = 15;
+
+/** Time (in minutes) under a vertical offset of the grid, rounded down to the snapping step. */
+export function minuteAtOffset(offsetPx: number, rangeStart: number, pxPerMin: number, step = GRID_SNAP_MIN): number {
+  const raw = rangeStart + offsetPx / pxPerMin;
+  return Math.max(0, Math.min(24 * 60 - step, Math.floor(raw / step) * step));
+}
+
+/** Start and end (`HH:mm`) of a new item starting at `startMinute`, never past 23:59. */
+export function creationTimes(startMinute: number, durationMin = 60): { start: string; end: string } {
+  return { start: fromMinutes(startMinute), end: fromMinutes(Math.min(24 * 60 - 1, startMinute + durationMin)) };
+}
+
+export function nextWeekday(day: Weekday): Weekday {
+  return ((day % 7) + 1) as Weekday;
+}
+
+/** Copy of a weekly slot on the following day of the week. */
+export function duplicateBusySlot(slot: BusySlot, id: string): BusySlot {
+  return { ...slot, id, weekday: nextWeekday(slot.weekday) };
+}
+
+/** Copy of a one-off block on the following day. */
+export function duplicateManualBlock(block: ManualBlock, id: string): ManualBlock {
+  return { ...block, id, date: addDays(block.date, 1) };
 }

@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { weekdayOf } from '../../lib/dates';
+import { useAppStore } from '../../store/useAppStore';
+import { BusySlotForm } from './BusySlotForm';
+import { confirmAdded } from './gridActions';
+import { ManualBlockForm } from './ManualBlockForm';
+import { creationTimes } from './schedule';
+
+export type CreateKind = 'block' | 'busy';
+
+const CHOICES: { kind: CreateKind; label: string; hint: string }[] = [
+  { kind: 'block', label: 'Indisponibilité', hint: 'ce jour seulement' },
+  { kind: 'busy', label: 'Créneau fixe', hint: 'chaque semaine' },
+];
+
+type Props = { date: string; startMinute: number; onClose: () => void };
+
+/** Content of the window opened by a click on an empty spot of the grid. */
+export function CreateEditor({ date, startMinute, onClose }: Props) {
+  const [kind, setKind] = useState<CreateKind>('block');
+  const subjects = useAppStore((s) => s.subjects);
+  const upsertBusySlots = useAppStore((s) => s.upsertBusySlots);
+  const upsertManualBlock = useAppStore((s) => s.upsertManualBlock);
+  const times = creationTimes(startMinute);
+
+  return (
+    <>
+      <div role="radiogroup" aria-label="Type d'élément" className="mb-4 grid grid-cols-2 gap-2">
+        {CHOICES.map((choice) => (
+          <button
+            key={choice.kind}
+            type="button"
+            role="radio"
+            aria-checked={kind === choice.kind}
+            onClick={() => setKind(choice.kind)}
+            className={`rounded-control border px-3 py-2 text-left text-sm ${
+              kind === choice.kind ? 'border-primary bg-primary-soft text-primary' : 'border-border text-muted hover:text-text'
+            }`}
+          >
+            <span className="block font-medium">{choice.label}</span>
+            <span className="block text-xs">{choice.hint}</span>
+          </button>
+        ))}
+      </div>
+      {kind === 'block' ? (
+        <ManualBlockForm
+          defaults={{ date, ...times }}
+          onSubmit={(block) => {
+            upsertManualBlock(block);
+            confirmAdded(block.label);
+            onClose();
+          }}
+          onCancel={onClose}
+        />
+      ) : (
+        <BusySlotForm
+          defaults={{ weekday: weekdayOf(date), ...times, kind: 'autre' }}
+          subjects={subjects}
+          onSubmit={(slots) => {
+            upsertBusySlots(slots);
+            confirmAdded(slots[0]?.label ?? 'Créneau');
+            onClose();
+          }}
+          onCancel={onClose}
+        />
+      )}
+    </>
+  );
+}

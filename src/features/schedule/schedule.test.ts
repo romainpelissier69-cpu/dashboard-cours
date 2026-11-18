@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type BusySlot } from '../../lib/schemas';
 import { makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
-import { dayItems, gridRange, layoutLanes, sortBusySlots } from './schedule';
+import {
+  creationTimes,
+  dayItems,
+  duplicateBusySlot,
+  duplicateManualBlock,
+  gridRange,
+  layoutLanes,
+  minuteAtOffset,
+  nextWeekday,
+  sortBusySlots,
+} from './schedule';
 
 const slot = (overrides: Partial<BusySlot>): BusySlot => ({
   id: 's',
@@ -74,6 +84,44 @@ describe('layoutLanes', () => {
       ['c', 0, 2],
       ['d', 0, 1],
     ]);
+  });
+});
+
+describe('grid helpers', () => {
+  it('turns a vertical offset into a time rounded to the quarter hour', () => {
+    // Grid starting at 07:00, 0.8 px per minute: 400 px = 500 min = 15:20 -> 15:15.
+    expect(minuteAtOffset(400, 420, 0.8)).toBe(915);
+    expect(minuteAtOffset(-50, 420, 0.8)).toBe(345); // 357.5 min, rounded down
+    expect(minuteAtOffset(5000, 420, 0.8)).toBe(1425);
+  });
+
+  it('gives one hour by default, never past 23:59', () => {
+    expect(creationTimes(18 * 60)).toEqual({ start: '18:00', end: '19:00' });
+    expect(creationTimes(23 * 60 + 30)).toEqual({ start: '23:30', end: '23:59' });
+  });
+
+  it('duplicates on the next day', () => {
+    expect(nextWeekday(7)).toBe(1);
+    expect(duplicateBusySlot(slot({ id: 'a', weekday: 7 }), 'b')).toMatchObject({ id: 'b', weekday: 1 });
+    expect(duplicateManualBlock({ id: 'a', date: '2026-11-30', start: '10:00', end: '11:00', label: 'RDV' }, 'b')).toEqual({
+      id: 'b',
+      date: '2026-12-01',
+      start: '10:00',
+      end: '11:00',
+      label: 'RDV',
+    });
+  });
+
+  it('links every grid item to what it stands for', () => {
+    const { timed } = dayItems('2026-11-16', {
+      subjects: [],
+      fiches: [],
+      busySlots: [slot({ id: 'lycee' })],
+      manualBlocks: [],
+      deadlines: [],
+      revisionTasks: [],
+    });
+    expect(timed[0].ref).toEqual({ type: 'busy', id: 'lycee' });
   });
 });
 

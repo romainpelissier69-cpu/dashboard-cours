@@ -4,7 +4,7 @@ import { makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../
 import { createEmptyData } from './data';
 import { migrate, SCHEMA_VERSION, STORAGE_KEY } from './migrations';
 import * as ops from './operations';
-import { pickData, useAppStore } from './useAppStore';
+import { HISTORY_LIMIT, pickData, useAppStore } from './useAppStore';
 
 describe('migrate', () => {
   it('returns empty data for garbage input', () => {
@@ -105,7 +105,7 @@ describe('operations', () => {
 describe('useAppStore', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.setState(createEmptyData());
+    useAppStore.setState({ ...createEmptyData(), past: [] });
   });
 
   it('persists data under the versioned key', () => {
@@ -116,6 +116,21 @@ describe('useAppStore', () => {
     expect(stored.state.subjects).toHaveLength(1);
     expect(stored.state.settings.lastExportAt).toBe('2026-11-18');
     expect(stored.state).not.toHaveProperty('upsertSubject');
+  });
+
+  it('undoes the last changes, within a limited history', () => {
+    const store = useAppStore.getState();
+    store.upsertSubject(makeSubject());
+    store.upsertSubject(makeSubject({ id: 'maths', name: 'Maths' }));
+    expect(useAppStore.getState().subjects).toHaveLength(2);
+    expect(useAppStore.getState().undo()).toBe(true);
+    expect(useAppStore.getState().subjects.map((s) => s.id)).toEqual(['histoire']);
+    expect(useAppStore.getState().undo()).toBe(true);
+    expect(useAppStore.getState().subjects).toEqual([]);
+    expect(useAppStore.getState().undo()).toBe(false);
+
+    for (let i = 0; i < HISTORY_LIMIT + 5; i++) useAppStore.getState().upsertSubject(makeSubject({ id: `s${i}` }));
+    expect(useAppStore.getState().past).toHaveLength(HISTORY_LIMIT);
   });
 
   it('exposes plain data through pickData', () => {
