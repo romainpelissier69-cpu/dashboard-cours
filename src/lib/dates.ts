@@ -63,6 +63,11 @@ export function formatLongDate(value: string): string {
   return format(parseLocalDate(value), 'EEEE d MMMM yyyy', { locale: fr });
 }
 
+/** An ISO timestamp in local time, e.g. "mercredi 18 novembre à 16:05". */
+export function formatDateTime(iso: string): string {
+  return format(new Date(iso), "EEEE d MMMM 'à' HH:mm", { locale: fr });
+}
+
 /** e.g. "ven. 5 déc.". */
 export function formatShortDate(value: string): string {
   return format(parseLocalDate(value), 'EEE d MMM', { locale: fr });

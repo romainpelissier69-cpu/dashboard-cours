@@ -1,0 +1,314 @@
+// Revision planner (SPEC §6). Pure and deterministic: no React, no clock, no randomness.
+import type {
+  BusySlot,
+  Deadline,
+  Fiche,
+  FicheStatus,
+  ManualBlock,
+  RevisionTask,
+  Settings,
+  Subject,
+} from '../../lib/schemas';
+import { addDays, daysBetween, isWeekendDate, weekdayOf } from '../../lib/dates';
+import { fromMinutes, subtractIntervals, toMinutes, type Interval } from '../../lib/time';
+import type { AppData, PlanAlert } from '../../store/data';
+import { scopeFiches } from '../deadlines/deadlines';
+
+export type { PlanAlert } from '../../store/data';
+
+export type Pass = RevisionTask['pass'];
+
+export type PlanInput = {
+  today: string;
+  /** Current time (`HH:mm`). When given, nothing is placed earlier today. */
+  now?: string;
+  deadlines: Deadline[];
+  fiches: Fiche[];
+  subjects: Subject[];
+  busySlots: BusySlot[];
+  manualBlocks: ManualBlock[];
+  settings: Settings;
+  existingTasks: RevisionTask[];
+};
+
+export type PlanResult = { tasks: RevisionTask[]; alerts: PlanAlert[] };
+
+const PASSES: Pass[] = [1, 2, 3];
+
+/** Target date of each pass: J-7, J-3, J-1. */
+export const PASS_OFFSET_DAYS: Record<Pass, number> = { 1: 7, 2: 3, 3: 1 };
+
+/** Share of the full duration: pass 1 = 100 %, pass 2 = 60 %, pass 3 = 40 %. */
+export const PASS_SHARE: Record<Pass, number> = { 1: 1, 2: 0.6, 3: 0.4 };
+
+export const STATUS_FACTOR: Record<FicheStatus, number> = { a_revoir: 1.5, moyen: 1, maitrise: 0.5 };
+
+/** Time blocked by a deadline that has a start time but no duration. */
+const DEFAULT_DEADLINE_MIN = 60;
+
+/** Duration of one pass, rounded to 5 minutes and kept within the session bounds. */
+export function passDuration(status: FicheStatus, pass: Pass, settings: Settings): number {
+  const raw = settings.baseMinutesPerFiche * STATUS_FACTOR[status] * PASS_SHARE[pass];
+  const rounded = Math.round(raw / 5) * 5;
+  return Math.min(settings.sessionMaxMin, Math.max(settings.sessionMinMin, rounded));
+}
+
+/** Stable id, so regenerating the plan keeps the same ids. */
+export function taskId(deadlineId: string, ficheId: string, pass: Pass): string {
+  return `${deadlineId}__${ficheId}__p${pass}`;
+}
+
+/**
+ * Passes still to schedule for one fiche and one deadline, with their target dates.
+ * Only targets that are not in the past are kept (at least one: today when the deadline is today);
+ * passes already handled (done or past tasks) are skipped, and the remaining ones keep their order.
+ */
+export function planPasses(deadlineDate: string, today: string, handled: ReadonlySet<Pass>): { pass: Pass; target: string }[] {
+  const possible = PASSES.map((pass) => addDays(deadlineDate, -PASS_OFFSET_DAYS[pass])).filter((date) => date >= today);
+  const targets = possible.length > 0 ? possible : [today];
+  const missing = PASSES.filter((pass) => !handled.has(pass));
+  const count = Math.min(missing.length, targets.length);
+  const chosen = targets.slice(targets.length - count);
+  return missing.slice(0, count).map((pass, index) => ({ pass, target: chosen[index] }));
+}
+
+/** Done tasks and tasks that already started are kept as they are; the others are recomputed. */
+export function isLockedTask(task: RevisionTask, today: string, now?: string): boolean {
+  return task.done || task.date < today || (task.date === today && now !== undefined && task.start < now);
+}
+
+function isUpcoming(deadline: Deadline, today: string, now?: string): boolean {
+  if (deadline.date !== today) return deadline.date > today;
+  return now === undefined || deadline.startTime === undefined || deadline.startTime > now;
+}
+
+const pairKey = (deadlineId: string, ficheId: string) => `${deadlineId}|${ficheId}`;
+
+type Candidate = {
+  id: string;
+  deadline: Deadline;
+  fiche: Fiche;
+  pass: Pass;
+  target: string;
+  duration: number;
+  score: number;
+};
+
+export function generatePlan(input: PlanInput): PlanResult {
+  const { today, now, settings } = input;
+  const subjectById = new Map(input.subjects.map((s) => [s.id, s]));
+
+  // 7. Regeneration: keep done and past tasks, recompute the rest.
+  const locked = input.existingTasks.filter((task) => isLockedTask(task, today, now));
+  const handled = new Map<string, Set<Pass>>();
+  for (const task of locked) {
+    const key = pairKey(task.deadlineId, task.ficheId);
+    if (!handled.has(key)) handled.set(key, new Set());
+    handled.get(key)!.add(task.pass);
+  }
+
+  // Occupancy of each day by tasks (kept ones first, then placed ones).
+  const occupied = new Map<string, Interval[]>();
+  const usedMinutes = new Map<string, number>();
+  const ficheDays = new Map<string, Set<string>>();
+  const lastPass = new Map<string, { date: string; end: number }>();
+  const occupy = (task: RevisionTask) => {
+    const interval = { start: toMinutes(task.start), end: toMinutes(task.end) };
+    if (task.date >= today) {
+      occupied.set(task.date, [...(occupied.get(task.date) ?? []), interval]);
+      usedMinutes.set(task.date, (usedMinutes.get(task.date) ?? 0) + interval.end - interval.start);
+    }
+    if (!ficheDays.has(task.ficheId)) ficheDays.set(task.ficheId, new Set());
+    ficheDays.get(task.ficheId)!.add(task.date);
+    const key = pairKey(task.deadlineId, task.ficheId);
+    const previous = lastPass.get(key);
+    if (!previous || task.date > previous.date || (task.date === previous.date && interval.end > previous.end)) {
+      lastPass.set(key, { date: task.date, end: interval.end });
+    }
+  };
+  for (const task of locked) occupy(task);
+
+  // 2–4. Passes to place, with their duration and priority.
+  const candidates: Candidate[] = [];
+  const upcoming = input.deadlines
+    .filter((deadline) => isUpcoming(deadline, today, now))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  for (const deadline of upcoming) {
+    const coef = subjectById.get(deadline.subjectId)?.coef ?? 1;
+    const score = (deadline.weight * coef) / Math.max(1, daysBetween(today, deadline.date));
+    for (const fiche of scopeFiches(deadline, input.fiches)) {
+      const done = handled.get(pairKey(deadline.id, fiche.id)) ?? new Set<Pass>();
+      for (const { pass, target } of planPasses(deadline.date, today, done)) {
+        candidates.push({
+          id: taskId(deadline.id, fiche.id, pass),
+          deadline,
+          fiche,
+          pass,
+          target,
+          duration: passDuration(fiche.status, pass, settings),
+          score,
+        });
+      }
+    }
+  }
+  candidates.sort((a, b) => a.target.localeCompare(b.target) || b.score - a.score || a.id.localeCompare(b.id));
+
+  // 1. Free time of a day: planning window minus weekly slots, one-off blocks and deadlines.
+  const freeCache = new Map<string, Interval[]>();
+  const baseFree = (date: string): Interval[] => {
+    const cached = freeCache.get(date);
+    if (cached) return cached;
+    let start = toMinutes(settings.dayStart);
+    const end = toMinutes(settings.dayEnd);
+    if (date === today && now !== undefined) start = Math.max(start, Math.ceil(toMinutes(now) / 5) * 5);
+    const busy: Interval[] = [];
+    const weekday = weekdayOf(date);
+    for (const slot of input.busySlots) {
+      if (slot.weekday === weekday) busy.push({ start: toMinutes(slot.start), end: toMinutes(slot.end) });
+    }
+    for (const block of input.manualBlocks) {
+      if (block.date === date) busy.push({ start: toMinutes(block.start), end: toMinutes(block.end) });
+    }
+    for (const deadline of input.deadlines) {
+      if (deadline.date !== date || !deadline.startTime) continue;
+      const deadlineStart = toMinutes(deadline.startTime);
+      busy.push({ start: deadlineStart, end: deadlineStart + (deadline.durationMin ?? DEFAULT_DEADLINE_MIN) });
+    }
+    const free =
+      start < end
+        ? subtractIntervals({ start, end }, busy).filter((i) => i.end - i.start >= settings.sessionMinMin)
+        : [];
+    freeCache.set(date, free);
+    return free;
+  };
+
+  /** Earliest free slot of `duration` minutes on `date`, optionally within [earliestStart, latestEnd]. */
+  const findSlot = (date: string, duration: number, earliestStart: number, latestEnd: number): Interval | null => {
+    for (const piece of baseFree(date)) {
+      for (const gap of subtractIntervals(piece, occupied.get(date) ?? [])) {
+        const start = Math.max(gap.start, earliestStart);
+        if (Math.min(gap.end, latestEnd) - start >= duration) return { start, end: start + duration };
+      }
+    }
+    return null;
+  };
+
+  // 5. Greedy placement: target day first, then earlier days, never after the deadline.
+  const placed: RevisionTask[] = [];
+  const missing = new Map<string, number>();
+  for (const candidate of candidates) {
+    const { deadline, fiche, duration } = candidate;
+    const known = lastPass.get(pairKey(deadline.id, fiche.id));
+    // A later pass never goes before an earlier one of the same fiche for the same deadline
+    // (unless that earlier pass was already done after this pass's target date).
+    const previous = known && known.date <= candidate.target ? known : undefined;
+    const lowestDay = previous && previous.date > today ? previous.date : today;
+    let slot: { date: string; interval: Interval } | null = null;
+
+    // First try to keep passes of the same fiche on different days, then accept the same day.
+    for (const spread of [true, false]) {
+      for (let day = candidate.target; day >= lowestDay && !slot; day = addDays(day, -1)) {
+        if (spread && ficheDays.get(fiche.id)?.has(day)) continue;
+        const cap = isWeekendDate(day) ? settings.maxMinutesPerDayWeekend : settings.maxMinutesPerDayWeek;
+        if ((usedMinutes.get(day) ?? 0) + duration > cap) continue;
+        const earliestStart = previous && previous.date === day ? previous.end : 0;
+        const latestEnd = day === deadline.date && deadline.startTime ? toMinutes(deadline.startTime) : 24 * 60;
+        const interval = findSlot(day, duration, earliestStart, latestEnd);
+        if (interval) slot = { date: day, interval };
+      }
+      if (slot) break;
+    }
+
+    if (!slot) {
+      // 6. Whatever could not be placed becomes an alert for its deadline.
+      missing.set(deadline.id, (missing.get(deadline.id) ?? 0) + duration);
+      continue;
+    }
+    const task: RevisionTask = {
+      id: candidate.id,
+      deadlineId: deadline.id,
+      ficheId: fiche.id,
+      date: slot.date,
+      start: fromMinutes(slot.interval.start),
+      end: fromMinutes(slot.interval.end),
+      pass: candidate.pass,
+      done: false,
+    };
+    placed.push(task);
+    occupy(task);
+  }
+
+  const deadlineDate = new Map(input.deadlines.map((d) => [d.id, d.date]));
+  return {
+    tasks: [...locked, ...placed].sort(
+      (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id),
+    ),
+    alerts: [...missing]
+      .map(([deadlineId, missingMin]) => ({ deadlineId, missingMin }))
+      .sort(
+        (a, b) =>
+          (deadlineDate.get(a.deadlineId) ?? '').localeCompare(deadlineDate.get(b.deadlineId) ?? '') ||
+          a.deadlineId.localeCompare(b.deadlineId),
+      ),
+  };
+}
+
+export function buildPlanInput(data: AppData, today: string, now?: string): PlanInput {
+  return {
+    today,
+    now,
+    deadlines: data.deadlines,
+    fiches: data.fiches,
+    subjects: data.subjects,
+    busySlots: data.busySlots,
+    manualBlocks: data.manualBlocks,
+    settings: data.settings,
+    existingTasks: data.revisionTasks,
+  };
+}
+
+/** Tasks grouped by day, days in chronological order and tasks by start time. */
+export function groupByDate(tasks: RevisionTask[]): { date: string; tasks: RevisionTask[]; minutes: number }[] {
+  const byDate = new Map<string, RevisionTask[]>();
+  for (const task of [...tasks].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id))) {
+    byDate.set(task.date, [...(byDate.get(task.date) ?? []), task]);
+  }
+  return [...byDate].map(([date, dayTasks]) => ({
+    date,
+    tasks: dayTasks,
+    minutes: dayTasks.reduce((sum, t) => sum + toMinutes(t.end) - toMinutes(t.start), 0),
+  }));
+}
+
+/** Upcoming deadlines whose scope has no fiche: nothing can be planned for them. */
+export function deadlinesWithoutFiches(deadlines: Deadline[], fiches: Fiche[], today: string): Deadline[] {
+  return deadlines
+    .filter((d) => d.date >= today && scopeFiches(d, fiches).length === 0)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+}
+
+function hashString(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Summary of everything the plan depends on, to tell when it needs to be regenerated. */
+export function planFingerprint(data: AppData): string {
+  const s = data.settings;
+  const relevant = [
+    data.deadlines
+      .map((d) => [d.id, d.subjectId, d.date, d.startTime ?? '', d.durationMin ?? 0, d.weight, [...d.ficheIds].sort().join(',')])
+      .map((parts) => parts.join('|'))
+      .sort(),
+    data.fiches.map((f) => `${f.id}|${f.subjectId}|${f.status}`).sort(),
+    data.subjects.map((x) => `${x.id}|${x.coef}`).sort(),
+    data.busySlots.map((b) => `${b.weekday}|${b.start}|${b.end}`).sort(),
+    data.manualBlocks.map((b) => `${b.date}|${b.start}|${b.end}`).sort(),
+    [s.dayStart, s.dayEnd, s.maxMinutesPerDayWeek, s.maxMinutesPerDayWeekend, s.sessionMinMin, s.sessionMaxMin, s.baseMinutesPerFiche],
+  ];
+  return hashString(JSON.stringify(relevant));
+}
