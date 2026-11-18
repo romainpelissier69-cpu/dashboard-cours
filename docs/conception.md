@@ -23,7 +23,6 @@
 | [`SPEC.md`](SPEC.md) | Spécification historique de la v1 (contrat des jalons M0 à M8), conservée telle quelle | Pour l'intention initiale de la v1 |
 | [`examples/README.md`](examples/README.md) | Contrat d'import et consigne à coller dans le Projet Claude | Dès qu'on touche à l'import |
 | [`../README.md`](../README.md) | Mode d'emploi utilisateur et commandes | — |
-| [`../PROMPT_DEMARRAGE.md`](../PROMPT_DEMARRAGE.md) | Guide de démarrage de la phase 1 (historique, en partie périmé : voir §11) | Rarement |
 
 ### §0.3 Citer et mettre à jour
 - On cite ce document par section : « conception §6.1 ». On cite la spécification initiale par « SPEC §6 ».
@@ -603,7 +602,12 @@ Les propositions de modèle de données ci-dessous sont **à confirmer au début
 - **Import** : ajout d'une liste `events` (champ additif, §14 Q11).
 - **Export .ics** (optionnel, §14 Q3) : génération locale d'un fichier calendrier avec les échéances, les séances et les événements.
 
-**À décider** : §14 Q1 (l'Agenda remplace-t-il Semaine ?), Q2 (les événements bloquent-ils la révision ?), Q3 (.ics).
+**Bilan du soir** (demandé le 2026-11-19) : dans l'Agenda, chaque soir, Romain écrit (ou dicte) ce qui s'est passé dans la journée et ses devoirs, une ligne par devoir.
+- Le texte de la journée est enregistré comme une note de journal datée.
+- Les lignes de devoirs sont analysées **localement, sans IA**, par une fonction pure : matière reconnue par son nom, échéance reconnue (« pour demain », « pour jeudi », « pour le 12/12 », « dans 3 jours »). Sans date, l'échéance est le prochain cours de la matière, sinon le lendemain.
+- Un aperçu modifiable s'affiche ; « Ajouter au calendrier » crée les devoirs.
+
+**Tranché** : Q1 et Q2 (§14). **Reste à décider** : Q3 (.ics).
 
 ### §10.3 Refonte graphique premium (après §10.1 et §10.2)
 **But** : une interface vraiment premium et esthétique sur presque tous les écrans.
@@ -680,7 +684,7 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 | 12 | Pas de tests de bout en bout ni de tests visuels | Les régressions visuelles ne sont vues qu'à la main | Playwright (dépendance à valider) au moment de la refonte |
 | 13 | Bundle JS unique de 560 kB | Premier chargement plus lourd (Vite affiche un avertissement) | §10.4 (découpage par écran) |
 | 14 | `formatIssues` ([`schemas.ts`](../src/lib/schemas.ts)) n'est plus utilisé que par ses tests | Code mort | Le supprimer ou le réutiliser au prochain passage |
-| 15 | [`PROMPT_DEMARRAGE.md`](../PROMPT_DEMARRAGE.md) parle encore d'« un jalon par session » et de « Paramètres → Importer » | Consignes contradictoires pour une nouvelle session | Le marquer historique ou le supprimer (§14 Q14) |
+| 15 | ~~`PROMPT_DEMARRAGE.md` périmé~~ | — | Réglé le 2026-11-19 : fichier supprimé |
 | 16 | Écarts avec la SPEC | — | Voir la liste ci-dessous |
 
 **Écarts entre la SPEC et le code (n° 16)** :
@@ -704,7 +708,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 5. **Refonte** (P2-M7 à P2-M9) quand les écrans sont stables : on ne redessine pas deux fois, et les nouveaux écrans des idées seront construits directement avec le nouveau style.
 6. **Idées validées** (P2-M10 et suivants), dans l'ordre que tu choisiras.
 
-**Exception** : Parcoursup (idée 1) a un calendrier imposé (vœux de janvier à mars). S'il est validé, il passe avant la refonte.
+**Ordre des idées choisi par Romain (2026-11-19)** : notes et moyennes avec graphiques, formules, mode séance, puis Parcoursup (P2-M10 à P2-M13). Les vœux Parcoursup se font de janvier à mars : si le calendrier presse, ce jalon peut remonter.
 
 | Jalon | Objectif et périmètre | Critères d'acceptation | Dépend de | Statut |
 |---|---|---|---|---|
@@ -712,12 +716,15 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M2** — Déplacer, redimensionner, épingler | Glisser-déposer et redimensionnement (pas de 15 min) ; « cette fois seulement » / « toutes les semaines » (`slotExceptions`) ; séances `pinned` respectées par le planificateur ; alerte de conflit ; formulaires sous la grille remplacés par une liste repliable ; migration `SCHEMA_VERSION` 2 ; format d'import étendu | 1) Déplacer une séance la rend épinglée, et la régénération la laisse en place. 2) Supprimer une seule occurrence d'un cours n'affecte que cette semaine. 3) Les données v1 sont migrées sans perte (test). 4) Déplacement possible au clavier | P2-M1 | à faire |
 | **P2-M3** — Vacances et semaines paires / impaires | Périodes de vacances (saisie et import) ; créneaux « jours de cours seulement » ; `weeks` paire / impaire + semaine de référence ; planificateur et grille mis à jour | 1) Pendant une période de vacances, les cours disparaissent de la grille et le planificateur utilise ce temps. 2) Un créneau « semaine impaire » n'apparaît qu'une semaine sur deux. 3) Tests du planificateur sur ces cas | — | à faire |
 | **P2-M4** — Agenda : événements, vues mois et liste | Collection `events` (ponctuels et récurrents, catégories, `blocksRevision`) ; écran Agenda (vue mois et vue liste) ; filtres par catégorie ; import et export ; planificateur | 1) Un événement « bloquant » retire son créneau du temps de révision. 2) Un événement annuel (anniversaire) revient chaque année. 3) La vue mois affiche échéances, séances et événements | §14 Q1 et Q2, P2-M1 | à faire |
-| **P2-M5** — Agenda : vues semaine et jour, devoirs | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; la route `/semaine` mène à la vue semaine si l'Agenda remplace Semaine | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre | P2-M4 | à faire |
+| **P2-M5** — Agenda : vues semaine et jour, devoirs, bilan du soir | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; **bilan du soir** (journal du jour + devoirs analysés localement, aperçu, ajout au calendrier) ; `/semaine` mène à la vue semaine de l'Agenda | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre. 3) « Maths : exercices 12 p. 84 pour jeudi » donne un devoir de maths pour le jeudi suivant | P2-M4 | à faire |
 | **P2-M6** — Préférences du planificateur et séances manquées | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | à faire |
 | **P2-M7** — Refonte : moodboard et maquettes | Planche d'inspiration et maquettes de 3 écrans clés (prototype ou images), pas de code de production | Validation explicite de Romain | P2-M5 conseillé | à faire |
 | **P2-M8** — Refonte : tokens v2 et composants `src/ui` v2 | Nouvelle palette et échelles, verre et élévation, typographie, composants refaits sans changer leur interface | Contrastes testés ; tous les tests verts ; vérification visuelle de chaque écran | P2-M7 | à faire |
 | **P2-M9** — Refonte : écrans | Bandeau d'accueil, compteurs animés, cartes colorées par type, micro-interactions ; à découper si besoin (un jalon par groupe d'écrans) | Écrans validés par Romain, performances et hors-ligne intacts | P2-M8 | à faire |
-| **P2-M10+** — Idées validées (§10.5) | Un jalon par idée retenue, numéroté au moment de la validation | Définis à la validation | §14 Q9 | à définir |
+| **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
+| **P2-M11** — Formules mathématiques (idée 13) | Rendu KaTeX dans les fiches (dépendance à confirmer au lancement) | À définir au lancement | — | à faire |
+| **P2-M12** — Mode séance (idée 3) | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
+| **P2-M13** — Parcoursup (idée 1) | Vœux, dates clés, documents, rappels | À définir | — | à faire |
 
 Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, découpage du bundle, sauvegarde automatique, nettoyage de §11 n° 14 et 15.
 
@@ -746,6 +753,13 @@ Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, 
 | 2026-11-18 | Données personnelles dans un fichier d'import hors dépôt | Vie privée | En vigueur |
 | 2026-11-18 | Contrastes vérifiés par un test ; animations coupées en « mouvement réduit » | Accessibilité | En vigueur |
 | 2026-11-18 | Documentation de référence : `conception.md` + `conception-resume.md` ; `SPEC.md` devient historique | Une source à jour, lisible par sections | En vigueur |
+| 2026-11-19 | L'Agenda (vues jour, semaine, mois, liste) remplace l'écran Semaine ; `/semaine` y mène | Un seul endroit pour tout ce qui est daté (§14 Q1) | En vigueur |
+| 2026-11-19 | Un événement avec horaire bloque le temps de révision par défaut | Recommandation suivie (§14 Q2) | En vigueur |
+| 2026-11-19 | Popover, menus, messages et glisser-déposer faits maison | Pas de nouvelle dépendance (§14 Q5) | En vigueur |
+| 2026-11-19 | Vacances saisies à la main ; parité des semaines par une semaine paire de référence (numéros de semaine ISO) | Pas d'appel réseau ; s'adapte à l'établissement (§14 Q7, Q8) | En vigueur |
+| 2026-11-19 | Bilan du soir : journal du jour + devoirs analysés localement (sans IA), avec aperçu | Besoin exprimé par Romain ; principe « pas d'IA dans l'app » | En vigueur |
+| 2026-11-19 | Idées retenues et ordre : notes et moyennes avec graphiques, formules KaTeX, mode séance, Parcoursup | Choix de Romain (§14 Q9) | En vigueur |
+| 2026-11-19 | `PROMPT_DEMARRAGE.md` supprimé | Périmé (§14 Q14) | Fait |
 
 ---
 
@@ -766,7 +780,15 @@ Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, 
 | Q11 | Faire évoluer le format d'import en v1 (champs additifs) ou passer en v2 ? | Champs optionnels ajoutés en v1 ; `version: 2` avec conversion dès qu'un changement est incompatible (quiz, nouvelles structures) | P2-M2, P2-M4 |
 | Q12 | De vraies notifications push ? | Non (il faudrait un serveur) ; des rappels locaux suffisent | idée 9 |
 | Q13 | Annoncer les nouvelles versions de l'application ? | Oui, avec un bouton Recharger, sans rechargement automatique | petit jalon |
-| Q14 | Que faire de `PROMPT_DEMARRAGE.md` ? | Le marquer « historique » en tête, ou le supprimer | — |
+| Q14 | ~~Que faire de `PROMPT_DEMARRAGE.md` ?~~ | **Tranché le 2026-11-19** : supprimé | — |
+
+**Tranchées le 2026-11-19** (réponses de Romain, ou recommandation de Claude quand Romain s'y est fié) :
+- **Q1** : oui, l'Agenda remplace Semaine, avec des vues jour, semaine, mois (et liste).
+- **Q2** : recommandation suivie ; un événement avec horaire bloque le temps de révision par défaut (case pour désactiver).
+- **Q5** : recommandation suivie ; composants faits maison, sans nouvelle dépendance.
+- **Q7 et Q8** : recommandations suivies ; vacances saisies à la main, parité par une semaine paire de référence.
+- **Q9** : idées retenues, dans cet ordre : notes et moyennes avec graphiques (notes, moyennes, temps de révision), formules mathématiques (KaTeX), mode séance (à approfondir avant de le construire), puis Parcoursup.
+- **Nouveau besoin** : un « bilan du soir » dans l'Agenda, où Romain note ce qui s'est passé dans la journée et ses devoirs, qui vont directement dans le calendrier (§10.2).
 
 ---
 
@@ -800,3 +822,4 @@ Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, 
 | Date | Modification | Par |
 |---|---|---|
 | 2026-11-18 | Création du dossier de conception à la fin de la phase 1 (M0 à M8) : état réel du code, règles, phase 2 (planning interactif, agenda, refonte, idées), feuille de route, décisions, questions ouvertes | Claude |
+| 2026-11-19 | Décisions de Romain : Agenda à la place de Semaine, bilan du soir, idées retenues et leur ordre (P2-M10 à P2-M13) ; `PROMPT_DEMARRAGE.md` supprimé | Claude |

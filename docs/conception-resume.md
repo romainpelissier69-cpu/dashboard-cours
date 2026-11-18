@@ -48,11 +48,15 @@ scripts/          generate-icons.mjs (icônes PWA)
 
 Ensuite : P2-M5 (agenda : semaine, jour, devoirs), P2-M6 (préférences du planificateur), P2-M7 à P2-M9 (refonte premium), P2-M10+ (idées validées). Parcoursup passe avant la refonte s'il est validé.
 
-## Questions ouvertes prioritaires (conception §14)
-1. **Q1** : l'Agenda remplace-t-il l'écran Semaine ? (recommandation : oui)
-2. **Q5** : popover, menus et glisser-déposer faits maison ou avec une bibliothèque ? (maison d'abord)
-3. **Q4** : afficher les formules dans les fiches (KaTeX, nouvelle dépendance) ? (recommandé)
-4. **Q9** : quelles idées de §10.5 garder, et dans quel ordre ? (Parcoursup d'abord)
+## Décisions récentes (2026-11-19, conception §13 et §14)
+- L'**Agenda** (vues jour, semaine, mois, liste) remplace Semaine ; il contient un **bilan du soir** (journal du jour + devoirs analysés localement, ajoutés au calendrier).
+- Composants faits maison ; vacances saisies à la main ; parité par une semaine de référence ; un événement avec horaire bloque la révision par défaut.
+- Idées retenues après l'Agenda : notes et moyennes avec graphiques, formules (KaTeX), mode séance, Parcoursup.
+
+## Questions encore ouvertes
+1. **Q3** : export .ics vers le calendrier du téléphone ?
+2. **Q4** : dépendance KaTeX pour les formules (à confirmer au jalon P2-M11).
+3. **Q6** : synchronisation PC ↔ téléphone.
 
 ## Où lire quoi dans conception.md
 
