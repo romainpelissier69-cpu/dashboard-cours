@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { HomePage } from './pages/HomePage';
+import { DeadlinesPage } from '../features/deadlines/DeadlinesPage';
 import { FichePage } from '../features/fiches/FichePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { SubjectPage } from '../features/subjects/SubjectPage';
@@ -11,6 +12,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="echeances" element={<DeadlinesPage />} />
         <Route path="matieres" element={<SubjectsPage />} />
         <Route path="matieres/:subjectId" element={<SubjectPage />} />
         <Route path="fiches/:ficheId" element={<FichePage />} />

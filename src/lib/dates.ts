@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format, isWeekend } from 'date-fns';
+import { addDays as addDaysToDate, differenceInCalendarDays, format, isWeekend } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
 /** Today's local date as `YYYY-MM-DD` (never via UTC serialization). */
@@ -15,6 +15,11 @@ export function parseLocalDate(value: string): Date {
 /** Number of calendar days from `from` to `to` (positive when `to` is later). */
 export function daysBetween(from: string, to: string): number {
   return differenceInCalendarDays(parseLocalDate(to), parseLocalDate(from));
+}
+
+/** `YYYY-MM-DD` shifted by `days` calendar days (DST-safe). */
+export function addDays(value: string, days: number): string {
+  return format(addDaysToDate(parseLocalDate(value), days), 'yyyy-MM-dd');
 }
 
 export function isWeekendDate(value: string): boolean {
