@@ -6,4 +6,9 @@
   html {
     @apply bg-background font-sans text-text antialiased;
   }
+
+  /* Visible keyboard focus everywhere (form fields keep their own ring). */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-primary;
+  }
 }

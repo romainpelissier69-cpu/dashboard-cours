@@ -38,8 +38,23 @@ export function FichePage() {
   if (!fiche) {
     return (
       <>
-        <PageHeader title="Fiche introuvable" back={<Link to="/matieres">Matières</Link>} />
-        <EmptyState icon={FileText} title="Cette fiche n'existe pas ou a été supprimée." />
+        <PageHeader
+          title="Fiche introuvable"
+          back={
+            <Link to="/matieres" className="inline-flex items-center gap-1 text-muted hover:text-text">
+              <ArrowLeft size={14} aria-hidden="true" /> Matières
+            </Link>
+          }
+        />
+        <EmptyState
+          icon={FileText}
+          title="Cette fiche n'existe pas ou a été supprimée."
+          action={
+            <Link to="/matieres" className="font-medium text-primary hover:underline">
+              Revenir aux matières
+            </Link>
+          }
+        />
       </>
     );
   }
@@ -142,7 +157,12 @@ export function FichePage() {
             <Markdown source={fiche.contentMd} />
           </article>
         ) : (
-          <p className="py-6 text-center text-sm text-muted">Cette fiche est vide. Clique sur « Modifier » pour la rédiger.</p>
+          <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted">
+            <p>Cette fiche est vide.</p>
+            <Button onClick={() => setEditing(true)}>
+              <Pencil size={16} aria-hidden="true" /> Rédiger la fiche
+            </Button>
+          </div>
         )}
       </Card>
     </>

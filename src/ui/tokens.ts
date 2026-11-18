@@ -1,30 +1,33 @@
-// Single source of truth for design tokens.
+// Single source of truth for design tokens (SPEC §8: dark green, mint, peach, off-white background).
 // Used by tailwind.config.ts (classes) and vite.config.ts (PWA manifest colors).
+// Text/background pairs are checked for contrast in tokens.test.ts.
 
 export const colors = {
-  background: '#f8fafc',
+  background: '#f4f7f5',
   surface: '#ffffff',
-  border: '#e2e8f0',
-  text: '#0f172a',
-  muted: '#64748b',
-  primary: '#4f46e5',
-  'primary-soft': '#e0e7ff',
+  border: '#dde6e1',
+  text: '#13241f',
+  muted: '#56665f',
+  brand: '#0f2a24',
+  primary: '#1d5e4a',
+  'primary-soft': '#bfe8d4',
   'primary-foreground': '#ffffff',
-  danger: '#b91c1c',
-  'danger-soft': '#fee2e2',
-  warning: '#92400e',
-  'warning-soft': '#fef3c7',
-  success: '#166534',
-  'success-soft': '#dcfce7',
+  accent: '#f8c9b0',
+  danger: '#b42318',
+  'danger-soft': '#fde4e1',
+  warning: '#8a4b0f',
+  'warning-soft': '#fdf0d5',
+  success: '#1d6b45',
+  'success-soft': '#d9f2e3',
 } as const;
 
 export const radii = {
-  card: '0.75rem',
-  control: '0.5rem',
+  card: '1rem',
+  control: '0.625rem',
 } as const;
 
 export const shadows = {
-  card: '0 1px 3px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04)',
+  card: '0 1px 2px rgb(15 42 36 / 0.04), 0 4px 16px rgb(15 42 36 / 0.06)',
 } as const;
 
 export const fonts = {

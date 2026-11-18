@@ -58,6 +58,13 @@ describe('subjects and fiches screens', () => {
     expect(screen.getByText('1949').tagName).toBe('STRONG');
   });
 
+  it('offers to write an empty fiche', () => {
+    useAppStore.setState({ subjects: [makeSubject()], fiches: [makeFiche({ contentMd: '' })] });
+    renderAt('/fiches/fiche-1');
+    fireEvent.click(screen.getByRole('button', { name: /Rédiger la fiche/ }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Modifier la fiche' })).toBeInTheDocument();
+  });
+
   it('updates the status and the last review date of a fiche', () => {
     useAppStore.setState({ subjects: [makeSubject()], fiches: [makeFiche()] });
     renderAt('/fiches/fiche-1');

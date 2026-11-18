@@ -50,7 +50,7 @@ export function DeadlineCard({ deadline, subject, fiches, today, onEdit, onDelet
             'Matière inconnue'
           )}
           {' · '}
-          <span className="first-letter:uppercase">{formatLongDate(deadline.date)}</span>
+          {formatLongDate(deadline.date)}
           {timing && ` · ${timing}`}
         </p>
         <p className="mt-1 text-xs text-muted">Périmètre : {describeScope(deadline, fiches)}</p>

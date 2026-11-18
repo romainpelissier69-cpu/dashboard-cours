@@ -75,7 +75,7 @@ export function ImportPage() {
       />
 
       {result && (
-        <Card className="mb-6 border-success-soft" aria-labelledby="import-done-title">
+        <Card tone="success" className="mb-6" aria-labelledby="import-done-title">
           <h2 id="import-done-title" className="flex items-center gap-2 font-semibold text-success">
             <CheckCircle2 size={18} aria-hidden="true" /> Import terminé
           </h2>
@@ -141,7 +141,7 @@ export function ImportPage() {
           </Card>
 
           {parsed && !parsed.ok && (
-            <Card className="border-danger-soft" aria-labelledby="import-errors-title">
+            <Card tone="danger" aria-labelledby="import-errors-title">
               <div role="alert">
                 <h2 id="import-errors-title" className="font-semibold text-danger">
                   Bloc refusé ({parsed.errors.length} problème{parsed.errors.length > 1 ? 's' : ''})

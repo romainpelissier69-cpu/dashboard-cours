@@ -43,8 +43,13 @@ export function SubjectPage() {
 
   function handleDelete() {
     if (!subject) return;
-    const details = [`${fiches.length} fiche(s)`, `${deadlineCount} échéance(s)`, 'le profil du prof'].join(', ');
-    if (!window.confirm(`Supprimer « ${subject.name} » avec ${details} ? Cette action est définitive.`)) return;
+    const parts = [
+      fiches.length > 0 && `${fiches.length} fiche${fiches.length > 1 ? 's' : ''}`,
+      deadlineCount > 0 && `${deadlineCount} échéance${deadlineCount > 1 ? 's' : ''}`,
+      subject.teacherId && 'le profil du prof',
+    ].filter(Boolean);
+    const details = parts.length > 0 ? ` avec ${parts.join(', ')}` : '';
+    if (!window.confirm(`Supprimer « ${subject.name} »${details} ? Cette action est définitive.`)) return;
     deleteSubject(subject.id);
     navigate('/matieres');
   }
@@ -113,7 +118,11 @@ export function SubjectPage() {
 
           {fiches.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">
-              Aucune fiche. Crée-en une ici ou importe celles rédigées avec Claude.
+              Aucune fiche. Crée-en une avec « Nouvelle fiche » ou{' '}
+              <Link to="/import" className="font-medium text-primary hover:underline">
+                importe celles rédigées avec Claude
+              </Link>
+              .
             </p>
           ) : (
             <ul className="divide-y divide-border">

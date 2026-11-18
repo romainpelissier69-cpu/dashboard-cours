@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatWeekRange, startOfWeek, weekDates, weekdayOf } from './dates';
+import { formatDateTime, formatLongDate, formatShortDate, formatWeekRange, startOfWeek, weekDates, weekdayOf } from './dates';
 import { formatMinutes, fromMinutes, overlaps, subtractIntervals, toMinutes } from './time';
 
 describe('time helpers', () => {
@@ -59,5 +59,13 @@ describe('week helpers', () => {
     expect(formatWeekRange('2026-11-16')).toBe('du 16 au 22 novembre 2026');
     expect(formatWeekRange('2026-11-30')).toBe('du 30 novembre au 6 décembre 2026');
     expect(formatWeekRange('2026-12-28')).toBe('du 28 décembre 2026 au 3 janvier 2027');
+    expect(formatWeekRange('2027-02-01')).toBe('du 1er au 7 février 2027');
+  });
+
+  it('writes the first day of the month "1er"', () => {
+    expect(formatLongDate('2026-12-01')).toBe('mardi 1er décembre 2026');
+    expect(formatLongDate('2026-12-05')).toBe('samedi 5 décembre 2026');
+    expect(formatShortDate('2026-12-01')).toBe('mar. 1er déc.');
+    expect(formatDateTime(new Date(2026, 11, 1, 16, 5).toISOString())).toBe('mardi 1er décembre à 16:05');
   });
 });

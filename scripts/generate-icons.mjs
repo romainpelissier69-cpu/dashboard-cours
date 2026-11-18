@@ -3,16 +3,18 @@
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const BG = [0x4f, 0x46, 0xe5];
-const PAGE = [0xff, 0xff, 0xff];
-const BAR = [0xa5, 0xb4, 0xfc];
+// Palette of SPEC §8 (same as src/ui/tokens.ts and public/favicon.svg).
+const BG = [0x0f, 0x2a, 0x24]; // dark green
+const PAGE = [0xf4, 0xf7, 0xf5]; // off-white
+const MINT = [0x7b, 0xc4, 0xa4];
+const PEACH = [0xf8, 0xc9, 0xb0];
 
 // Shapes in a 64x64 design grid (same as public/favicon.svg).
 const page = { x: 14, y: 10, w: 36, h: 44, r: 5 };
 const bars = [
-  { x: 21, y: 20, w: 22, h: 5, r: 2.5 },
-  { x: 21, y: 30, w: 17, h: 5, r: 2.5 },
-  { x: 21, y: 40, w: 11, h: 5, r: 2.5 },
+  { x: 21, y: 20, w: 22, h: 5, r: 2.5, color: MINT },
+  { x: 21, y: 30, w: 17, h: 5, r: 2.5, color: MINT },
+  { x: 21, y: 40, w: 11, h: 5, r: 2.5, color: PEACH },
 ];
 
 function inRoundedRect(px, py, { x, y, w, h, r }) {
@@ -46,7 +48,7 @@ function render(size, { maskable, opaque }) {
           const cy = (gy - offset) / contentScale;
           let color = BG;
           if (inRoundedRect(cx, cy, page)) {
-            color = bars.some((bar) => inRoundedRect(cx, cy, bar)) ? BAR : PAGE;
+            color = bars.find((bar) => inRoundedRect(cx, cy, bar))?.color ?? PAGE;
           }
           r += color[0];
           g += color[1];

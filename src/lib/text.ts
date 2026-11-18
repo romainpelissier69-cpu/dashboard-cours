@@ -1,3 +1,8 @@
+/** "mardi 1er décembre" -> "Mardi 1er décembre". */
+export function capitalizeFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** One entry per non-empty line, trimmed (leading "- " or "* " bullets removed). */
 export function parseLines(text: string): string[] {
   return text

@@ -9,6 +9,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { PageHeader } from '../../ui/PageHeader';
 import { addDays, formatDateTime, formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
 import type { RevisionTask } from '../../lib/schemas';
+import { capitalizeFirst } from '../../lib/text';
 import { formatMinutes } from '../../lib/time';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { activeAlerts, deadlinesWithoutFiches, groupByDate, planFingerprint } from './planner';
@@ -16,8 +17,7 @@ import { TaskRow } from './TaskRow';
 import { usePlanGenerator } from './usePlanGenerator';
 
 function dayTitle(date: string, today: string): string {
-  const long = formatLongDate(date);
-  const capitalized = long.charAt(0).toUpperCase() + long.slice(1);
+  const capitalized = capitalizeFirst(formatLongDate(date));
   if (date === today) return `Aujourd'hui · ${capitalized}`;
   if (date === addDays(today, 1)) return `Demain · ${capitalized}`;
   return capitalized;
@@ -88,7 +88,7 @@ export function PlanningPage() {
       )}
 
       {alerts.length > 0 && (
-        <Card className="mb-4 border-danger-soft bg-danger-soft/40" aria-labelledby="alerts-title">
+        <Card tone="danger" className="mb-4" aria-labelledby="alerts-title">
           <h2 id="alerts-title" className="flex items-center gap-2 font-semibold text-danger">
             <AlertTriangle size={16} aria-hidden="true" /> Pas assez de temps
           </h2>

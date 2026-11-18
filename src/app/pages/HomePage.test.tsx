@@ -33,6 +33,20 @@ describe('today screen', () => {
 
   beforeEach(() => resetStore());
 
+  it('guides a first launch, until a subject exists', () => {
+    renderHome();
+    const steps = screen.getByRole('region', { name: 'Premiers pas' });
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(steps).getByRole('link', { name: /Importer/ })).toHaveAttribute('href', '/import');
+    expect(screen.getByText('Aucune échéance à venir.')).toBeInTheDocument();
+  });
+
+  it('hides the first steps once there is a subject', () => {
+    resetStore({ subjects: [makeSubject()] });
+    renderHome();
+    expect(screen.queryByRole('region', { name: 'Premiers pas' })).not.toBeInTheDocument();
+  });
+
   it('invites to generate the plan, then shows it', () => {
     resetStore({
       subjects: [makeSubject()],

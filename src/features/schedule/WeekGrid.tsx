@@ -9,7 +9,7 @@ const PX_PER_MIN = 0.8;
 
 const kindClasses: Record<DayItemKind, string> = {
   cours: 'bg-primary-soft/70 text-text border-primary-soft',
-  sport: 'bg-success-soft text-success border-success-soft',
+  sport: 'bg-accent/70 text-text border-accent',
   autre: 'bg-background text-muted border-border',
   indispo: 'bg-warning-soft text-warning border-warning-soft',
   echeance: 'bg-danger-soft text-danger border-danger font-semibold',
@@ -90,7 +90,7 @@ export function WeekGrid({ weekStart, today }: Props) {
         {days.map(({ date, allDay }) => (
           <div
             key={date}
-            className={`border-b border-l border-border px-1.5 py-2 text-center ${date === today ? 'bg-primary-soft/60' : ''}`}
+            className={`border-b border-l border-border px-1.5 py-2 text-center ${date === today ? 'bg-accent/50' : ''}`}
           >
             <p className={`text-xs uppercase ${date === today ? 'font-semibold text-primary' : 'text-muted'}`}>
               {WEEKDAY_SHORT[weekdayOf(date)]}
@@ -124,7 +124,7 @@ export function WeekGrid({ weekStart, today }: Props) {
           <section
             key={date}
             aria-label={`${WEEKDAY_LABELS[weekdayOf(date)]} ${formatShortDate(date)}`}
-            className={`relative border-l border-border ${date === today ? 'bg-primary-soft/20' : ''}`}
+            className={`relative border-l border-border ${date === today ? 'bg-accent/15' : ''}`}
             style={{ height }}
           >
             {hours.map((minute) => (

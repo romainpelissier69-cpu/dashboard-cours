@@ -19,7 +19,7 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         background_color: colors.background,
-        theme_color: colors.primary,
+        theme_color: colors.brand,
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

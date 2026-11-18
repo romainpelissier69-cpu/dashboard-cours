@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createEmptyData } from '../store/data';
@@ -52,5 +52,16 @@ describe('AppRoutes', () => {
     useAppStore.getState().upsertSubject(makeSubject());
     renderAt('/');
     expect(screen.getByText(/Pense à sauvegarder/)).toBeInTheDocument();
+  });
+
+  it('gives each screen its own document title', () => {
+    renderAt('/parametres');
+    expect(document.title).toBe('Paramètres · Dashboard Cours');
+  });
+
+  it('lets keyboard users jump to the content', () => {
+    renderAt('/');
+    fireEvent.click(screen.getByRole('button', { name: 'Aller au contenu' }));
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 });

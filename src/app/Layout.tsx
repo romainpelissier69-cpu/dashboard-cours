@@ -3,12 +3,22 @@ import { GraduationCap } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
 import { navItems } from './navigation';
 
+const MAIN_ID = 'contenu';
+
 export function Layout() {
   const { pathname } = useLocation();
   return (
     <div className="flex min-h-screen">
+      {/* A button rather than a "#contenu" link: with HashRouter, a hash link would change the route. */}
+      <button
+        type="button"
+        onClick={() => document.getElementById(MAIN_ID)?.focus()}
+        className="sr-only rounded-control bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
+      >
+        Aller au contenu
+      </button>
       <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col border-r border-border bg-surface md:w-56">
-        <div className="flex items-center gap-2 px-4 py-5 text-primary">
+        <div className="flex items-center gap-2 px-4 py-5 text-brand">
           <GraduationCap size={24} aria-hidden="true" />
           <span className="hidden font-semibold md:inline">Dashboard Cours</span>
         </div>
@@ -33,7 +43,7 @@ export function Layout() {
           ))}
         </nav>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-8">
+      <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 focus:outline-none md:px-8">
         <div className="mx-auto max-w-5xl">
           <BackupReminder />
           <Outlet />

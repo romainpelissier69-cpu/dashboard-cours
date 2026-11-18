@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
 import { addDays, formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
+import { capitalizeFirst } from '../../lib/text';
 import { formatMinutes } from '../../lib/time';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../../features/deadlines/deadlines';
@@ -24,8 +25,40 @@ const countdownColors = {
   danger: 'text-danger',
 } as const;
 
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+const FIRST_STEPS: { to: string; label: string; text: string }[] = [
+  { to: '/import', label: 'Importer', text: 'Importe tes données (fichier ou bloc préparé avec Claude), ou crée tes matières.' },
+  { to: '/semaine', label: 'Semaine', text: 'Renseigne ta semaine : cours, sport, trajets.' },
+  { to: '/echeances', label: 'Échéances', text: 'Ajoute tes DS, compositions et oraux.' },
+  { to: '/planning', label: 'Planning', text: 'Ajoute tes fiches, puis génère ton planning de révision.' },
+];
+
+function FirstSteps() {
+  return (
+    <Card className="mb-6" aria-labelledby="first-steps-title">
+      <h2 id="first-steps-title" className="text-lg font-semibold text-brand">
+        Premiers pas
+      </h2>
+      <p className="mt-1 text-sm text-muted">Quatre étapes pour que l'application organise tes révisions.</p>
+      <ol className="mt-3 flex flex-col gap-2">
+        {FIRST_STEPS.map((step, index) => (
+          <li key={step.to} className="flex items-start gap-3 text-sm">
+            <span
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
+              aria-hidden="true"
+            >
+              {index + 1}
+            </span>
+            <span className="flex-1">
+              {step.text}{' '}
+              <Link to={step.to} className="font-medium text-primary underline-offset-2 hover:underline">
+                {step.label} →
+              </Link>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
 }
 
 export function HomePage() {
@@ -48,7 +81,9 @@ export function HomePage() {
 
   return (
     <>
-      <PageHeader title="Aujourd'hui" subtitle={capitalize(formatLongDate(today))} />
+      <PageHeader title="Aujourd'hui" subtitle={capitalizeFirst(formatLongDate(today))} />
+
+      {data.subjects.length === 0 && <FirstSteps />}
 
       {alerts.length > 0 && (
         <div role="alert" className="mb-4 flex flex-wrap items-center gap-2 rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">

@@ -48,27 +48,37 @@ export function weekDates(monday: string): string[] {
   return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
 }
 
-/** e.g. "du 16 au 22 novembre 2026", "du 30 novembre au 6 décembre 2026". */
+const fr_ = (date: Date, pattern: string) => format(date, pattern, { locale: fr });
+
+/** Day of the month the French way: "1er", "2", "3"… */
+function dayOfMonth(date: Date): string {
+  return date.getDate() === 1 ? '1er' : String(date.getDate());
+}
+
+/** e.g. "du 16 au 22 novembre 2026", "du 30 novembre au 6 décembre 2026", "du 1er au 7 février 2027". */
 export function formatWeekRange(monday: string): string {
   const from = parseLocalDate(monday);
   const to = parseLocalDate(addDays(monday, 6));
-  const end = format(to, 'd MMMM yyyy', { locale: fr });
-  if (from.getFullYear() !== to.getFullYear()) return `du ${format(from, 'd MMMM yyyy', { locale: fr })} au ${end}`;
-  if (from.getMonth() !== to.getMonth()) return `du ${format(from, 'd MMMM', { locale: fr })} au ${end}`;
-  return `du ${format(from, 'd', { locale: fr })} au ${end}`;
+  const end = `${dayOfMonth(to)} ${fr_(to, 'MMMM yyyy')}`;
+  if (from.getFullYear() !== to.getFullYear()) return `du ${dayOfMonth(from)} ${fr_(from, 'MMMM yyyy')} au ${end}`;
+  if (from.getMonth() !== to.getMonth()) return `du ${dayOfMonth(from)} ${fr_(from, 'MMMM')} au ${end}`;
+  return `du ${dayOfMonth(from)} au ${end}`;
 }
 
-/** e.g. "vendredi 5 décembre 2026". */
+/** e.g. "vendredi 5 décembre 2026", "mardi 1er décembre 2026". */
 export function formatLongDate(value: string): string {
-  return format(parseLocalDate(value), 'EEEE d MMMM yyyy', { locale: fr });
+  const date = parseLocalDate(value);
+  return `${fr_(date, 'EEEE')} ${dayOfMonth(date)} ${fr_(date, 'MMMM yyyy')}`;
 }
 
 /** An ISO timestamp in local time, e.g. "mercredi 18 novembre à 16:05". */
 export function formatDateTime(iso: string): string {
-  return format(new Date(iso), "EEEE d MMMM 'à' HH:mm", { locale: fr });
+  const date = new Date(iso);
+  return `${fr_(date, 'EEEE')} ${dayOfMonth(date)} ${fr_(date, 'MMMM')} à ${fr_(date, 'HH:mm')}`;
 }
 
-/** e.g. "ven. 5 déc.". */
+/** e.g. "ven. 5 déc.", "mar. 1er déc.". */
 export function formatShortDate(value: string): string {
-  return format(parseLocalDate(value), 'EEE d MMM', { locale: fr });
+  const date = parseLocalDate(value);
+  return `${fr_(date, 'EEE')} ${dayOfMonth(date)} ${fr_(date, 'MMM')}`;
 }
