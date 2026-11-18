@@ -1,8 +1,17 @@
+import { Sun } from 'lucide-react';
+import { PageHeader } from '../../ui/PageHeader';
+import { EmptyState } from '../../ui/EmptyState';
+import { formatLongDate, todayLocal } from '../../lib/dates';
+
 export function HomePage() {
   return (
-    <section className="rounded-card bg-surface p-8 shadow-card">
-      <h1 className="text-3xl font-bold">Hello Dashboard</h1>
-      <p className="mt-2 text-muted">Le squelette de l'application est en ligne.</p>
-    </section>
+    <>
+      <PageHeader title="Aujourd'hui" subtitle={formatLongDate(todayLocal())} />
+      <EmptyState
+        icon={Sun}
+        title="Ton tableau de bord du jour arrive bientôt"
+        text="Les échéances à venir et les révisions du jour s'afficheront ici."
+      />
+    </>
   );
 }

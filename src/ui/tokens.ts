@@ -10,6 +10,12 @@ export const colors = {
   primary: '#4f46e5',
   'primary-soft': '#e0e7ff',
   'primary-foreground': '#ffffff',
+  danger: '#b91c1c',
+  'danger-soft': '#fee2e2',
+  warning: '#92400e',
+  'warning-soft': '#fef3c7',
+  success: '#166534',
+  'success-soft': '#dcfce7',
 } as const;
 
 export const radii = {

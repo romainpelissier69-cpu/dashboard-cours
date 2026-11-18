@@ -1,0 +1,165 @@
+import { z } from 'zod';
+
+// French error messages for built-in checks.
+z.config(z.locales.fr());
+
+function isRealDate(value: string): boolean {
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+export const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date attendue au format AAAA-MM-JJ')
+  .refine(isRealDate, 'Date inexistante');
+
+export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure attendue au format HH:mm');
+
+export const idSchema = z.string().trim().min(1, 'Identifiant vide').max(160, 'Identifiant trop long');
+
+const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Couleur attendue au format #RRGGBB');
+const nameSchema = z.string().trim().min(1, 'Champ obligatoire').max(200, 'Texte trop long');
+
+export const subjectSchema = z.strictObject({
+  id: idSchema,
+  name: nameSchema,
+  color: colorSchema,
+  coef: z.number().positive('Le coefficient doit être positif').max(100),
+  teacherId: idSchema.optional(),
+});
+
+export const teacherProfileSchema = z.strictObject({
+  id: idSchema,
+  name: nameSchema,
+  subjectId: idSchema,
+  expectations: z.array(z.string()),
+  pitfalls: z.array(z.string()),
+  methodNotes: z.string(),
+  updatedAt: dateSchema,
+});
+
+export const FICHE_STATUSES = ['a_revoir', 'moyen', 'maitrise'] as const;
+export const ficheStatusSchema = z.enum(FICHE_STATUSES);
+
+export const ficheSchema = z.strictObject({
+  id: idSchema,
+  subjectId: idSchema,
+  title: nameSchema,
+  courseDate: dateSchema,
+  contentMd: z.string(),
+  tags: z.array(z.string()),
+  status: ficheStatusSchema,
+  lastReviewedAt: dateSchema.optional(),
+});
+
+export const DEADLINE_TYPES = ['DS', 'composition', 'bac_blanc', 'oral', 'autre'] as const;
+export const deadlineTypeSchema = z.enum(DEADLINE_TYPES);
+export const weightSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+
+export const deadlineSchema = z.strictObject({
+  id: idSchema,
+  subjectId: idSchema,
+  title: nameSchema,
+  type: deadlineTypeSchema,
+  date: dateSchema,
+  startTime: timeSchema.optional(),
+  durationMin: z.number().int().positive('La durée doit être positive').max(24 * 60).optional(),
+  weight: weightSchema,
+  ficheIds: z.array(idSchema),
+});
+
+export const weekdaySchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+  z.literal(5),
+  z.literal(6),
+  z.literal(7),
+]);
+
+export const busySlotSchema = z
+  .strictObject({
+    id: idSchema,
+    weekday: weekdaySchema,
+    start: timeSchema,
+    end: timeSchema,
+    kind: z.enum(['cours', 'sport', 'autre']),
+    label: z.string(),
+    subjectId: idSchema.optional(),
+  })
+  .refine((slot) => slot.start < slot.end, { message: 'La fin doit être après le début', path: ['end'] });
+
+export const manualBlockSchema = z
+  .strictObject({
+    id: idSchema,
+    date: dateSchema,
+    start: timeSchema,
+    end: timeSchema,
+    label: z.string(),
+  })
+  .refine((block) => block.start < block.end, { message: 'La fin doit être après le début', path: ['end'] });
+
+const minutesSchema = z.number().int('Nombre entier attendu').min(0).max(24 * 60);
+
+export const settingsSchema = z
+  .strictObject({
+    dayStart: timeSchema,
+    dayEnd: timeSchema,
+    maxMinutesPerDayWeek: minutesSchema,
+    maxMinutesPerDayWeekend: minutesSchema,
+    sessionMinMin: minutesSchema.min(5, 'Au moins 5 minutes'),
+    sessionMaxMin: minutesSchema.min(5, 'Au moins 5 minutes'),
+    baseMinutesPerFiche: minutesSchema.min(5, 'Au moins 5 minutes'),
+    lastExportAt: dateSchema.optional(),
+  })
+  .refine((s) => s.dayStart < s.dayEnd, { message: 'La fin de journée doit être après le début', path: ['dayEnd'] })
+  .refine((s) => s.sessionMinMin <= s.sessionMaxMin, {
+    message: 'La durée maximale doit être supérieure ou égale à la durée minimale',
+    path: ['sessionMaxMin'],
+  });
+
+export const revisionTaskSchema = z.strictObject({
+  id: idSchema,
+  deadlineId: idSchema,
+  ficheId: idSchema,
+  date: dateSchema,
+  start: timeSchema,
+  end: timeSchema,
+  pass: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  done: z.boolean(),
+});
+
+export type Subject = z.infer<typeof subjectSchema>;
+export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
+export type FicheStatus = z.infer<typeof ficheStatusSchema>;
+export type Fiche = z.infer<typeof ficheSchema>;
+export type DeadlineType = z.infer<typeof deadlineTypeSchema>;
+export type Weight = z.infer<typeof weightSchema>;
+export type Deadline = z.infer<typeof deadlineSchema>;
+export type Weekday = z.infer<typeof weekdaySchema>;
+export type BusySlot = z.infer<typeof busySlotSchema>;
+export type ManualBlock = z.infer<typeof manualBlockSchema>;
+export type Settings = z.infer<typeof settingsSchema>;
+export type RevisionTask = z.infer<typeof revisionTaskSchema>;
+
+export const DEFAULT_SETTINGS: Settings = {
+  dayStart: '07:30',
+  dayEnd: '21:30',
+  maxMinutesPerDayWeek: 120,
+  maxMinutesPerDayWeekend: 240,
+  sessionMinMin: 20,
+  sessionMaxMin: 45,
+  baseMinutesPerFiche: 30,
+};
+
+/** Formats zod issues as French messages with a readable field path, e.g. `fiches[2].courseDate : Date inexistante`. */
+export function formatIssues(error: z.ZodError): string[] {
+  return error.issues.map((issue) => {
+    const path = issue.path
+      .map((part, index) => (typeof part === 'number' ? `[${part}]` : `${index === 0 ? '' : '.'}${String(part)}`))
+      .join('');
+    return path ? `${path} : ${issue.message}` : issue.message;
+  });
+}

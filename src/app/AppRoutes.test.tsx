@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createEmptyData } from '../store/data';
+import { useAppStore } from '../store/useAppStore';
+import { makeSubject } from '../test/fixtures';
 import { AppRoutes } from './AppRoutes';
 
 function renderAt(path: string) {
@@ -12,25 +15,42 @@ function renderAt(path: string) {
 }
 
 describe('AppRoutes', () => {
-  it('renders the home page at /', () => {
-    renderAt('/');
-    expect(screen.getByRole('heading', { name: 'Hello Dashboard' })).toBeInTheDocument();
+  beforeEach(() => {
+    localStorage.clear();
+    useAppStore.setState(createEmptyData());
   });
 
-  it('renders the about page at /a-propos', () => {
-    renderAt('/a-propos');
-    expect(screen.getByRole('heading', { name: 'À propos' })).toBeInTheDocument();
+  it('renders the today page at /', () => {
+    renderAt('/');
+    expect(screen.getByRole('heading', { level: 1, name: "Aujourd'hui" })).toBeInTheDocument();
+  });
+
+  it('renders the settings page', () => {
+    renderAt('/parametres');
+    expect(screen.getByRole('heading', { level: 1, name: 'Paramètres' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Exporter/ })).toBeInTheDocument();
   });
 
   it('redirects unknown routes to the home page', () => {
     renderAt('/inconnu');
-    expect(screen.getByRole('heading', { name: 'Hello Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "Aujourd'hui" })).toBeInTheDocument();
   });
 
   it('shows the main navigation', () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
-    expect(nav).toHaveTextContent('Accueil');
-    expect(nav).toHaveTextContent('À propos');
+    expect(nav).toHaveTextContent("Aujourd'hui");
+    expect(nav).toHaveTextContent('Paramètres');
+  });
+
+  it('shows the backup reminder only when there is unsaved data', () => {
+    renderAt('/');
+    expect(screen.queryByText(/Pense à sauvegarder/)).not.toBeInTheDocument();
+  });
+
+  it('shows the backup reminder when data was never exported', () => {
+    useAppStore.getState().upsertSubject(makeSubject());
+    renderAt('/');
+    expect(screen.getByText(/Pense à sauvegarder/)).toBeInTheDocument();
   });
 });
