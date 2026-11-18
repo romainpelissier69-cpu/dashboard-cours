@@ -1,11 +1,12 @@
 # Dashboard Cours — instructions pour Claude Code
 
 Application web personnelle (PWA) qui aide Romain, élève de Terminale, à organiser ses cours : matières, fiches de révision, échéances (DS, compositions), emploi du temps et planning de révision généré automatiquement.
-Spécification complète : `docs/SPEC.md`. Ne la relis pas en entier à chaque session : lis seulement les sections demandées dans le prompt.
+Documentation : au début de chaque session, lis `docs/conception-resume.md`, puis seulement les sections utiles de `docs/conception.md` (référence complète du projet). `docs/SPEC.md` est la spécification historique de la v1 : n'en lis que les sections demandées.
+À la fin de chaque jalon, mets à jour son statut (conception §12), le journal (§16) et `docs/conception-resume.md`.
 
 ## Règles d'or
 - Réponds en français, de façon concise. Code, noms de variables et commits en anglais. Interface utilisateur en français.
-- Tu peux enchaîner plusieurs jalons dans la même session, dans l'ordre de §9, avec un commit par jalon.
+- Tu peux enchaîner plusieurs jalons dans la même session, dans l'ordre de la feuille de route (conception §12), avec un commit par jalon.
 - Avant un jalon non trivial : propose un plan court et attends mon accord. Exception : si je te demande d'enchaîner des jalons en autonomie, écris le plan en une ligne et continue ; envoie-moi une notification seulement si tu es bloqué ou si une décision produit me revient.
 - Lis uniquement les fichiers nécessaires. Pas de refactor, pas de renommage, pas de nouvelle dépendance sans me le demander.
 - Avant de dire « terminé » : `npm run lint`, `npm run test` et `npm run build` doivent passer. Indique le résultat en une ligne.

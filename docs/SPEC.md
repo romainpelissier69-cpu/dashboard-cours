@@ -1,5 +1,7 @@
 # SPEC — Dashboard Cours (v1)
 
+> **Phase 1 (v1) terminée.** La suite du projet (état réel du code, règles, phase 2, feuille de route) est décrite dans [`conception.md`](conception.md). Ce document est conservé comme spécification historique de la v1.
+
 > Lis seulement les sections demandées dans le prompt. Les sections sont numérotées pour être citées (« lis §4 et le jalon M3 de §9 »).
 
 ## §1. Vision et périmètre

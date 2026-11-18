@@ -46,4 +46,11 @@ npm run icons    # régénère les icônes PWA
 ```
 
 Hébergement : Vercel, branché sur la branche `main` (commande `npm run build`, dossier `dist`).
-Spécification complète : [`docs/SPEC.md`](docs/SPEC.md). Consignes de travail : [`CLAUDE.md`](CLAUDE.md).
+
+## Documentation
+
+- [`docs/conception-resume.md`](docs/conception-resume.md) : le résumé à lire au début de chaque session de travail.
+- [`docs/conception.md`](docs/conception.md) : le dossier de conception complet (état du projet, architecture, règles, phase 2, feuille de route).
+- [`docs/SPEC.md`](docs/SPEC.md) : la spécification historique de la v1.
+- [`docs/examples/README.md`](docs/examples/README.md) : le format d'import et la consigne pour le Projet Claude.
+- [`CLAUDE.md`](CLAUDE.md) : les consignes de travail pour Claude Code.

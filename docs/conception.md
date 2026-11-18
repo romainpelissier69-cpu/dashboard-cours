@@ -1,0 +1,802 @@
+# Dossier de conception — Dashboard Cours
+
+> Document maître du projet : ce qui existe, comment c'est construit, nos règles et tout ce qui est prévu.
+> Il se lit **par sections** (voir §0). Au début de chaque session, lire d'abord le résumé : [conception-resume.md](conception-resume.md).
+> Dernière mise à jour : 2026-11-18, fin de la phase 1 (jalons M0 à M8, commit `eda99c8`).
+
+**Sommaire** : §0 Mode d'emploi · §1 Vision et principes · §2 L'utilisateur · §3 État actuel (phase 1) · §4 Architecture · §5 Modèle de données · §6 Algorithmes et contrats · §7 Règles de code et qualité · §8 Collaboration Romain ↔ Claude · §9 Design system · §10 Phase 2 · §11 Limites connues · §12 Feuille de route · §13 Décisions · §14 Questions ouvertes · §15 Glossaire · §16 Journal
+
+---
+
+## §0 Mode d'emploi
+
+### §0.1 Rôle de ce document
+`conception.md` est la référence unique du projet. Il décrit le code **tel qu'il est**, pas tel qu'il était prévu : quand la spécification initiale et le code divergent, l'écart est noté en §11.
+
+### §0.2 Les autres documents
+
+| Document | Rôle | Quand le lire |
+|---|---|---|
+| [`../CLAUDE.md`](../CLAUDE.md) | Consignes courtes, chargées automatiquement par Claude Code | Toujours (automatique) |
+| [`conception-resume.md`](conception-resume.md) | Résumé de ce document (150 lignes maximum) | Au début de chaque session |
+| `conception.md` (ce document) | Référence complète | Seulement les sections utiles à la tâche (table en fin de résumé) |
+| [`SPEC.md`](SPEC.md) | Spécification historique de la v1 (contrat des jalons M0 à M8), conservée telle quelle | Pour l'intention initiale de la v1 |
+| [`examples/README.md`](examples/README.md) | Contrat d'import et consigne à coller dans le Projet Claude | Dès qu'on touche à l'import |
+| [`../README.md`](../README.md) | Mode d'emploi utilisateur et commandes | — |
+| [`../PROMPT_DEMARRAGE.md`](../PROMPT_DEMARRAGE.md) | Guide de démarrage de la phase 1 (historique, en partie périmé : voir §11) | Rarement |
+
+### §0.3 Citer et mettre à jour
+- On cite ce document par section : « conception §6.1 ». On cite la spécification initiale par « SPEC §6 ».
+- **À la fin de chaque jalon**, Claude met à jour :
+  - §12 (statut et commit du jalon) ;
+  - §16 (journal) ;
+  - [`conception-resume.md`](conception-resume.md) (état actuel, jalon en cours) ;
+  - §3 si une fonctionnalité est livrée, §11 si une limite est levée ou découverte ;
+  - §13 pour toute décision prise, §14 pour toute question qui reste à trancher.
+- Romain valide en relisant le résumé de fin de jalon.
+- En cas de désaccord : `conception.md` fait foi sur `conception-resume.md`. Pour la v1, `SPEC.md` décrit l'intention initiale et `conception.md` ce qui a réellement été construit.
+
+---
+
+## §1 Vision et principes
+
+### §1.1 Objectif
+- **Aujourd'hui** : rendre l'organisation des cours de Terminale simple et automatique : matières, fiches de révision, échéances (DS, compositions, oraux), emploi du temps et planning de révision calculé tout seul.
+- **À long terme** : un « tableau de bord de ma vie », avec d'autres modules (sport, projets, argent, temps d'écran, graphiques). L'architecture le prévoit : un dossier `src/features/<module>` par module et une navigation pilotée par des données ([`../src/app/navigation.ts`](../src/app/navigation.ts)).
+
+### §1.2 Principes
+1. **Local d'abord** : les données restent dans le navigateur (localStorage via Zustand `persist`). Ni compte, ni serveur, ni appel réseau.
+2. **Calculs déterministes** : aucune IA dans l'application. Claude intervient à côté, dans un chat, et ses productions arrivent par l'import JSON (§6.3).
+3. **Interface en français** ; code, noms de fichiers et commits en anglais.
+4. **Installable et hors-ligne** (PWA).
+5. **Simple, rapide, lisible** ; l'esthétique premium arrive en phase 2 (§10.3), en passant par les tokens de design.
+6. **Les données sont précieuses** : export JSON, rappel de sauvegarde, import qui ne supprime jamais rien, migrations du stockage.
+7. **Accessible** : clavier, contrastes vérifiés, libellés, animations réduites sur demande du système.
+
+### §1.3 Toujours hors périmètre (jusqu'à décision contraire)
+IA dans l'application, comptes et authentification, serveur, synchronisation multi-appareils (§14 Q6), notifications push (§14 Q12).
+
+---
+
+## §2 L'utilisateur et sa façon de travailler
+Profil général, sans donnée personnelle (règle §8.3).
+
+- **Qui** : un élève de Terminale (spécialités scientifiques), qui prépare ses DS, ses compositions et le bac.
+- **Appareils** : un PC Windows (Chrome ou Edge, application installée) comme poste principal, et un téléphone pour suivre les sessions à distance et consulter.
+- **Routine visée** :
+  1. le soir, il rédige ou améliore ses fiches avec un **Projet Claude** (chat) ;
+  2. il copie le bloc JSON produit dans l'écran Importer ;
+  3. il régénère le planning ;
+  4. le lendemain, il coche ses séances dans « Aujourd'hui ».
+- **Communication** : messages souvent **dictés à la voix**, donc avec des erreurs de transcription (§8.1). Il préfère que Claude avance en autonomie et le prévienne seulement s'il est bloqué. Il veut des réponses courtes.
+- **Besoins clés** : savoir quoi réviser aujourd'hui, ne rater aucune échéance, équilibrer révisions et sport, et, plus tard, une interface vraiment belle.
+
+---
+
+## §3 État actuel : la phase 1 livrée
+
+### §3.1 Jalons
+
+| Jalon | Contenu | Commit |
+|---|---|---|
+| — | Spécification et consignes initiales | `50f07cc` |
+| M0 | Squelette Vite + React + TS + Tailwind, PWA (manifest, icônes, hors-ligne), `HashRouter`, mise en ligne Vercel | `57e8e0b` |
+| — | Autorisation d'enchaîner plusieurs jalons par session (CLAUDE.md, SPEC) | `80ae947` |
+| M1 | Schémas zod, store persistant et migrations, export/import de sauvegarde, écran Paramètres, rappel de sauvegarde, barre latérale | `12616c8` |
+| M2 | Matières, fiches (Markdown, éditeur avec aperçu, statuts), profils de profs | `2f42927` |
+| M3 | Échéances : CRUD, périmètre de fiches, compte à rebours, tri | `d2559f1` |
+| M4 | Écran Semaine : grille, créneaux fixes multi-jours, indisponibilités ponctuelles | `48adcfe` |
+| M5 | Planificateur pur (SPEC §6) et écran Planning | `4538238` |
+| M6 | Écran Aujourd'hui : séances du jour, prochaines échéances, alertes | `087a5f7` |
+| M7 | Écran Importer complet : aperçu, erreurs claires, contexte pour Claude, exemples | `0d95dae` |
+| M8 | Finitions : palette de la SPEC §8, états vides, accessibilité, README | `eda99c8` |
+
+### §3.2 Fonctionnalités écran par écran
+Ordre du menu : Aujourd'hui, Semaine, Planning, Échéances, Matières, Importer, Paramètres.
+
+| Route | Écran | Ce qu'il fait |
+|---|---|---|
+| `/` | Aujourd'hui ([`HomePage.tsx`](../src/app/pages/HomePage.tsx)) | Encart « Premiers pas » tant qu'il n'y a aucune matière ; séances du jour à cocher avec minutes prévues et faites et barre de progression ; prochaine séance si rien aujourd'hui ; 5 prochaines échéances avec compte à rebours ; alerte « Surcharge » (temps manquant) ; bandeau « données changées » avec « Régénérer maintenant » |
+| `/semaine` | Semaine ([`WeekPage.tsx`](../src/features/schedule/WeekPage.tsx)) | Grille du lundi au dimanche : créneaux fixes, indisponibilités, échéances (avec heure dans la grille, sans heure dans l'en-tête du jour), séances. Navigation de semaine en semaine. Sous la grille : formulaires des créneaux fixes (création sur plusieurs jours à la fois) et des indisponibilités à venir |
+| `/planning` | Planning ([`PlanningPage.tsx`](../src/features/planner/PlanningPage.tsx)) | Générer ou régénérer ; alertes « Pas assez de temps » ; échéances sans fiche ; séances groupées par jour, à cocher ; séances passées repliées ; rappel des réglages |
+| `/echeances` | Échéances ([`DeadlinesPage.tsx`](../src/features/deadlines/DeadlinesPage.tsx)) | Liste à venir (la plus proche d'abord) et passées repliées ; compte à rebours coloré ; création et édition en place (type, importance, date, heure, durée, périmètre de fiches) |
+| `/matieres` | Matières ([`SubjectsPage.tsx`](../src/features/subjects/SubjectsPage.tsx)) | Liste des matières (couleur, coefficient, nombre de fiches et de fiches « à revoir ») ; création |
+| `/matieres/:subjectId` | Page matière ([`SubjectPage.tsx`](../src/features/subjects/SubjectPage.tsx)) | Modifier ou supprimer la matière (en cascade) ; fiches triées par date de cours ; nouvelle fiche ; profil du prof (attentes, pièges, notes de méthode) |
+| `/fiches/:ficheId` | Fiche ([`FichePage.tsx`](../src/features/fiches/FichePage.tsx)) | Lecture Markdown ; statut (à revoir, moyen, maîtrisée) ; « Révisée aujourd'hui » ; éditeur avec aperçu en direct ; mots-clés |
+| `/import` | Importer ([`ImportPage.tsx`](../src/features/importer/ImportPage.tsx)) | Coller un bloc ou charger un fichier ; aperçu élément par élément ; erreurs en français ; « Copier les erreurs pour Claude » ; « Garder mes statuts de révision » ; « Contexte pour Claude » ; « Régénérer le planning » après l'import |
+| `/parametres` | Paramètres ([`SettingsPage.tsx`](../src/features/settings/SettingsPage.tsx)) | Export JSON de sauvegarde et lien vers l'import ; réglages du planning (horaires, temps maximum par jour, durées des séances) |
+| `*` | — | Redirection vers `/` |
+
+### §3.3 Comportements transversaux
+- **Rappel de sauvegarde** : affiché quand il y a des données et aucun export depuis plus de 14 jours, sauf sur Paramètres ([`BackupReminder.tsx`](../src/features/settings/BackupReminder.tsx)).
+- **Stockage persistant** : l'application demande `navigator.storage.persist()` au démarrage ([`main.tsx`](../src/main.tsx)).
+- **Accessibilité** :
+  - bouton « Aller au contenu » au premier Tab ;
+  - titre d'onglet propre à chaque écran (« Planning · Dashboard Cours ») ;
+  - focus visible partout ;
+  - animations coupées si le système demande moins de mouvement.
+- **Animations** : apparition des cartes, compte à rebours, listes (framer-motion).
+
+### §3.4 Production et chiffres clés
+- **URL** : https://dashboard-cours.vercel.app. Vercel déploie automatiquement la branche `main`. Pas de barre Vercel en production (vérifié).
+- **Tests** : 20 fichiers, 177 tests Vitest, tous verts au commit `eda99c8`.
+- **Build** : JS 560 kB (177 kB compressé), CSS 18 kB ; précache PWA de 16 fichiers (≈ 579 Kio). Vite signale un fichier de plus de 500 kB (§11, n° 13).
+
+### §3.5 Limites
+Voir §11.
+
+---
+
+## §4 Architecture
+
+### §4.1 Stack (versions de `package.json`)
+
+| Rôle | Outil |
+|---|---|
+| UI | React ^18.3.1, react-dom ^18.3.1 |
+| Langage | TypeScript ^5.9.3 (mode `strict`, `noUnusedLocals`, `noUnusedParameters`) |
+| Build | Vite ^7.3.8, @vitejs/plugin-react ^5.2.0 |
+| Styles | Tailwind CSS ^3.4.19 (+ PostCSS, Autoprefixer) |
+| Routage | react-router ^7.18.5 en `HashRouter` |
+| État | Zustand ^5.1.0 + middleware `persist` |
+| Validation | zod ^4.6.7 (locale française) |
+| Dates | date-fns ^4.4.0 (locale `fr`) |
+| Animations | framer-motion ^14.14.0 |
+| Icônes | lucide-react ^1.75.0 |
+| PWA | vite-plugin-pwa ^1.3.0 (Workbox) |
+| Tests | Vitest ^3.2.7, jsdom ^26.1.0, Testing Library (react ^16, dom ^10, jest-dom ^6) |
+| Lint | ESLint ^9.39.5 (configuration plate), typescript-eslint ^8, react-hooks ^5, react-refresh ^0.4 |
+| Node | `engines` ≥ 20 (le PC de développement a Node 26) |
+
+### §4.2 Arborescence commentée
+```
+src/
+  main.tsx              point d'entrée ; demande le stockage persistant
+  index.css             Tailwind + styles de base (fond, police, focus visible)
+  app/                  coquille de l'application
+    App.tsx             MotionConfig (mouvement réduit) + HashRouter
+    AppRoutes.tsx       table des routes
+    Layout.tsx          barre latérale, « Aller au contenu », rappel de sauvegarde
+    navigation.ts       entrées du menu (données)
+    pages/HomePage.tsx  écran Aujourd'hui
+  features/             un dossier par domaine : logique pure (<nom>.ts) + écrans
+    deadlines/          échéances (deadlines.ts : compte à rebours, tri, périmètre)
+    fiches/             fiches (fiches.ts : statuts, tri, création)
+    importer/           format d'import/export (importFormat.ts), contexte pour Claude (chatContext.ts)
+    planner/            planificateur pur (planner.ts), écran Planning, TaskRow, usePlanGenerator
+    schedule/           semaine (schedule.ts : éléments du jour, colonnes parallèles), grille, formulaires
+    settings/           Paramètres, sauvegarde, rappel, réglages du planning
+    subjects/           matières (subjects.ts : couleurs, tri), page matière, profil du prof
+  lib/                  fonctions pures partagées
+    schemas.ts          schémas zod = source des types ; locale et messages d'erreur
+    dates.ts, time.ts   dates locales, heures en minutes, intervalles
+    markdown.ts         parseur Markdown maison (sans HTML)
+    backup.ts, ids.ts, text.ts, color.ts, download.ts, clipboard.ts
+  store/
+    data.ts             AppData, PlanMeta, collections
+    operations.ts       transitions pures AppData → AppData
+    migrations.ts       clé de stockage, version, migrate()
+    useAppStore.ts      store Zustand persistant (actions = opérations)
+  test/                 setup Vitest, fixtures, resetStore
+  ui/                   composants génériques + tokens de design
+scripts/generate-icons.mjs   génère les icônes PWA (PNG) sans dépendance
+public/                 favicon.svg et icônes
+docs/                   SPEC.md, conception.md, conception-resume.md, examples/
+```
+
+### §4.3 Flux des données
+1. **Schémas** ([`schemas.ts`](../src/lib/schemas.ts)) : chaque entité est un schéma zod strict ; les types TypeScript en sont déduits (`z.infer`).
+2. **Opérations pures** ([`operations.ts`](../src/store/operations.ts)) : chaque modification est une fonction `AppData → AppData`, testée sans React. Elles gèrent les suppressions en cascade (§5.2).
+3. **Store** ([`useAppStore.ts`](../src/store/useAppStore.ts)) : chaque action applique une opération (`apply(op)`). `persist` enregistre les données et `planMeta`.
+4. **Features** : la logique métier pure (`deadlines.ts`, `planner.ts`, `schedule.ts`…) calcule ce qu'il faut afficher ; les composants lisent le store par sélecteurs (`useAppStore(s => …)`, `useShallow(pickData)`) et appellent ces fonctions.
+5. **UI** : composants de [`src/ui`](../src/ui) stylés uniquement par les tokens.
+
+Le planning n'est jamais recalculé tout seul : c'est l'utilisateur qui lance la génération ([`usePlanGenerator.ts`](../src/features/planner/usePlanGenerator.ts)), et une empreinte des données (`planFingerprint`) signale quand il est périmé.
+
+### §4.4 Routes et navigation
+- Routes dans [`AppRoutes.tsx`](../src/app/AppRoutes.tsx) (tableau en §3.2), toutes sous `Layout`.
+- `HashRouter` : les adresses ressemblent à `/#/planning`. Recharger une sous-page ne donne jamais de 404, et aucune réécriture n'est nécessaire côté serveur.
+- Le menu vient de [`navigation.ts`](../src/app/navigation.ts). `alsoActiveOn` met en surbrillance « Matières » quand on est sur une fiche.
+
+### §4.5 PWA et mises à jour
+- vite-plugin-pwa en mode `generateSW`, `registerType: 'autoUpdate'`, enregistrement injecté (`registerSW.js`). Tous les fichiers (js, css, html, images, manifest) sont précachés : l'application s'ouvre hors-ligne après une première visite.
+- Le manifest est en français et prend ses couleurs dans les tokens (`theme_color` = `brand`).
+- Les icônes sont générées par `npm run icons` : 192, 512, maskable 512 et apple-touch.
+- **Mise à jour** : après un déploiement, le nouveau service worker s'active, mais la page ouverte garde l'ancienne version **jusqu'au prochain rechargement** (§11, n° 10).
+
+### §4.6 Hébergement
+Vercel, branché sur le dépôt GitHub privé :
+- preset Vite, commande `npm run build` (`tsc -b && vite build`), dossier `dist` ;
+- branche de production `main`.
+
+Aucune variable d'environnement. Aucune donnée personnelle n'est publiée : les données sont dans le navigateur de l'utilisateur.
+
+### §4.7 Tests et outillage
+- **Vitest + jsdom + Testing Library**. Configuration dans [`vite.config.ts`](../vite.config.ts) (`environment: 'jsdom'`, `setupFiles`).
+- [`src/test/setup.ts`](../src/test/setup.ts) : jest-dom, nettoyage après chaque test, et **correctif localStorage** pour Node ≥ 25 (§7.10).
+- [`src/test/fixtures.ts`](../src/test/fixtures.ts) (`makeSubject`, `makeFiche`, `makeDeadline`, `makeTeacher`, `makeData`) et [`src/test/store.ts`](../src/test/store.ts) (`resetStore`).
+- Deux familles de tests :
+  - tests unitaires des fonctions pures (`*.test.ts`) ;
+  - tests de parcours d'écran (`*Flow.test.tsx`, `HomePage.test.tsx`, `AppRoutes.test.tsx`), rendus via `MemoryRouter` + `AppRoutes`.
+- Lint : [`eslint.config.js`](../eslint.config.js). TypeScript : `tsconfig.app.json` (code) et `tsconfig.node.json` (configurations).
+
+---
+
+## §5 Modèle de données
+Source : [`src/lib/schemas.ts`](../src/lib/schemas.ts). Tous les objets sont **stricts** : un champ inconnu est refusé.
+
+### §5.1 Entités
+
+| Entité | Champs | Règles |
+|---|---|---|
+| `Subject` (matière) | `id`, `name`, `color`, `coef`, `teacherId?` | couleur `#RRGGBB` ; coef > 0 et ≤ 100 |
+| `TeacherProfile` (profil de prof) | `id`, `name`, `subjectId`, `expectations[]`, `pitfalls[]`, `methodNotes` (Markdown), `updatedAt` | un profil par matière, relié par `Subject.teacherId` |
+| `Fiche` | `id`, `subjectId`, `title`, `courseDate`, `contentMd`, `tags[]`, `status`, `lastReviewedAt?` | `status` : `a_revoir`, `moyen` ou `maitrise` |
+| `Deadline` (échéance) | `id`, `subjectId`, `title`, `type`, `date`, `startTime?`, `durationMin?`, `weight`, `ficheIds[]` | `type` : `DS`, `composition`, `bac_blanc`, `oral`, `autre` ; `weight` : 1, 2 ou 3 ; `ficheIds` vide = toutes les fiches de la matière |
+| `BusySlot` (créneau fixe) | `id`, `weekday`, `start`, `end`, `kind`, `label`, `subjectId?` | `weekday` 1 (lundi) à 7 ; `kind` : `cours`, `sport`, `autre` ; `start` < `end` |
+| `ManualBlock` (indisponibilité ponctuelle) | `id`, `date`, `start`, `end`, `label` | `start` < `end` |
+| `Settings` (réglages) | `dayStart`, `dayEnd`, `maxMinutesPerDayWeek`, `maxMinutesPerDayWeekend`, `sessionMinMin`, `sessionMaxMin`, `baseMinutesPerFiche`, `lastExportAt?` | valeurs par défaut : 07:30, 21:30, 120, 240, 20, 45, 30 ; `dayStart` < `dayEnd` ; session min ≤ max |
+| `RevisionTask` (séance) | `id`, `deadlineId`, `ficheId`, `date`, `start`, `end`, `pass`, `done` | `pass` : 1, 2 ou 3 |
+
+Format des valeurs : dates `YYYY-MM-DD` (vérifiées comme vraies dates), heures `HH:mm` sur 24 h, identifiants non vides (160 caractères maximum).
+
+Données dérivées, dans [`data.ts`](../src/store/data.ts) :
+- `AppData` regroupe les 7 collections et `settings` : c'est ce qui est exporté.
+- `PlanMeta` = `{ generatedAt, alerts: { deadlineId, missingMin }[], fingerprint }` décrit la dernière génération du planning. Il est persisté mais **pas exporté**.
+
+### §5.2 Relations et suppressions en cascade ([`operations.ts`](../src/store/operations.ts))
+- **Supprimer une matière** supprime ses fiches, son profil de prof, ses échéances et les séances qui en dépendent ; les créneaux fixes qui la citaient perdent leur `subjectId`.
+- **Supprimer une fiche** la retire du périmètre des échéances et supprime ses séances.
+- **Supprimer une échéance** supprime ses séances.
+- **Enregistrer un profil de prof** remplit `Subject.teacherId` ; supprimer le profil le vide.
+- **Cocher une séance** marque aussi la fiche comme révisée aujourd'hui (`lastReviewedAt`) ; la décocher ne touche pas à la fiche.
+
+### §5.3 Identifiants
+- **Créés dans l'interface** : `newId(libellé)` donne un slug suivi de 8 caractères aléatoires (`histoire-geo-1a2b3c4d`), via [`ids.ts`](../src/lib/ids.ts).
+- **Importés** : on garde l'id fourni, ce qui rend l'import idempotent.
+- **Séances** : id déterministe `${deadlineId}__${ficheId}__p${pass}`, stable d'une régénération à l'autre.
+
+### §5.4 Persistance ([`migrations.ts`](../src/store/migrations.ts), [`useAppStore.ts`](../src/store/useAppStore.ts))
+- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **1**).
+- Sont enregistrées les données (`AppData`) et `planMeta` (`partialize`), jamais les actions.
+- `migrate(persisted, fromVersion)` repart des valeurs par défaut, reprend chaque collection présente, complète `settings`, valide `planMeta` et ignore les clés inconnues.
+- Une sauvegarde est un export JSON au format d'import (§6.2), nommé `dashboard-AAAA-MM-JJ.json`.
+
+### §5.5 Faire évoluer le modèle sans perdre de données
+1. Ajouter le champ au schéma zod. De préférence **optionnel** ; s'il est obligatoire, la migration lui donne une valeur par défaut.
+2. Si la forme persistée change : incrémenter `SCHEMA_VERSION`, ajouter une étape `if (fromVersion < N)` dans `migrate`, et la tester (`store.test.ts`).
+3. Nouvelle collection :
+   - l'ajouter à `AppData`, `COLLECTION_KEYS` et `createEmptyData` ;
+   - créer ses opérations ;
+   - l'ajouter au schéma d'import (`importPayloadSchema`), à `buildExport`, à `applyImport` et à `checkReferences` ;
+   - mettre à jour les exemples de `docs/examples` et, si utile, `buildChatContext`.
+4. Le format d'import étant strict, toute évolution doit se refléter dans le schéma d'import, les exemples et la consigne du Projet Claude. Ajouter des champs optionnels reste compatible avec la v1 ; tout changement incompatible impose `version: 2` et une conversion (§14 Q11).
+
+---
+
+## §6 Algorithmes et contrats
+
+### §6.1 Le planificateur ([`planner.ts`](../src/features/planner/planner.ts))
+Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePlan(input) → { tasks, alerts }`.
+- **Entrée** : `PlanInput` = `today`, `now?` (heure actuelle `HH:mm`), `deadlines`, `fiches`, `subjects`, `busySlots`, `manualBlocks`, `settings`, `existingTasks`.
+
+**Règles (SPEC §6, et ce que le code fait en plus)**
+1. **Temps libre d'un jour** : fenêtre `[dayStart, dayEnd]`, moins :
+   - les créneaux fixes de ce jour de la semaine ;
+   - les indisponibilités de la date ;
+   - la plage des échéances qui ont une heure (60 min par défaut si la durée manque).
+
+   Aujourd'hui, la fenêtre commence à `now` arrondi aux 5 minutes suivantes. On garde les trous d'au moins `sessionMinMin`.
+2. **Passes** (`planPasses`) :
+   - cibles J-7, J-3 et J-1, gardées si elles ne sont pas passées ; au minimum une passe, aujourd'hui, si l'échéance est aujourd'hui ;
+   - les passes déjà traitées (séances conservées, règle 7) sont sautées ;
+   - les passes restantes sont **renumérotées** et placées sur les dernières cibles possibles. Par exemple, à 5 jours d'une échéance : passe 1 à J-3 et passe 2 à J-1. Ainsi la première révision d'une fiche dure toujours une passe complète.
+3. **Durée** (`passDuration`) : `baseMinutesPerFiche` × facteur du statut (à revoir 1,5 ; moyen 1 ; maîtrisée 0,5) × part de la passe (100 %, 60 %, 40 %), arrondie à 5 minutes et bornée entre `sessionMinMin` et `sessionMaxMin`.
+4. **Priorité** : score = `weight × coef / max(1, jours restants)`. Tri par date cible croissante, puis score décroissant, puis id.
+5. **Placement glouton** : jour cible d'abord, puis les jours précédents jusqu'à aujourd'hui.
+   - Jamais après l'échéance ; le jour même, seulement avant son heure de début.
+   - Plafond quotidien (semaine ou week-end), aucun chevauchement.
+   - **Premier créneau libre de la journée** (placement au plus tôt).
+   - Deux tours : d'abord en étalant les passes d'une même fiche sur des jours différents, puis en acceptant le même jour.
+   - Une passe n'est jamais placée avant la passe précédente de la même fiche pour la même échéance (ni avant sa fin si c'est le même jour).
+6. **Alertes** : les minutes qui n'ont pas pu être placées, totalisées par échéance (`{ deadlineId, missingMin }`).
+7. **Régénération** :
+   - les séances faites, passées, ou commencées avant `now` sont **verrouillées** (`isLockedTask`) : conservées telles quelles, elles occupent leur créneau, comptent dans le plafond, et leur passe n'est pas recréée ;
+   - toutes les autres sont recalculées ;
+   - les séances futures d'une échéance supprimée disparaissent.
+
+**Fonctions utilitaires exportées** : `taskId`, `buildPlanInput`, `groupByDate`, `daySummary`, `nextSession`, `activeAlerts` (alertes des échéances encore à venir), `deadlinesWithoutFiches`, `planFingerprint`.
+- `planFingerprint` est une empreinte FNV-1a des seules données utiles au planning : échéances ; id, matière et statut des fiches ; coefficients ; horaires des créneaux et des indisponibilités ; réglages sauf `lastExportAt`. Si elle a changé depuis la dernière génération, l'interface propose de régénérer.
+
+**Tests** : [`planner.test.ts`](../src/features/planner/planner.test.ts) couvre les 8 cas exigés par la SPEC §6 (pas de chevauchement, plafonds, rien après l'échéance, alertes, déterminisme, séances faites conservées, échéance le lendemain, aucune fiche), ainsi que l'heure actuelle, l'ordre des passes, l'étalement, le périmètre et la priorité.
+
+### §6.2 Le format d'import / export `dashboard-import` v1 ([`importFormat.ts`](../src/features/importer/importFormat.ts))
+**Schéma** (`importPayloadSchema`, strict) : `format: "dashboard-import"`, `version: 1`, `createdAt?`, puis, toutes optionnelles, les listes `subjects`, `teachers`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, ainsi que `settings?`. Les id doivent être uniques dans chaque liste.
+
+**Lecture (`parseImport`)**
+1. Taille maximale de 1 Mo.
+2. **Extraction du bloc** (`extractJson`) : si un bloc de code (``` ```json ```) est présent, on prend son contenu. La balise de fermeture doit être en début de ligne, ce qui ignore les ``` contenus dans une fiche. Sinon, on prend du premier `{` au dernier `}`. Le BOM éventuel est ignoré.
+3. **Erreurs JSON** expliquées en français, avec ligne et colonne ; un bloc coupé donne « JSON incomplet ».
+4. **Erreurs de schéma** lisibles (`describeIssuePath`, `formatImportIssues`), par exemple « Fiche n°2 « Japon » › date du cours : Date inexistante (fiches[1].courseDate) ». Un champ absent donne « Champ obligatoire manquant » (réglage `customError` de zod dans `schemas.ts`).
+
+**Application (`applyImport`)**
+- Création ou mise à jour par id ; **aucune suppression**.
+- Le lien matière → prof est conservé si la matière importée n'a pas de `teacherId`.
+- Option `keepProgress` : garde le statut et `lastReviewedAt` des fiches existantes. Elle est cochée par défaut dans l'écran.
+
+**Aperçu (`previewImport`)**
+- Chaque élément est marqué nouveau, mis à jour ou inchangé (comparaison indépendante de l'ordre des clés).
+- Résumé « Fiches : 3 ajouts, 1 mise à jour, 2 sans changement ».
+- Les paramètres ne sont dits « remplacés » que s'ils changent vraiment.
+- Avertissements (échéance déjà passée, fiche vide) et nombre de fiches dont le statut diffère.
+- **Liens cassés** (`checkReferences`, par exemple une fiche qui vise une matière inconnue) : ils **bloquent** l'import.
+- `nothingToDo` : réimporter le même bloc ne change rien.
+
+**Export (`buildExport`)** : sauvegarde complète au même format, y compris `revisionTasks` et `settings` mais sans `planMeta`.
+
+### §6.3 Le contrat avec le chat Claude
+- La **consigne** à coller dans les instructions du Projet Claude est dans [`examples/README.md`](examples/README.md) : un seul bloc ```json, champs autorisés, règles sur les id, les dates et le Markdown.
+- Le **contexte** (`buildChatContext`, [`chatContext.ts`](../src/features/importer/chatContext.ts)) est un texte à copier depuis l'écran Importer. Il liste les matières (id, coefficient, prof), les profils, les 60 fiches les plus récentes (id, titre, matière, statut) et les échéances à venir (id, périmètre). Il est à coller avant chaque demande au chat.
+- **Boucle de correction** : quand un bloc est refusé, le bouton « Copier les erreurs pour Claude » prépare un message à recoller dans le chat.
+
+### §6.4 Le Markdown ([`markdown.ts`](../src/lib/markdown.ts) et [`Markdown.tsx`](../src/ui/Markdown.tsx))
+- Parseur maison : il produit un arbre, ensuite rendu en éléments React. **Aucun HTML brut** n'est interprété : `<script>` reste du texte.
+- **Pris en charge** :
+  - titres, paragraphes, gras, italique (sans confondre `2 * 3` ou `snake_case`), code ;
+  - liens, seulement en `http(s)` et `mailto` ;
+  - listes à puces et numérotées (avec profondeur d'indentation), citations, blocs de code, séparateurs, tableaux ;
+  - caractères échappés.
+- **Non pris en charge** : formules mathématiques, images, listes complexes à plusieurs paragraphes (§11, n° 7 ; §14 Q4).
+
+### §6.5 Exemples et leur test
+[`docs/examples`](examples) contient :
+- quatre blocs valides à importer dans l'ordre (`01` matières et prof, `02` fiches du soir et DS, `03` mise à jour, `04` emploi du temps et réglages) ;
+- un bloc volontairement faux (`erreurs-exemple.json`).
+
+Les id commencent par `exemple-` pour ne jamais écraser de vraies données. [`examples.test.ts`](../src/features/importer/examples.test.ts) les charge (`import.meta.glob`) et vérifie qu'ils restent valides et cohérents.
+
+### §6.6 Autres logiques pures
+
+| Module | Fonctions |
+|---|---|
+| [`deadlines.ts`](../src/features/deadlines/deadlines.ts) | `countdown` (« J-5 », « Demain », « Aujourd'hui », « Passée » ; rouge à 3 jours ou moins, orange à 7 ou moins), `splitDeadlines`, `scopeFiches`, `describeScope`, `formatTimeAndDuration` |
+| [`schedule.ts`](../src/features/schedule/schedule.ts) | `dayItems` (éléments d'un jour pour la grille), `gridRange` (heures affichées), `layoutLanes` (éléments qui se chevauchent placés côte à côte), `sortBusySlots`, `sortManualBlocks`, libellés (jours, types, passes) |
+| [`fiches.ts`](../src/features/fiches/fiches.ts) | `STATUS_LABELS`, `STATUS_TONES`, `sortFiches`, `createFiche`, `countByStatus` |
+| [`subjects.ts`](../src/features/subjects/subjects.ts) | `SUBJECT_COLORS` (8 pastels), `pickSubjectColor`, `sortSubjects` |
+| [`backup.ts`](../src/lib/backup.ts) | `needsBackupReminder` (14 jours), `requestPersistentStorage` |
+| [`dates.ts`](../src/lib/dates.ts) | dates locales, `addDays`, `weekdayOf`, `startOfWeek`, formats français (« mardi 1er décembre 2026 ») |
+| [`time.ts`](../src/lib/time.ts) | `toMinutes`, `fromMinutes`, `formatMinutes` (« 1 h 30 »), `overlaps`, `subtractIntervals` |
+| [`text.ts`](../src/lib/text.ts), [`ids.ts`](../src/lib/ids.ts), [`color.ts`](../src/lib/color.ts) | `capitalizeFirst`, `parseLines`, `parseTags` ; `slugify`, `newId` ; `contrastRatio` (WCAG) |
+
+---
+
+## §7 Règles de code et qualité
+
+### §7.1 Langue et nommage
+- Interface en **français** ; code, noms de fichiers, variables et messages de commit en **anglais**.
+- Composants en `PascalCase.tsx` ; logique pure en `camelCase.ts` ; tests à côté du fichier testé (`x.test.ts`, `XFlow.test.tsx`).
+
+### §7.2 Structure et responsabilités
+- `src/app` : routes, layout, pages globales.
+- `src/features/<domaine>` : la logique pure du domaine (`<domaine>.ts`) et ses écrans.
+- `src/lib` : fonctions pures partagées ; `src/store` : données et opérations ; `src/ui` : composants génériques et tokens.
+- **Aucune logique métier dans les composants** : calculs, tris, règles et formats vivent dans des fonctions pures testées ; les composants assemblent et affichent.
+- Les **schémas zod sont la source des types** ; on ne redéclare pas un type à la main.
+- **Toute modification de données passe par une opération pure** de [`operations.ts`](../src/store/operations.ts), exposée comme action du store.
+
+### §7.3 Données, dates et heures
+- Dates en chaîne locale `YYYY-MM-DD`, heures en `HH:mm` ; **jamais** de `Date` sérialisée en UTC. Fuseau Europe/Paris, semaine du lundi au dimanche, format 24 h.
+- Les heures se calculent en minutes ([`time.ts`](../src/lib/time.ts)) et les jours avec les fonctions de [`dates.ts`](../src/lib/dates.ts) (passages à l'heure d'été et d'hiver compris).
+- Toute évolution du modèle suit §5.5 : schéma, migration, import, exemples, tests.
+
+### §7.4 UI, design et accessibilité
+- Couleurs, rayons, ombres et police **uniquement via les tokens** ([`tokens.ts`](../src/ui/tokens.ts), exposés par [`tailwind.config.ts`](../tailwind.config.ts)) : aucune couleur en dur dans les écrans, à part celles des matières choisies par l'utilisateur.
+- Réutiliser les composants de `src/ui` (§9.2) et les classes partagées ([`styles.ts`](../src/ui/styles.ts)).
+- Ne pas empiler deux classes Tailwind qui règlent la même propriété : c'est l'ordre du CSS qui gagnerait. Passer par une variante du composant (par exemple `tone` de `Card`).
+- Markdown : rendu par `Markdown` uniquement, **jamais de HTML brut**.
+- **Accessibilité** :
+  - chaque champ a un libellé (`Field`), chaque bouton icône un `aria-label` ;
+  - focus visible ;
+  - contrastes d'au moins 4,5:1, vérifiés par [`tokens.test.ts`](../src/ui/tokens.test.ts) : ajouter la paire de couleurs au test quand on en crée une ;
+  - régions nommées (`aria-labelledby`) ;
+  - pas d'action disponible seulement à la souris ;
+  - respect de « mouvement réduit ».
+- **États vides** : toujours un message et une action.
+
+### §7.5 Dépendances
+**Aucune nouvelle dépendance sans l'accord de Romain.** La demande précise : quoi, pourquoi, poids, et l'alternative maison. La stack de §4.1 est décidée.
+
+### §7.6 Tests
+- Toute logique pure est testée (Vitest), avec les fixtures de [`fixtures.ts`](../src/test/fixtures.ts).
+- Chaque écran a au moins un test de parcours : `resetStore(...)`, rendu `MemoryRouter` + `AppRoutes`, interactions avec `fireEvent`, vérifications dans le store et à l'écran.
+- Préférer `getByRole` et `getByLabelText` (ils servent aussi de test d'accessibilité).
+- Le presse-papiers se simule avec `navigator.clipboard` (voir [`ImportFlow.test.tsx`](../src/features/importer/ImportFlow.test.tsx)) ; les changements du store faits hors événement se placent dans `act()`.
+- Les tests qui dépendent de la date utilisent des dates relatives (`addDays(todayLocal(), n)`) ou une date fixe passée en paramètre aux fonctions pures.
+
+### §7.7 Définition de « terminé »
+1. `npm run lint`, `npm run test` et `npm run build` passent. Le résultat tient en une ligne dans le compte rendu.
+2. Toute interface est vérifiée dans le navigateur : `npm run build`, puis la préversion locale (`npm run preview`, port 4173). Les données de test ne vont **qu'en local** et sont effacées ensuite.
+3. La documentation est à jour (§0.3).
+4. Un commit (§7.8). Compte rendu de 3 lignes maximum : ce qui est fait, ce qui reste.
+
+### §7.8 Git
+- **Un commit par jalon**, message court, en anglais, à l'impératif (« Add M5 revision planner and planning screen »), terminé par la ligne d'attribution demandée par l'outil.
+- `git push` **seulement quand Romain le demande** : pousser sur `main` met le site en ligne.
+- Aucun secret ni aucune donnée personnelle dans le dépôt (§8.3).
+
+### §7.9 Recette : ajouter un module ou une entité
+1. Schéma zod et type dans [`schemas.ts`](../src/lib/schemas.ts).
+2. Collection dans [`data.ts`](../src/store/data.ts), opérations pures et tests, action du store.
+3. Migration si la forme persistée change (§5.5).
+4. Import et export : `importPayloadSchema`, `applyImport`, `checkReferences`, `buildExport` ; un exemple dans `docs/examples` ; la consigne du Projet Claude si le chat doit produire ces données.
+5. Logique pure du domaine dans `src/features/<module>/<module>.ts`, avec ses tests.
+6. Écran(s), route dans [`AppRoutes.tsx`](../src/app/AppRoutes.tsx), entrée dans [`navigation.ts`](../src/app/navigation.ts), test de parcours.
+7. Mise à jour de ce document (§3, §5, §12, §16).
+
+### §7.10 Pièges connus
+- **Node absent du PATH** sous Windows : Node est installé dans `C:\Program Files\nodejs`, mais une session ne le voit pas toujours. En PowerShell : `$env:Path = "C:\Program Files\nodejs;" + $env:Path`.
+- **localStorage en test** : Node ≥ 25 fournit son propre `localStorage` (inutilisable sans fichier), qui masque celui de jsdom. C'est corrigé dans [`setup.ts`](../src/test/setup.ts). Le message `ExperimentalWarning: localStorage is not available` dans la sortie des tests est sans conséquence.
+- **Service worker** : après un déploiement, ou en préversion locale, l'ancienne version reste servie jusqu'au rechargement. Pour vérifier en local : désinscrire le service worker et vider les caches, ou recharger deux fois.
+- **Production** : ne **jamais** écrire de données de test sur https://dashboard-cours.vercel.app, car ce sont les vraies données de Romain dans son navigateur. Pour vérifier un déploiement en lecture seule : `fetch('/index.html?v=' + Date.now())` contourne le cache du service worker.
+- **Animations** : les cartes apparaissent en fondu ; une capture d'écran prise trop tôt montre une page presque vide (attendre environ 0,5 s).
+- **Git** : le premier `git push` ouvre une connexion GitHub dans le navigateur (Git Credential Manager) et doit être lancé dans le terminal de l'utilisateur. Ensuite, il fonctionne aussi en mode non interactif. Les avertissements « LF will be replaced by CRLF » sont normaux sous Windows.
+- **npm 11** peut afficher un avertissement `install-scripts` pour `esbuild` : sans conséquence pour le build.
+- **Caractères invisibles** : un BOM littéral collé dans une expression régulière est refusé par ESLint (`no-irregular-whitespace`). Utiliser `charCodeAt(0) === 0xfeff`.
+
+---
+
+## §8 Règles de collaboration Romain ↔ Claude
+
+### §8.1 Communication
+- Réponses en **français**, **concises**, sans récapitulatif inutile.
+- **Messages dictés à la voix** : interpréter les erreurs de transcription (« MC » pour « M6 », « Mass P1 » pour « Spé 1 », « SP1 » pour « Spé 1 »…). Reformuler seulement si le doute est réel.
+- En cas d'ambiguïté sur le produit : **une seule question courte** plutôt que deviner. Pour une simple donnée, choisir une valeur raisonnable, l'annoncer clairement et la rendre facile à corriger.
+- Romain suit souvent à distance (téléphone) : les questions doivent se lire seules, avec leurs choix.
+
+### §8.2 Déroulé d'un jalon
+1. Lire [`conception-resume.md`](conception-resume.md), puis les sections utiles d'ici.
+2. **Plan court** et attente du « ok » pour un jalon non trivial. **En mode autonomie** (« enchaîne », « fais-le ») : plan en une ligne, puis on avance. Notification seulement en cas de blocage ou de décision produit.
+3. Écrire d'abord la logique pure et ses tests, puis l'interface.
+4. Vérifier selon la définition de « terminé » (§7.7).
+5. Mettre à jour la documentation (§0.3), faire le commit, et pousser seulement sur demande.
+6. Compte rendu final : ce qui est fait, ce qui n'est pas vérifié, et la prochaine décision à prendre.
+
+Plusieurs jalons peuvent s'enchaîner dans une même session (un commit chacun).
+
+### §8.3 Données personnelles
+- Les données réelles (emploi du temps, horaires, échéances, sport) **ne vont jamais dans le dépôt**. Elles vivent dans un **fichier d'import hors dépôt** (dossier `Documents\dashboard-cours-donnees` du PC), validé avec l'importeur de l'application (`parseImport` + `previewImport`) avant d'être transmis.
+- Les exemples du dépôt utilisent des données fictives (`exemple-…`).
+- Pas de nom d'établissement, d'adresse, d'e-mail ni de numéro dans la documentation.
+
+### §8.4 Modèle de prompt pour lancer un jalon
+```
+Lis docs/conception-resume.md, puis conception §<sections utiles>.
+Fais le jalon P2-M<n> (conception §12).
+Mode : autonomie (plan en une ligne) | plan d'abord, attends mon ok.
+Termine par lint, test, build, la mise à jour de la doc et un commit[, puis pousse sur main].
+```
+
+---
+
+## §9 Design system
+
+### §9.1 Tokens ([`tokens.ts`](../src/ui/tokens.ts))
+Palette de la SPEC §8 : vert foncé, menthe, pêche, fond blanc cassé.
+
+| Token | Valeur | Usage |
+|---|---|---|
+| `background` | `#f4f7f5` | fond de page |
+| `surface` | `#ffffff` | cartes, champs |
+| `border` | `#dde6e1` | bordures |
+| `text` | `#13241f` | texte principal |
+| `muted` | `#56665f` | texte secondaire |
+| `brand` | `#0f2a24` | titres, logo, couleur du manifest |
+| `primary` | `#1d5e4a` | boutons, liens, éléments actifs |
+| `primary-soft` | `#bfe8d4` | menthe : fonds actifs, badges, cours dans la grille |
+| `primary-foreground` | `#ffffff` | texte sur `primary` |
+| `accent` | `#f8c9b0` | pêche : jour courant, sport dans la grille |
+| `danger` / `danger-soft` | `#b42318` / `#fde4e1` | erreurs, urgence (J-3 ou moins), « à revoir » |
+| `warning` / `warning-soft` | `#8a4b0f` / `#fdf0d5` | avertissements, J-7 ou moins, « moyen » |
+| `success` / `success-soft` | `#1d6b45` / `#d9f2e3` | réussite, « maîtrisée » |
+
+- Rayons : `card` 1rem, `control` 0,625rem.
+- Ombre `card` : double ombre douce teintée de vert.
+- Police : pile système (`Segoe UI`, `system-ui`…).
+- Les couleurs des matières viennent de `SUBJECT_COLORS` (8 pastels) ou du choix de l'utilisateur.
+
+### §9.2 Composants de [`src/ui`](../src/ui)
+
+| Composant | Rôle et règles d'usage |
+|---|---|
+| `Button` | variantes `primary`, `secondary`, `danger`, `ghost` ; `type="button"` par défaut ; icône + texte, ou `aria-label` si l'icône est seule |
+| `Card` | carte animée (fondu à l'apparition) ; `tone` (`default`, `danger`, `warning`, `success`) pour la couleur ; `flush` sans marge intérieure pour les listes en lignes ; nommer la région avec `aria-labelledby` |
+| `Badge` | petite étiquette ; tons `neutral`, `primary`, `success`, `warning`, `danger` |
+| `Field` | libellé + champ + aide ou erreur (`role="alert"`) ; tous les champs de formulaire passent par lui |
+| `EmptyState` | icône, titre, texte, action : obligatoire pour toute liste vide |
+| `PageHeader` | titre `h1`, sous-titre, actions, lien retour ; règle aussi le titre de l'onglet (`document.title`) |
+| `Markdown` | seul rendu autorisé pour le contenu des fiches et des notes |
+| `styles.ts` | `inputClass` (champs), `cardClass` et `cardToneClasses` |
+
+### §9.3 Couleurs fonctionnelles
+- **Statuts des fiches** : à revoir en `danger`, moyen en `warning`, maîtrisée en `success`.
+- **Compte à rebours** : `danger` à 3 jours ou moins, `warning` à 7 jours ou moins, `primary` au-delà, `muted` si l'échéance est passée.
+- **Grille Semaine** :
+  - cours en menthe (ou couleur de la matière) ;
+  - sport en pêche ;
+  - autres créneaux en neutre ;
+  - indisponibilités en `warning` ;
+  - échéances en `danger` ;
+  - séances en contour `primary`, barrées une fois faites ;
+  - jour courant en pêche clair.
+
+### §9.4 Animations
+framer-motion, toujours légères :
+- fondu des cartes (0,25 s) ;
+- apparition décalée des listes ;
+- « pop » du compte à rebours ;
+- barre de progression.
+
+`MotionConfig reducedMotion="user"` dans [`App.tsx`](../src/app/App.tsx) coupe les déplacements si le système le demande.
+
+### §9.5 Accessibilité
+Voir §7.4. Repères concrets : le style `:focus-visible` global est dans [`index.css`](../src/index.css), le bouton d'évitement dans [`Layout.tsx`](../src/app/Layout.tsx) et le test des contrastes dans [`tokens.test.ts`](../src/ui/tokens.test.ts).
+
+### §9.6 Ce qui changera avec la refonte
+La refonte (§10.3) remplacera les valeurs des tokens et l'apparence des composants de `src/ui`, sans changer leur interface, pour que les écrans suivent automatiquement. Elle ajoutera probablement :
+- des tokens d'élévation et de verre (flou, transparence) ;
+- une échelle typographique ;
+- éventuellement un thème sombre ;
+- de nouveaux composants (bandeau d'accueil, compteurs animés).
+
+---
+
+## §10 Phase 2 — fonctionnalités prévues
+Les propositions de modèle de données ci-dessous sont **à confirmer au début de chaque jalon**.
+
+### §10.1 Planning interactif (priorité 1)
+**But** : gérer tout ce qui est affiché dans la grille Semaine (et plus tard dans l'Agenda) directement dans la grille, sans les formulaires du bas.
+
+**Interactions**
+
+| Geste | Résultat |
+|---|---|
+| Clic sur un élément | Fenêtre d'édition sur place (popover) : créneau fixe, indisponibilité, échéance (édition rapide ou lien), séance (faite, ouvrir la fiche, déplacer) |
+| Clic droit, ou bouton « … » de l'élément, ou touche Menu / Maj+F10 | Menu contextuel : Modifier, Supprimer, Dupliquer, Déplacer ; pour une séance : Marquer faite, Ouvrir la fiche |
+| Clic (ou glisser vertical) sur une zone vide | Création d'un créneau fixe ou d'une indisponibilité, pré-remplis avec le jour et l'heure (arrondie au quart d'heure, durée 1 h par défaut ou celle du glisser) |
+| Glisser-déposer un élément ; tirer son bord bas | Déplacer ; changer la durée (pas de 15 min, 5 min avec une touche de modification) |
+| Appui long (tactile) | Menu contextuel |
+| Ctrl+Z, ou « Annuler » dans le message de confirmation | Annule la dernière action |
+
+**Règles**
+- **Créneaux récurrents** : modifier ou supprimer une occurrence fait demander « cette fois seulement » ou « toutes les semaines ». « Cette fois seulement » crée une **exception datée**.
+- **Séances épinglées** : une séance déplacée ou modifiée à la main devient `pinned`. Le planificateur la traite comme verrouillée : elle est conservée, occupe son créneau, compte dans le plafond, et sa passe n'est pas recréée. Si un nouvel élément la chevauche, une alerte de conflit s'affiche.
+- **Confirmation** avant toute suppression. **Annulation** grâce à un historique en mémoire des dernières versions des données (non persisté, environ 20 étapes).
+- **Accessibilité** : chaque élément est focalisable. Entrée édite, la touche Menu ouvre le menu, Échap ferme, et les flèches déplacent l'élément quand le mode « déplacer » est actif. Le focus revient sur l'élément d'origine à la fermeture.
+
+**Proposition de modèle**
+- `RevisionTask.pinned?: boolean`.
+- Nouvelle collection `slotExceptions: { id, slotId, date, action: 'skip' | 'override', start?, end?, label? }[]`. Les `BusySlot` restent ainsi simples ; la collection s'ajoute au format d'import.
+- Migration vers `SCHEMA_VERSION` 2.
+
+**Logique pure à écrire et tester** (dans `schedule.ts`) :
+- conversion position ↔ heure et arrondi ;
+- calcul des occurrences d'une semaine (créneau fixe + exceptions) ;
+- collisions ;
+- application d'une modification (« cette fois » / « toujours »).
+
+**Composants à créer dans `src/ui`** (maison ou bibliothèque : §14 Q5) : `Popover`, `ContextMenu`, `ConfirmDialog`, `Toast`. Ils doivent être accessibles (rôles ARIA, piège de focus, Échap).
+
+### §10.2 Agenda (priorité 2)
+**But** : voir et gérer tout ce qui est daté, au même endroit.
+- **Vues** : mois, semaine, jour, liste. La vue semaine réutilise la grille interactive de §10.1.
+- **Contenu** :
+  - événements personnels ponctuels ou récurrents (rendez-vous, sortie, anniversaire…) ;
+  - devoirs à rendre ;
+  - échéances, séances de révision, cours et sport ;
+  - une couleur par catégorie, et des filtres pour afficher ou masquer chaque catégorie.
+- **Création et modification** dans l'agenda, avec les gestes de §10.1.
+
+**Proposition de modèle**
+- `CalendarEvent { id, title, date, start?, end?, category: 'perso' | 'rdv' | 'sortie' | 'anniversaire' | 'devoir' | 'autre', recurrence?: { freq: 'weekly' | 'monthly' | 'yearly', until? }, blocksRevision: boolean, subjectId?, done?, notes? }`. Un devoir est un événement de catégorie `devoir`, avec `subjectId` et `done`.
+- Les `ManualBlock` pourraient devenir des événements qui bloquent la révision : à décider (migration).
+- **Planificateur** : un événement avec horaire et `blocksRevision` retire son créneau du temps libre, comme une indisponibilité.
+- **Import** : ajout d'une liste `events` (champ additif, §14 Q11).
+- **Export .ics** (optionnel, §14 Q3) : génération locale d'un fichier calendrier avec les échéances, les séances et les événements.
+
+**À décider** : §14 Q1 (l'Agenda remplace-t-il Semaine ?), Q2 (les événements bloquent-ils la révision ?), Q3 (.ics).
+
+### §10.3 Refonte graphique premium (après §10.1 et §10.2)
+**But** : une interface vraiment premium et esthétique sur presque tous les écrans.
+- **Référence** (SPEC §8) :
+  - style « verre » sur fond pastel (menthe, blanc cassé, touches de pêche) ;
+  - bandeau d'accueil vert très foncé ;
+  - cartes très arrondies, ombres douces ;
+  - compteurs animés, cartes colorées par type ;
+  - micro-interactions soignées (survol, appui, transitions entre écrans).
+- **Contraintes** :
+  - tout passe par les tokens et `src/ui` (§9.6) ;
+  - contrastes testés ;
+  - fonctionnement hors-ligne (polices auto-hébergées, aucune ressource distante) ;
+  - performances : pas de flou coûteux sur de grandes surfaces, animations limitées à `transform` et `opacity`, attention au poids du bundle ;
+  - respect du « mouvement réduit ».
+- **Démarche** :
+  1. moodboard et maquettes de 3 écrans clés (Aujourd'hui, Semaine ou Agenda, Fiche), validés par Romain ;
+  2. tokens v2 et composants `src/ui` v2 ;
+  3. refonte écran par écran, chaque étape vérifiée dans le navigateur.
+- **À trancher au moment du moodboard** : thème sombre, police dédiée (dépendance), illustrations (§14 Q10).
+
+### §10.4 Évolutions techniques déjà repérées
+
+| Évolution | Proposition |
+|---|---|
+| **Vacances scolaires** | Liste de périodes `{ id, label, start, end }` saisies à la main (ou importées). Pendant une période, les créneaux de type `cours` ne s'appliquent plus, ni ceux marqués « jour de cours », comme les trajets (champ `BusySlot.schoolDaysOnly?`). Le planificateur utilise donc ce temps libre. Un bandeau « Vacances » s'affiche dans la grille |
+| **Semaines paires / impaires** | `BusySlot.weeks?: 'paire' \| 'impaire'`, plus un réglage « une semaine paire de référence » (date d'un lundi). La parité d'une semaine se calcule à partir de cette référence, car les établissements ne suivent pas tous la numérotation ISO |
+| **Préférences horaires du planificateur** | Début de journée le week-end, pause entre deux séances, délai après le sport, plages préférées. Placement « dans la plage préférée d'abord » au lieu de « au plus tôt » |
+| **Séances manquées** | Option « replanifier les séances non faites des N derniers jours » : ces séances ne sont plus considérées comme traitées |
+| **Décision Markdown** | Garder le moteur maison, ou passer à react-markdown (+ formules : remark-math et KaTeX) (§14 Q4) |
+| **Synchronisation PC ↔ téléphone** | Décision d'architecture : sans serveur (fichier partagé, transfert par QR code) ou avec serveur (compte, coût, vie privée) (§14 Q6) |
+| **Sauvegarde automatique** | Chrome et Edge sur PC : écrire une sauvegarde datée dans un dossier choisi (File System Access API), sinon garder le rappel actuel |
+| **Annonce de mise à jour** | Message « Nouvelle version disponible » avec un bouton Recharger (jamais de rechargement automatique, pour ne pas perdre une saisie) |
+| **Découpage du bundle** | Chargement différé par écran (`React.lazy`) pour repasser sous 500 kB par fichier |
+
+### §10.5 Idées proposées par Claude (à valider, rien n'est implémenté)
+Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
+
+| # | Idée | Ce que ça t'apporte | Effort |
+|---|---|---|---|
+| 1 | **Parcoursup** : vœux, statuts, dates clés, documents (projet de formation motivé), rappels | Ne rater aucune étape d'un calendrier serré (vœux de janvier à mars) | M |
+| 2 | **Notes et moyennes** : saisir la note d'un DS depuis l'échéance passée, moyennes pondérées par matière et générale, évolution | Savoir où tu en es et où concentrer l'effort ; réutilise matières et coefficients | M |
+| 3 | **Mode séance** : minuteur de type Pomodoro depuis Aujourd'hui ; la séance se coche toute seule et le temps réel est enregistré | Démarrer une révision en un clic ; mesure du temps réellement passé | S |
+| 4 | **Auto-évaluation** après chaque séance (facile / moyen / difficile) qui met à jour le statut de la fiche, donc le planning | Une répétition espacée légère, sans effort de saisie | S |
+| 5 | **Quiz et flashcards** générés par Claude dans le bloc d'import (nouvelle version du format) + mode révision active | Réviser activement plutôt que relire | L |
+| 6 | **Grand oral** : les deux questions, chronomètre (5 min d'exposé puis l'échange), liste de contrôle, historique des oraux blancs | Préparer une épreuve à fort coefficient | M |
+| 7 | **Équilibre sport / révisions** : charge de la semaine (cours, sport, révisions), alerte de semaine trop chargée avant un DS, journal d'entraînement simple | Moins de surcharge ; premier pas vers le module sport de la vision | M |
+| 8 | **Statistiques et motivation** : minutes par matière et par semaine, taux de séances faites, série de jours, objectif de la semaine | Voir ses progrès, garder le rythme | M |
+| 9 | **Rappels locaux** : notification avant une séance, rappel du soir « import du jour ? » (sans serveur, app installée) | Ne pas oublier la routine | S |
+| 10 | **Ajout rapide et dictée** : champ « Ajout rapide » (« DS de maths mardi 14h ») avec la dictée vocale du navigateur | Correspond à ta façon de travailler (à la voix) | M |
+| 11 | **Aujourd'hui pensé pour le téléphone** | Cocher ses séances depuis le téléphone ; dépend de §14 Q6 | M |
+| 12 | **Export .ics** des échéances et des séances | Tout retrouver dans le calendrier du téléphone | S |
+| 13 | *(ajout de Claude)* **Formules mathématiques dans les fiches** (KaTeX) | Indispensable pour des fiches de maths et de physique-chimie ; dépendance à valider (§14 Q4) | S |
+| 14 | *(ajout de Claude)* **Recherche rapide** (Ctrl+K) dans les fiches, échéances et matières | Retrouver une fiche en deux secondes quand il y en aura des dizaines | S |
+| 15 | *(ajout de Claude)* **Tableau de bord du bac** : épreuves de juin, coefficients, comptes à rebours, poids du contrôle continu | Garder la vue d'ensemble de l'année | M |
+
+---
+
+## §11 Limites connues et dette technique
+
+| # | Limite | Impact | Piste |
+|---|---|---|---|
+| 1 | Vacances scolaires non gérées | Pendant les vacances, le planificateur croit qu'il y a cours : il ne propose des révisions que le soir et peut signaler du temps manquant à tort | §10.4, jalon P2-M3 |
+| 2 | Semaines paires / impaires non gérées | Les créneaux alternés ne peuvent être saisis qu'en approximation | §10.4, P2-M3 |
+| 3 | Placement au plus tôt dans la journée, sans pause entre séances | Séances tôt le matin le week-end, enchaînements longs | Réglage `dayStart` en attendant ; §10.4 (préférences) |
+| 4 | Séances manquées non replanifiées | Une séance oubliée n'est pas reproposée | §10.4 |
+| 5 | Planning régénéré seulement à la demande | Il peut être périmé (un bandeau le signale) | Choix assumé (§13) ; régénération proposée après chaque import |
+| 6 | Données liées à un navigateur et à un appareil | Perte si le cache est vidé ou si l'on change d'appareil | Export + rappel + `storage.persist()` ; §10.4 (sauvegarde auto, synchronisation) |
+| 7 | Markdown maison limité | Ni formules, ni images, ni listes complexes | §14 Q4 ; idée n° 13 |
+| 8 | Créneaux gérés seulement par des formulaires sous la grille | Peu pratique | §10.1 |
+| 9 | Échéance sans heure | Le planificateur ne bloque aucune plage ce jour-là ; elle apparaît seulement dans l'en-tête du jour | À garder en tête en saisissant ; éventuellement une heure par défaut par type |
+| 10 | Mise à jour PWA silencieuse | La nouvelle version n'apparaît qu'après un rechargement | §10.4 (annonce de mise à jour) |
+| 11 | Écrans pensés pour le PC | La grille Semaine défile horizontalement sur téléphone | §10.5 idée 11, refonte |
+| 12 | Pas de tests de bout en bout ni de tests visuels | Les régressions visuelles ne sont vues qu'à la main | Playwright (dépendance à valider) au moment de la refonte |
+| 13 | Bundle JS unique de 560 kB | Premier chargement plus lourd (Vite affiche un avertissement) | §10.4 (découpage par écran) |
+| 14 | `formatIssues` ([`schemas.ts`](../src/lib/schemas.ts)) n'est plus utilisé que par ses tests | Code mort | Le supprimer ou le réutiliser au prochain passage |
+| 15 | [`PROMPT_DEMARRAGE.md`](../PROMPT_DEMARRAGE.md) parle encore d'« un jalon par session » et de « Paramètres → Importer » | Consignes contradictoires pour une nouvelle session | Le marquer historique ou le supprimer (§14 Q14) |
+| 16 | Écarts avec la SPEC | — | Voir la liste ci-dessous |
+
+**Écarts entre la SPEC et le code (n° 16)** :
+- **SPEC §5 (écran 7)** : « Import / Export / Paramètres » est devenu deux écrans, Importer et Paramètres.
+- **SPEC §6.2** : quand moins de trois passes sont possibles, elles sont renumérotées (la première garde 100 % de la durée), point que la SPEC ne précisait pas.
+- **SPEC §6 (placement)** : le code ajoute l'ordre des passes et le traitement de l'heure actuelle (`now`).
+- **SPEC §7** : le format accepte aussi `revisionTasks`, pour des sauvegardes complètes.
+- **SPEC §8** : la palette est appliquée, mais le bandeau d'accueil vert foncé n'existe pas encore (prévu par la refonte).
+- **CLAUDE.md** évoque `rehype-raw`, donc react-markdown, mais le rendu est fait par un moteur maison (§13).
+
+---
+
+## §12 Feuille de route (phase 2)
+Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
+
+**Ordre proposé et pourquoi**
+1. **Planning interactif** (P2-M1, P2-M2) en premier : c'est ta priorité, et ses composants (popover, menu, annulation) servent ensuite à l'Agenda.
+2. **Vacances scolaires** (P2-M3) tout de suite après : petit jalon à fort impact, qui rend le planning juste pendant les prochaines vacances.
+3. **Agenda** (P2-M4, P2-M5) : il réutilise la grille interactive.
+4. **Préférences du planificateur** (P2-M6) : améliore le quotidien.
+5. **Refonte** (P2-M7 à P2-M9) quand les écrans sont stables : on ne redessine pas deux fois, et les nouveaux écrans des idées seront construits directement avec le nouveau style.
+6. **Idées validées** (P2-M10 et suivants), dans l'ordre que tu choisiras.
+
+**Exception** : Parcoursup (idée 1) a un calendrier imposé (vœux de janvier à mars). S'il est validé, il passe avant la refonte.
+
+| Jalon | Objectif et périmètre | Critères d'acceptation | Dépend de | Statut |
+|---|---|---|---|---|
+| **P2-M1** — Grille interactive : édition sur place | Composants `Popover`, `ContextMenu`, `ConfirmDialog`, `Toast` ; clic = édition sur place ; clic droit, « … » ou touche Menu = menu (Modifier, Supprimer, Dupliquer ; séance : Faite, Ouvrir la fiche) ; clic sur une zone vide = création pré-remplie ; annulation de la dernière action (Ctrl+Z et « Annuler ») ; logique pure position ↔ heure testée | 1) Un clic mardi vers 18 h ouvre une création pré-remplie « mardi 18:00–19:00 ». 2) Clic droit sur un créneau → Supprimer → confirmation → il disparaît, et « Annuler » le rétablit. 3) Tout se fait au clavier (Tab, Entrée, Menu, Échap). 4) Appui long sur tactile = menu. 5) Tests de parcours ; lint, test et build verts | §14 Q5 | à faire (prochain) |
+| **P2-M2** — Déplacer, redimensionner, épingler | Glisser-déposer et redimensionnement (pas de 15 min) ; « cette fois seulement » / « toutes les semaines » (`slotExceptions`) ; séances `pinned` respectées par le planificateur ; alerte de conflit ; formulaires sous la grille remplacés par une liste repliable ; migration `SCHEMA_VERSION` 2 ; format d'import étendu | 1) Déplacer une séance la rend épinglée, et la régénération la laisse en place. 2) Supprimer une seule occurrence d'un cours n'affecte que cette semaine. 3) Les données v1 sont migrées sans perte (test). 4) Déplacement possible au clavier | P2-M1 | à faire |
+| **P2-M3** — Vacances et semaines paires / impaires | Périodes de vacances (saisie et import) ; créneaux « jours de cours seulement » ; `weeks` paire / impaire + semaine de référence ; planificateur et grille mis à jour | 1) Pendant une période de vacances, les cours disparaissent de la grille et le planificateur utilise ce temps. 2) Un créneau « semaine impaire » n'apparaît qu'une semaine sur deux. 3) Tests du planificateur sur ces cas | — | à faire |
+| **P2-M4** — Agenda : événements, vues mois et liste | Collection `events` (ponctuels et récurrents, catégories, `blocksRevision`) ; écran Agenda (vue mois et vue liste) ; filtres par catégorie ; import et export ; planificateur | 1) Un événement « bloquant » retire son créneau du temps de révision. 2) Un événement annuel (anniversaire) revient chaque année. 3) La vue mois affiche échéances, séances et événements | §14 Q1 et Q2, P2-M1 | à faire |
+| **P2-M5** — Agenda : vues semaine et jour, devoirs | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; la route `/semaine` mène à la vue semaine si l'Agenda remplace Semaine | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre | P2-M4 | à faire |
+| **P2-M6** — Préférences du planificateur et séances manquées | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | à faire |
+| **P2-M7** — Refonte : moodboard et maquettes | Planche d'inspiration et maquettes de 3 écrans clés (prototype ou images), pas de code de production | Validation explicite de Romain | P2-M5 conseillé | à faire |
+| **P2-M8** — Refonte : tokens v2 et composants `src/ui` v2 | Nouvelle palette et échelles, verre et élévation, typographie, composants refaits sans changer leur interface | Contrastes testés ; tous les tests verts ; vérification visuelle de chaque écran | P2-M7 | à faire |
+| **P2-M9** — Refonte : écrans | Bandeau d'accueil, compteurs animés, cartes colorées par type, micro-interactions ; à découper si besoin (un jalon par groupe d'écrans) | Écrans validés par Romain, performances et hors-ligne intacts | P2-M8 | à faire |
+| **P2-M10+** — Idées validées (§10.5) | Un jalon par idée retenue, numéroté au moment de la validation | Définis à la validation | §14 Q9 | à définir |
+
+Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, découpage du bundle, sauvegarde automatique, nettoyage de §11 n° 14 et 15.
+
+---
+
+## §13 Décisions
+
+| Date | Décision | Raison | Statut |
+|---|---|---|---|
+| 2026-11-18 | Site web installable (PWA) plutôt qu'application de bureau | Usage principal sur PC, simplicité (SPEC §2.1) | En vigueur |
+| 2026-11-18 | Pas de synchronisation : un appareil, sauvegarde par export JSON | Simplicité, vie privée (SPEC §2.2) | En vigueur, à réexaminer (§14 Q6) |
+| 2026-11-18 | Aucune IA dans l'application : calculs déterministes | Fiabilité ; Claude intervient par le chat et l'import (SPEC §2.3) | En vigueur |
+| 2026-11-18 | Dépôt privé ; site public sans donnée personnelle | Les données restent dans le navigateur (SPEC §2.4) | En vigueur |
+| 2026-11-18 | Mise en ligne dès M0 ; aucun bandeau parasite en production | SPEC §2.5 et §2.7 | Fait, vérifié |
+| 2026-11-18 | Esthétique soignée renvoyée à la phase 2 | SPEC §2.6 | → §10.3 |
+| 2026-11-18 | Stack figée (§4.1), dont Tailwind 3 avec une configuration qui lit `src/ui/tokens.ts` | Tokens centralisés, configuration en TypeScript | En vigueur |
+| 2026-11-18 | `HashRouter` | Pas de 404 au rechargement, aucune configuration serveur | En vigueur |
+| 2026-11-18 | Pas de backend : localStorage via Zustand `persist`, avec migrations | Simplicité, hors-ligne, vie privée | En vigueur |
+| 2026-11-18 | Moteur Markdown maison plutôt que react-markdown | Pas de nouvelle dépendance sans accord ; rendu sûr sans HTML | Provisoire (§14 Q4) |
+| 2026-11-18 | Un seul écran d'import (Importer) ; Paramètres y renvoie | Une seule interface complète (aperçu, erreurs) | En vigueur |
+| 2026-11-18 | Import strict et sans suppression ; statuts de révision conservés par défaut | Fiabilité ; ne pas perdre la progression quand Claude renvoie une fiche | En vigueur |
+| 2026-11-18 | Format d'import étendu à `revisionTasks` | Sauvegardes complètes | En vigueur |
+| 2026-11-18 | Planificateur : renumérotation des passes, passes ordonnées, étalement, placement au plus tôt | Première révision complète, résultat simple et prévisible | En vigueur (placement à revoir, §10.4) |
+| 2026-11-18 | Planning généré à la demande, avec empreinte pour signaler qu'il est périmé ; id de séances déterministes | Pas de séances qui bougent toutes seules ; régénérations stables | En vigueur |
+| 2026-11-18 | Plusieurs jalons par session, un commit par jalon, push sur demande | Rythme de travail (CLAUDE.md) | En vigueur |
+| 2026-11-18 | Données personnelles dans un fichier d'import hors dépôt | Vie privée | En vigueur |
+| 2026-11-18 | Contrastes vérifiés par un test ; animations coupées en « mouvement réduit » | Accessibilité | En vigueur |
+| 2026-11-18 | Documentation de référence : `conception.md` + `conception-resume.md` ; `SPEC.md` devient historique | Une source à jour, lisible par sections | En vigueur |
+
+---
+
+## §14 Questions ouvertes
+
+| # | Question | Recommandation de Claude | Bloque |
+|---|---|---|---|
+| Q1 | L'Agenda remplace-t-il l'écran Semaine ? | **Oui** : un seul écran Agenda (vues mois, semaine, jour, liste), dont la vue semaine est la grille actuelle ; `/semaine` y mène | P2-M4 |
+| Q2 | Les événements de l'agenda bloquent-ils le temps de révision ? | **Oui par défaut** pour les événements avec horaire, avec une case « ne bloque pas » | P2-M4 |
+| Q3 | Faut-il un export vers le calendrier du téléphone (.ics) ? | **Oui**, en petit jalon après l'Agenda (fichier généré localement) | après P2-M5 |
+| Q4 | Garder le moteur Markdown maison ou passer à react-markdown ? Afficher des formules ? | Garder le moteur maison, mais **ajouter les formules (KaTeX)** rapidement : très utile pour les fiches de maths et de physique. C'est une dépendance à valider | idée 13 |
+| Q5 | Popover, menus et glisser-déposer : faits maison ou bibliothèque ? | Maison pour le popover, le menu et les messages ; bibliothèque (dnd-kit par exemple) seulement si le glisser-déposer maison est fragile au tactile ou au clavier | P2-M1, P2-M2 |
+| Q6 | Synchroniser PC et téléphone ? Avec ou sans serveur ? | Sans serveur pour l'instant (transfert par fichier ou QR code) ; décider avant l'idée 11 | idée 11 |
+| Q7 | Vacances : saisie manuelle ou calendrier officiel ? | Saisie manuelle des périodes (et import JSON), pas d'appel réseau | P2-M3 |
+| Q8 | Comment définir la parité des semaines ? | Par une semaine paire de référence, dans les réglages | P2-M3 |
+| Q9 | Quelles idées de §10.5 garder, et dans quel ordre ? | Parcoursup en premier (calendrier), puis formules (13), mode séance + auto-évaluation (3 et 4), notes et moyennes (2) | P2-M10+ |
+| Q10 | Refonte : thème sombre ? police dédiée ? | À trancher avec le moodboard ; une police auto-hébergée est une dépendance (@fontsource) à valider | P2-M7 |
+| Q11 | Faire évoluer le format d'import en v1 (champs additifs) ou passer en v2 ? | Champs optionnels ajoutés en v1 ; `version: 2` avec conversion dès qu'un changement est incompatible (quiz, nouvelles structures) | P2-M2, P2-M4 |
+| Q12 | De vraies notifications push ? | Non (il faudrait un serveur) ; des rappels locaux suffisent | idée 9 |
+| Q13 | Annoncer les nouvelles versions de l'application ? | Oui, avec un bouton Recharger, sans rechargement automatique | petit jalon |
+| Q14 | Que faire de `PROMPT_DEMARRAGE.md` ? | Le marquer « historique » en tête, ou le supprimer | — |
+
+---
+
+## §15 Glossaire
+
+| Terme | Définition |
+|---|---|
+| **Fiche** | Contenu de cours en Markdown, rattaché à une matière, avec un statut de maîtrise |
+| **Statut** | `a_revoir`, `moyen` ou `maitrise` : il fixe la durée des séances (facteurs 1,5, 1 et 0,5) |
+| **Échéance** | DS, composition, bac blanc, oral ou autre : date, heure facultative, importance (1 à 3), périmètre |
+| **Périmètre** | Fiches concernées par une échéance ; une liste vide veut dire toutes les fiches de la matière |
+| **Passe** | Une des révisions prévues d'une fiche avant une échéance : 1 (J-7), 2 (J-3), 3 (J-1) |
+| **Séance** | Une passe placée dans le temps (`RevisionTask`) : date, début, fin, faite ou non |
+| **J-x** | Nombre de jours avant l'échéance ; « J-1 » = la veille |
+| **Créneau fixe** | Occupation qui revient chaque semaine (`BusySlot`) : cours, sport, trajet… |
+| **Indisponibilité ponctuelle** | Occupation datée (`ManualBlock`) : rendez-vous, sortie… |
+| **Temps libre** | Fenêtre de la journée moins les créneaux fixes, les indisponibilités et les échéances |
+| **Plafond quotidien** | Nombre maximal de minutes de révision par jour (semaine ou week-end) |
+| **Séance verrouillée** | Séance faite, passée ou déjà commencée : la régénération ne la touche pas |
+| **Séance épinglée** | (Phase 2) séance placée à la main que la régénération respecte |
+| **Empreinte** | Résumé des données utiles au planning ; si elle change, le planning est périmé |
+| **Bloc d'import** | Objet JSON `dashboard-import` v1, produit par le chat Claude ou par un export |
+| **Contexte pour Claude** | Texte copié depuis l'écran Importer qui liste les identifiants existants |
+| **Semaine paire / impaire** | Alternance de l'emploi du temps propre à l'établissement (phase 2) |
+| **Jalon** | Étape livrée en un commit (M0 à M8 en phase 1, P2-Mx en phase 2) |
+
+---
+
+## §16 Journal du document
+
+| Date | Modification | Par |
+|---|---|---|
+| 2026-11-18 | Création du dossier de conception à la fin de la phase 1 (M0 à M8) : état réel du code, règles, phase 2 (planning interactif, agenda, refonte, idées), feuille de route, décisions, questions ouvertes | Claude |
