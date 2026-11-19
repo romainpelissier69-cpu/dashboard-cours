@@ -36,7 +36,7 @@ src/store/        data (AppData, PlanMeta), operations (pures), migrations (clé
 src/ui/           tokens, styles, Button, Card (tone, flush), Badge, Field, EmptyState, PageHeader, Markdown,
                   FloatingPanel, ContextMenu, ConfirmDialog, ChoiceDialog, Toaster / toast, useDismiss
 src/test/         setup (correctif localStorage), fixtures, resetStore
-docs/             conception.md (maître), conception-resume.md, SPEC.md (historique v1), examples/
+docs/             conception.md (maître), conception-resume.md, SPEC.md (historique v1), examples/, prompts-et-consignes/ (guide d'utilisation)
 scripts/          generate-icons.mjs (icônes PWA)
 ```
 
@@ -71,7 +71,7 @@ Ensuite : P2-M6 (préférences du planificateur), P2-M7 à P2-M9 (refonte premiu
 | Architecture, routes, PWA, tests | §4 |
 | Modèle de données, persistance, migrations | §5 |
 | Modifier le planificateur | §6.1, §11, §12 |
-| Import / export, contrat avec le chat Claude | §6.2, §6.3, `docs/examples/README.md` |
+| Import / export, contrat avec le chat Claude | §6.2, §6.3, `docs/examples/README.md`, `docs/prompts-et-consignes/` |
 | Markdown des fiches | §6.4, §14 Q4 |
 | Règles de code, définition de « terminé », pièges | §7 |
 | Façon de travailler ensemble, modèle de prompt | §8 |

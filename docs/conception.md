@@ -21,7 +21,8 @@
 | [`conception-resume.md`](conception-resume.md) | Résumé de ce document (150 lignes maximum) | Au début de chaque session |
 | `conception.md` (ce document) | Référence complète | Seulement les sections utiles à la tâche (table en fin de résumé) |
 | [`SPEC.md`](SPEC.md) | Spécification historique de la v1 (contrat des jalons M0 à M8), conservée telle quelle | Pour l'intention initiale de la v1 |
-| [`examples/README.md`](examples/README.md) | Contrat d'import et consigne à coller dans le Projet Claude | Dès qu'on touche à l'import |
+| [`examples/README.md`](examples/README.md) | Contrat d'import et fichiers d'exemple | Dès qu'on touche à l'import |
+| [`prompts-et-consignes/`](prompts-et-consignes/README.md) | Guide d'utilisation : consigne du Projet Claude, prompts du soir, transfert PC ↔ téléphone | Dès qu'on touche à l'import ou à l'export |
 | [`../README.md`](../README.md) | Mode d'emploi utilisateur et commandes | — |
 
 ### §0.3 Citer et mettre à jour
@@ -181,7 +182,7 @@ src/
   ui/                   composants génériques + tokens de design
 scripts/generate-icons.mjs   génère les icônes PWA (PNG) sans dépendance
 public/                 favicon.svg et icônes
-docs/                   SPEC.md, conception.md, conception-resume.md, examples/
+docs/                   SPEC.md, conception.md, conception-resume.md, examples/, prompts-et-consignes/
 ```
 
 ### §4.3 Flux des données
@@ -342,7 +343,7 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
 **Export (`buildExport`)** : sauvegarde complète au même format, y compris `revisionTasks` et `settings` mais sans `planMeta`.
 
 ### §6.3 Le contrat avec le chat Claude
-- La **consigne** à coller dans les instructions du Projet Claude est dans [`examples/README.md`](examples/README.md) : un seul bloc ```json, champs autorisés, règles sur les id, les dates et le Markdown.
+- La **consigne** à coller dans les instructions du Projet Claude est dans [`prompts-et-consignes/01-consigne-projet-claude.md`](prompts-et-consignes/01-consigne-projet-claude.md) : un seul bloc ```json, champs autorisés, règles sur les id, les dates et le Markdown.
 - Le **contexte** (`buildChatContext`, [`chatContext.ts`](../src/features/importer/chatContext.ts)) est un texte à copier depuis l'écran Importer. Il liste les matières (id, coefficient, prof), les profils, les 60 fiches les plus récentes (id, titre, matière, statut) et les échéances à venir (id, périmètre). Il est à coller avant chaque demande au chat.
 - **Boucle de correction** : quand un bloc est refusé, le bouton « Copier les erreurs pour Claude » prépare un message à recoller dans le chat.
 
