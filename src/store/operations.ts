@@ -5,6 +5,7 @@ import type {
   Deadline,
   Fiche,
   Holiday,
+  JournalEntry,
   ManualBlock,
   RevisionTask,
   Settings,
@@ -201,6 +202,20 @@ export function deleteEvent(data: AppData, eventId: string): AppData {
 /** Checks or unchecks a homework (or any event). */
 export function setEventDone(data: AppData, eventId: string, done: boolean): AppData {
   return { ...data, events: data.events.map((e) => (e.id === eventId ? { ...e, done } : e)) };
+}
+
+/** Id of the journal entry of a date (one entry per date). */
+export function journalId(date: string): string {
+  return `journal-${date}`;
+}
+
+/** Saves the text of a day; an empty text removes the entry. */
+export function setJournalText(data: AppData, date: string, text: string): AppData {
+  const others = data.journal.filter((entry) => entry.date !== date);
+  if (!text.trim()) return { ...data, journal: others };
+  const existing = data.journal.find((entry) => entry.date === date);
+  const entry: JournalEntry = { id: existing?.id ?? journalId(date), date, text };
+  return { ...data, journal: [...others, entry].sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
 export function upsertHoliday(data: AppData, holiday: Holiday): AppData {

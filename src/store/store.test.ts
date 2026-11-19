@@ -30,7 +30,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(4);
+    expect(SCHEMA_VERSION).toBe(5);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -49,6 +49,7 @@ describe('migrate', () => {
     expect(result.slotExceptions).toEqual([]);
     expect(result.holidays).toEqual([]);
     expect(result.events).toEqual([]);
+    expect(result.journal).toEqual([]);
   });
 });
 

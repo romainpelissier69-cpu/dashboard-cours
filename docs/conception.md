@@ -91,19 +91,20 @@ Profil général, sans donnée personnelle (règle §8.3).
 | M8 | Finitions : palette de la SPEC §8, états vides, accessibilité, README | `eda99c8` |
 
 ### §3.2 Fonctionnalités écran par écran
-Ordre du menu : Aujourd'hui, Semaine, Planning, Échéances, Matières, Importer, Paramètres.
+> Mis à jour après P2-M5 (2026-11-19). Ordre du menu : Aujourd'hui, Agenda, Planning, Échéances, Matières, Importer, Paramètres.
 
 | Route | Écran | Ce qu'il fait |
 |---|---|---|
-| `/` | Aujourd'hui ([`HomePage.tsx`](../src/app/pages/HomePage.tsx)) | Encart « Premiers pas » tant qu'il n'y a aucune matière ; séances du jour à cocher avec minutes prévues et faites et barre de progression ; prochaine séance si rien aujourd'hui ; 5 prochaines échéances avec compte à rebours ; alerte « Surcharge » (temps manquant) ; bandeau « données changées » avec « Régénérer maintenant » |
-| `/semaine` | Semaine ([`WeekPage.tsx`](../src/features/schedule/WeekPage.tsx)) | Grille du lundi au dimanche : créneaux fixes, indisponibilités, échéances (avec heure dans la grille, sans heure dans l'en-tête du jour), séances. Navigation de semaine en semaine. Sous la grille : formulaires des créneaux fixes (création sur plusieurs jours à la fois) et des indisponibilités à venir |
-| `/planning` | Planning ([`PlanningPage.tsx`](../src/features/planner/PlanningPage.tsx)) | Générer ou régénérer ; alertes « Pas assez de temps » ; échéances sans fiche ; séances groupées par jour, à cocher ; séances passées repliées ; rappel des réglages |
+| `/` | Aujourd'hui ([`HomePage.tsx`](../src/app/pages/HomePage.tsx)) | Carte « Devoirs » (en retard, à rendre aujourd'hui, pour demain, à cocher ; lien vers le bilan du soir) ; encart « Premiers pas » tant qu'il n'y a aucune matière ; séances du jour à cocher avec minutes prévues et faites et barre de progression ; prochaine séance si rien aujourd'hui ; 5 prochaines échéances avec compte à rebours ; alerte « Surcharge » (temps manquant) ; bandeau « données changées » avec « Régénérer maintenant » |
+| `/agenda` | Agenda ([`AgendaPage.tsx`](../src/features/agenda/AgendaPage.tsx)) | Vues **jour, semaine** (par défaut), **mois, liste** (`?vue=…&date=…`) ; filtres par catégorie (échéances, révisions, devoirs, perso, rendez-vous, sorties, anniversaires, autre). Semaine et jour : grille interactive ([`WeekGrid.tsx`](../src/features/schedule/WeekGrid.tsx)) avec cours, indisponibilités, échéances, séances et événements ; clic = édition sur place, clic droit / « … » / touche Menu / appui long = menu, clic sur une case vide = création (événement, indisponibilité ou créneau fixe), glisser-déposer et redimensionnement (pas de 15 min, 5 min avec Alt), mode « Déplacer » au clavier et au toucher, « cette fois seulement / toutes les semaines », Ctrl+Z et « Annuler ». Semaine : listes des créneaux et indisponibilités repliées sous la grille. Jour : **bilan du soir** (journal du jour + devoirs analysés, aperçu modifiable, « Ajouter au calendrier »). Mois : grille avec 3 éléments par jour et panneau du jour. Liste : 60 jours à venir |
+| `/semaine` | — | Redirection vers `/agenda?vue=semaine` |
+| `/planning` | Planning ([`PlanningPage.tsx`](../src/features/planner/PlanningPage.tsx)) | Générer ou régénérer ; alertes « Pas assez de temps » ; séances épinglées en conflit ; échéances sans fiche ; séances groupées par jour, à cocher ; séances passées repliées ; rappel des réglages |
 | `/echeances` | Échéances ([`DeadlinesPage.tsx`](../src/features/deadlines/DeadlinesPage.tsx)) | Liste à venir (la plus proche d'abord) et passées repliées ; compte à rebours coloré ; création et édition en place (type, importance, date, heure, durée, périmètre de fiches) |
 | `/matieres` | Matières ([`SubjectsPage.tsx`](../src/features/subjects/SubjectsPage.tsx)) | Liste des matières (couleur, coefficient, nombre de fiches et de fiches « à revoir ») ; création |
 | `/matieres/:subjectId` | Page matière ([`SubjectPage.tsx`](../src/features/subjects/SubjectPage.tsx)) | Modifier ou supprimer la matière (en cascade) ; fiches triées par date de cours ; nouvelle fiche ; profil du prof (attentes, pièges, notes de méthode) |
 | `/fiches/:ficheId` | Fiche ([`FichePage.tsx`](../src/features/fiches/FichePage.tsx)) | Lecture Markdown ; statut (à revoir, moyen, maîtrisée) ; « Révisée aujourd'hui » ; éditeur avec aperçu en direct ; mots-clés |
 | `/import` | Importer ([`ImportPage.tsx`](../src/features/importer/ImportPage.tsx)) | Coller un bloc ou charger un fichier ; aperçu élément par élément ; erreurs en français ; « Copier les erreurs pour Claude » ; « Garder mes statuts de révision » ; « Contexte pour Claude » ; « Régénérer le planning » après l'import |
-| `/parametres` | Paramètres ([`SettingsPage.tsx`](../src/features/settings/SettingsPage.tsx)) | Export JSON de sauvegarde et lien vers l'import ; réglages du planning (horaires, temps maximum par jour, durées des séances) |
+| `/parametres` | Paramètres ([`SettingsPage.tsx`](../src/features/settings/SettingsPage.tsx)) | Export JSON de sauvegarde et lien vers l'import ; calendrier scolaire (périodes de vacances, parité des semaines) ; réglages du planning (horaires, temps maximum par jour, durées des séances) |
 | `*` | — | Redirection vers `/` |
 
 ### §3.3 Comportements transversaux
@@ -235,16 +236,23 @@ Source : [`src/lib/schemas.ts`](../src/lib/schemas.ts). Tous les objets sont **s
 | `BusySlot` (créneau fixe) | `id`, `weekday`, `start`, `end`, `kind`, `label`, `subjectId?` | `weekday` 1 (lundi) à 7 ; `kind` : `cours`, `sport`, `autre` ; `start` < `end` |
 | `ManualBlock` (indisponibilité ponctuelle) | `id`, `date`, `start`, `end`, `label` | `start` < `end` |
 | `Settings` (réglages) | `dayStart`, `dayEnd`, `maxMinutesPerDayWeek`, `maxMinutesPerDayWeekend`, `sessionMinMin`, `sessionMaxMin`, `baseMinutesPerFiche`, `lastExportAt?` | valeurs par défaut : 07:30, 21:30, 120, 240, 20, 45, 30 ; `dayStart` < `dayEnd` ; session min ≤ max |
-| `RevisionTask` (séance) | `id`, `deadlineId`, `ficheId`, `date`, `start`, `end`, `pass`, `done` | `pass` : 1, 2 ou 3 |
+| `RevisionTask` (séance) | `id`, `deadlineId`, `ficheId`, `date`, `start`, `end`, `pass`, `done`, `pinned?` | `pass` : 1, 2 ou 3 ; `pinned` = placée à la main, gardée par le planificateur |
+| `SlotException` (exception de créneau) | `id`, `slotId`, `date`, `action`, `start?`, `end?`, `label?` | `action` : `skip` (pas ce jour-là) ou `override` (autres horaires ce jour-là, `start` < `end`) ; une par créneau et par date |
+| `Holiday` (vacances) | `id`, `label`, `start`, `end` | bornes incluses ; les créneaux `cours` et `schoolDaysOnly` n'ont pas lieu pendant la période |
+| `CalendarEvent` (événement d'agenda) | `id`, `title`, `date`, `start?`, `end?`, `category`, `recurrence?`, `blocksRevision`, `subjectId?`, `done?`, `notes?` | `category` : `perso`, `rdv`, `sortie`, `anniversaire`, `devoir`, `autre` ; `recurrence` : `{ freq: weekly \| monthly \| yearly, until? }` ; `end` exige `start` ; un devoir = catégorie `devoir` |
+| `JournalEntry` (bilan du soir) | `id`, `date`, `text` | une entrée par date (`journal-AAAA-MM-JJ`) ; un texte vide la supprime |
+
+Ajouts de la phase 2 sur les entités existantes : `BusySlot.schoolDaysOnly?` (pas pendant les vacances, ex. trajet) et `BusySlot.weeks?` (`paire` / `impaire`) ; `Settings.referenceEvenWeek?` (un jour d'une semaine paire ; sans lui, le numéro de semaine ISO décide).
 
 Format des valeurs : dates `YYYY-MM-DD` (vérifiées comme vraies dates), heures `HH:mm` sur 24 h, identifiants non vides (160 caractères maximum).
 
 Données dérivées, dans [`data.ts`](../src/store/data.ts) :
-- `AppData` regroupe les 7 collections et `settings` : c'est ce qui est exporté.
+- `AppData` regroupe les 11 collections (`subjects`, `teachers`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, `slotExceptions`, `holidays`, `events`, `journal`) et `settings` : c'est ce qui est exporté.
 - `PlanMeta` = `{ generatedAt, alerts: { deadlineId, missingMin }[], fingerprint }` décrit la dernière génération du planning. Il est persisté mais **pas exporté**.
 
 ### §5.2 Relations et suppressions en cascade ([`operations.ts`](../src/store/operations.ts))
-- **Supprimer une matière** supprime ses fiches, son profil de prof, ses échéances et les séances qui en dépendent ; les créneaux fixes qui la citaient perdent leur `subjectId`.
+- **Supprimer une matière** supprime ses fiches, son profil de prof, ses échéances et les séances qui en dépendent ; les créneaux fixes et les événements qui la citaient perdent leur `subjectId`.
+- **Supprimer un créneau fixe** supprime ses exceptions.
 - **Supprimer une fiche** la retire du périmètre des échéances et supprime ses séances.
 - **Supprimer une échéance** supprime ses séances.
 - **Enregistrer un profil de prof** remplit `Subject.teacherId` ; supprimer le profil le vide.
@@ -256,7 +264,7 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 - **Séances** : id déterministe `${deadlineId}__${ficheId}__p${pass}`, stable d'une régénération à l'autre.
 
 ### §5.4 Persistance ([`migrations.ts`](../src/store/migrations.ts), [`useAppStore.ts`](../src/store/useAppStore.ts))
-- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **1**).
+- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **5** : 2 = exceptions et séances épinglées, 3 = vacances et parité, 4 = événements, 5 = journal).
 - Sont enregistrées les données (`AppData`) et `planMeta` (`partialize`), jamais les actions.
 - `migrate(persisted, fromVersion)` repart des valeurs par défaut, reprend chaque collection présente, complète `settings`, valide `planMeta` et ignore les clés inconnues.
 - Une sauvegarde est un export JSON au format d'import (§6.2), nommé `dashboard-AAAA-MM-JJ.json`.
@@ -310,7 +318,7 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
 **Tests** : [`planner.test.ts`](../src/features/planner/planner.test.ts) couvre les 8 cas exigés par la SPEC §6 (pas de chevauchement, plafonds, rien après l'échéance, alertes, déterminisme, séances faites conservées, échéance le lendemain, aucune fiche), ainsi que l'heure actuelle, l'ordre des passes, l'étalement, le périmètre et la priorité.
 
 ### §6.2 Le format d'import / export `dashboard-import` v1 ([`importFormat.ts`](../src/features/importer/importFormat.ts))
-**Schéma** (`importPayloadSchema`, strict) : `format: "dashboard-import"`, `version: 1`, `createdAt?`, puis, toutes optionnelles, les listes `subjects`, `teachers`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, ainsi que `settings?`. Les id doivent être uniques dans chaque liste.
+**Schéma** (`importPayloadSchema`, strict) : `format: "dashboard-import"`, `version: 1`, `createdAt?`, puis, toutes optionnelles, les listes `subjects`, `teachers`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, `slotExceptions`, `holidays`, `events`, `journal`, ainsi que `settings?` (champs additifs de la phase 2, toujours en `version: 1`, §14 Q11). Les id doivent être uniques dans chaque liste.
 
 **Lecture (`parseImport`)**
 1. Taille maximale de 1 Mo.
@@ -349,7 +357,7 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
 
 ### §6.5 Exemples et leur test
 [`docs/examples`](examples) contient :
-- quatre blocs valides à importer dans l'ordre (`01` matières et prof, `02` fiches du soir et DS, `03` mise à jour, `04` emploi du temps et réglages) ;
+- cinq blocs valides à importer dans l'ordre (`01` matières et prof, `02` fiches du soir et DS, `03` mise à jour, `04` emploi du temps et réglages, `05` agenda et vacances) ;
 - un bloc volontairement faux (`erreurs-exemple.json`).
 
 Les id commencent par `exemple-` pour ne jamais écraser de vraies données. [`examples.test.ts`](../src/features/importer/examples.test.ts) les charge (`import.meta.glob`) et vérifie qu'ils restent valides et cohérents.
@@ -713,10 +721,10 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | Jalon | Objectif et périmètre | Critères d'acceptation | Dépend de | Statut |
 |---|---|---|---|---|
 | **P2-M1** — Grille interactive : édition sur place | Composants `Popover`, `ContextMenu`, `ConfirmDialog`, `Toast` ; clic = édition sur place ; clic droit, « … » ou touche Menu = menu (Modifier, Supprimer, Dupliquer ; séance : Faite, Ouvrir la fiche) ; clic sur une zone vide = création pré-remplie ; annulation de la dernière action (Ctrl+Z et « Annuler ») ; logique pure position ↔ heure testée | 1) Un clic mardi vers 18 h ouvre une création pré-remplie « mardi 18:00–19:00 ». 2) Clic droit sur un créneau → Supprimer → confirmation → il disparaît, et « Annuler » le rétablit. 3) Tout se fait au clavier (Tab, Entrée, Menu, Échap). 4) Appui long sur tactile = menu. 5) Tests de parcours ; lint, test et build verts | §14 Q5 | **fait** (2026-11-19) |
-| **P2-M2** — Déplacer, redimensionner, épingler | Glisser-déposer et redimensionnement (pas de 15 min) ; « cette fois seulement » / « toutes les semaines » (`slotExceptions`) ; séances `pinned` respectées par le planificateur ; alerte de conflit ; formulaires sous la grille remplacés par une liste repliable ; migration `SCHEMA_VERSION` 2 ; format d'import étendu | 1) Déplacer une séance la rend épinglée, et la régénération la laisse en place. 2) Supprimer une seule occurrence d'un cours n'affecte que cette semaine. 3) Les données v1 sont migrées sans perte (test). 4) Déplacement possible au clavier | P2-M1 | **fait** (2026-11-19) |
-| **P2-M3** — Vacances et semaines paires / impaires | Périodes de vacances (saisie et import) ; créneaux « jours de cours seulement » ; `weeks` paire / impaire + semaine de référence ; planificateur et grille mis à jour | 1) Pendant une période de vacances, les cours disparaissent de la grille et le planificateur utilise ce temps. 2) Un créneau « semaine impaire » n'apparaît qu'une semaine sur deux. 3) Tests du planificateur sur ces cas | — | **fait** (2026-11-19) |
-| **P2-M4** — Agenda : événements, vues mois et liste | Collection `events` (ponctuels et récurrents, catégories, `blocksRevision`) ; écran Agenda (vue mois et vue liste) ; filtres par catégorie ; import et export ; planificateur | 1) Un événement « bloquant » retire son créneau du temps de révision. 2) Un événement annuel (anniversaire) revient chaque année. 3) La vue mois affiche échéances, séances et événements | §14 Q1 et Q2, P2-M1 | **fait** (2026-11-19) |
-| **P2-M5** — Agenda : vues semaine et jour, devoirs, bilan du soir | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; **bilan du soir** (journal du jour + devoirs analysés localement, aperçu, ajout au calendrier) ; `/semaine` mène à la vue semaine de l'Agenda | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre. 3) « Maths : exercices 12 p. 84 pour jeudi » donne un devoir de maths pour le jeudi suivant | P2-M4 | à faire |
+| **P2-M2** — Déplacer, redimensionner, épingler | Glisser-déposer et redimensionnement (pas de 15 min) ; « cette fois seulement » / « toutes les semaines » (`slotExceptions`) ; séances `pinned` respectées par le planificateur ; alerte de conflit ; formulaires sous la grille remplacés par une liste repliable ; migration `SCHEMA_VERSION` 2 ; format d'import étendu | 1) Déplacer une séance la rend épinglée, et la régénération la laisse en place. 2) Supprimer une seule occurrence d'un cours n'affecte que cette semaine. 3) Les données v1 sont migrées sans perte (test). 4) Déplacement possible au clavier | P2-M1 | **fait** (2026-11-19, `e715a9d`) |
+| **P2-M3** — Vacances et semaines paires / impaires | Périodes de vacances (saisie et import) ; créneaux « jours de cours seulement » ; `weeks` paire / impaire + semaine de référence ; planificateur et grille mis à jour | 1) Pendant une période de vacances, les cours disparaissent de la grille et le planificateur utilise ce temps. 2) Un créneau « semaine impaire » n'apparaît qu'une semaine sur deux. 3) Tests du planificateur sur ces cas | — | **fait** (2026-11-19, `8dfb957`) |
+| **P2-M4** — Agenda : événements, vues mois et liste | Collection `events` (ponctuels et récurrents, catégories, `blocksRevision`) ; écran Agenda (vue mois et vue liste) ; filtres par catégorie ; import et export ; planificateur | 1) Un événement « bloquant » retire son créneau du temps de révision. 2) Un événement annuel (anniversaire) revient chaque année. 3) La vue mois affiche échéances, séances et événements | §14 Q1 et Q2, P2-M1 | **fait** (2026-11-19, `f09bf5c`) |
+| **P2-M5** — Agenda : vues semaine et jour, devoirs, bilan du soir | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; **bilan du soir** (journal du jour + devoirs analysés localement, aperçu, ajout au calendrier) ; `/semaine` mène à la vue semaine de l'Agenda | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre. 3) « Maths : exercices 12 p. 84 pour jeudi » donne un devoir de maths pour le jeudi suivant | P2-M4 | **fait** (2026-11-19) |
 | **P2-M6** — Préférences du planificateur et séances manquées | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | à faire |
 | **P2-M7** — Refonte : moodboard et maquettes | Planche d'inspiration et maquettes de 3 écrans clés (prototype ou images), pas de code de production | Validation explicite de Romain | P2-M5 conseillé | à faire |
 | **P2-M8** — Refonte : tokens v2 et composants `src/ui` v2 | Nouvelle palette et échelles, verre et élévation, typographie, composants refaits sans changer leur interface | Contrastes testés ; tous les tests verts ; vérification visuelle de chaque écran | P2-M7 | à faire |
@@ -823,3 +831,4 @@ Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, 
 |---|---|---|
 | 2026-11-18 | Création du dossier de conception à la fin de la phase 1 (M0 à M8) : état réel du code, règles, phase 2 (planning interactif, agenda, refonte, idées), feuille de route, décisions, questions ouvertes | Claude |
 | 2026-11-19 | Décisions de Romain : Agenda à la place de Semaine, bilan du soir, idées retenues et leur ordre (P2-M10 à P2-M13) ; `PROMPT_DEMARRAGE.md` supprimé | Claude |
+| 2026-11-19 | Nuit en autonomie : P2-M1 à P2-M5 faits (grille interactive, glisser-déposer et épingles, vacances et parité, Agenda jour / semaine / mois / liste, devoirs, bilan du soir) ; §3.2, §5 et §6 mis à jour ; `SCHEMA_VERSION` 5 ; exemple d'import `05` | Claude |

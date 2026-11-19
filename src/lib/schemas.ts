@@ -204,6 +204,13 @@ export const calendarEventSchema = z
     path: ['recurrence', 'until'],
   });
 
+/** What happened during a day, written in the evening (« bilan du soir »). One entry per date. */
+export const journalEntrySchema = z.strictObject({
+  id: idSchema,
+  date: dateSchema,
+  text: z.string().max(20000, 'Texte trop long'),
+});
+
 export type Subject = z.infer<typeof subjectSchema>;
 export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
 export type FicheStatus = z.infer<typeof ficheStatusSchema>;
@@ -221,6 +228,7 @@ export type Holiday = z.infer<typeof holidaySchema>;
 export type EventCategory = z.infer<typeof eventCategorySchema>;
 export type Recurrence = z.infer<typeof recurrenceSchema>;
 export type CalendarEvent = z.infer<typeof calendarEventSchema>;
+export type JournalEntry = z.infer<typeof journalEntrySchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

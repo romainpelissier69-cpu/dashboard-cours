@@ -39,7 +39,7 @@ describe('agenda', () => {
       deadlines: [makeDeadline({ date: today, title: 'DS histoire' })],
       events: [{ id: 'dentiste', title: 'Dentiste', date: today, start: '17:00', end: '18:00', category: 'rdv', blocksRevision: true }],
     });
-    renderAgenda();
+    renderAgenda('/agenda?vue=mois');
     const grid = screen.getByRole('grid', { name: 'Mois' });
     expect(within(grid).getByRole('button', { name: 'DS histoire' })).toBeInTheDocument();
     expect(within(grid).getByRole('button', { name: '17:00–18:00 Dentiste' })).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('agenda', () => {
   it('opens a day, edits an event and deletes it with undo', () => {
     const today = todayLocal();
     resetStore({ events: [{ id: 'cine', title: 'Ciné', date: today, category: 'sortie', blocksRevision: false }] });
-    renderAgenda();
+    renderAgenda('/agenda?vue=mois');
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${formatLongDate(today)}, 1 élément`) }));
     const day = screen.getByRole('dialog');
     fireEvent.click(within(day).getByRole('button', { name: /Ciné/ }));

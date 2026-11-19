@@ -5,6 +5,7 @@ import {
   type Deadline,
   type Fiche,
   type Holiday,
+  type JournalEntry,
   type ManualBlock,
   type RevisionTask,
   type Settings,
@@ -30,6 +31,7 @@ export type AppData = {
   slotExceptions: SlotException[];
   holidays: Holiday[];
   events: CalendarEvent[];
+  journal: JournalEntry[];
   settings: Settings;
 };
 
@@ -44,6 +46,7 @@ export const COLLECTION_KEYS = [
   'slotExceptions',
   'holidays',
   'events',
+  'journal',
 ] as const;
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -60,6 +63,7 @@ export function createEmptyData(): AppData {
     slotExceptions: [],
     holidays: [],
     events: [],
+    journal: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }

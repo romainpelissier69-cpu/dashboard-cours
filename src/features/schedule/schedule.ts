@@ -1,6 +1,7 @@
 // Week view helpers (SPEC §5 écran 2). Pure functions, no React.
 import type {
   BusySlot,
+  CalendarEvent,
   Deadline,
   Fiche,
   Holiday,
@@ -13,6 +14,7 @@ import type {
 } from '../../lib/schemas';
 import { addDays, weekdayOf, weekParity } from '../../lib/dates';
 import { fromMinutes, toMinutes } from '../../lib/time';
+import { EVENT_CATEGORY_LABELS, eventEnd, eventsOn } from '../agenda/agenda';
 
 export const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -135,10 +137,10 @@ export function slotOccurrences(date: string, ctx: OccurrenceContext): SlotOccur
   return result;
 }
 
-export type DayItemKind = BusySlot['kind'] | 'indispo' | 'echeance' | 'revision';
+export type DayItemKind = BusySlot['kind'] | 'indispo' | 'echeance' | 'revision' | 'evenement';
 
 /** What a grid item stands for, so the grid can edit it. */
-export type DayItemRef = { type: 'busy' | 'block' | 'deadline' | 'task'; id: string };
+export type DayItemRef = { type: 'busy' | 'block' | 'deadline' | 'task' | 'event'; id: string };
 
 export type DayItem = {
   key: string;
@@ -153,10 +155,13 @@ export type DayItem = {
   pinned?: boolean;
   /** Weekly slot whose hours were changed for this date only. */
   overridden?: boolean;
+  /** Agenda category of an event (for its color and the filters). */
+  category?: CalendarEvent['category'];
   ficheId?: string;
 };
 
 type DayData = OccurrenceContext & {
+  events?: CalendarEvent[];
   manualBlocks: ManualBlock[];
   deadlines: Deadline[];
   revisionTasks: RevisionTask[];
@@ -164,13 +169,17 @@ type DayData = OccurrenceContext & {
   fiches: Fiche[];
 };
 
-/** Everything happening on `date`: timed items for the grid, and deadlines without a start time. */
-export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDay: Deadline[] } {
+/** Everything happening on `date`: timed items for the grid, deadlines and events without a start time. */
+export function dayItems(
+  date: string,
+  data: DayData,
+): { timed: DayItem[]; allDay: Deadline[]; allDayEvents: CalendarEvent[] } {
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
   const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
   const timed: DayItem[] = [];
   const allDay: Deadline[] = [];
+  const allDayEvents: CalendarEvent[] = [];
 
   for (const { slot, start, end, label, overridden } of slotOccurrences(date, data)) {
     timed.push({
@@ -196,6 +205,26 @@ export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDa
       end: toMinutes(block.end),
       label: block.label || 'Indisponible',
       detail: `${block.start}–${block.end}`,
+    });
+  }
+
+  for (const event of eventsOn(date, data.events ?? [])) {
+    if (!event.start) {
+      allDayEvents.push(event);
+      continue;
+    }
+    const end = eventEnd(event as CalendarEvent & { start: string });
+    timed.push({
+      key: `event-${event.id}`,
+      ref: { type: 'event', id: event.id },
+      kind: 'evenement',
+      category: event.category,
+      start: toMinutes(event.start),
+      end: toMinutes(end),
+      label: event.title,
+      detail: `${event.start}–${end} · ${EVENT_CATEGORY_LABELS[event.category]}${event.recurrence ? ' · répété' : ''}`,
+      color: event.subjectId ? subjectById.get(event.subjectId)?.color : undefined,
+      done: event.done,
     });
   }
 
@@ -238,7 +267,7 @@ export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDa
   }
 
   timed.sort((a, b) => a.start - b.start || a.end - b.end || a.key.localeCompare(b.key));
-  return { timed, allDay };
+  return { timed, allDay, allDayEvents };
 }
 
 /** Vertical range of the grid: the planning window, widened to whole hours to fit every item. */

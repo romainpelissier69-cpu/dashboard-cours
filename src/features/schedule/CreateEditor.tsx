@@ -5,19 +5,22 @@ import { BusySlotForm } from './BusySlotForm';
 import { confirmAdded } from './gridActions';
 import { ManualBlockForm } from './ManualBlockForm';
 import { creationTimes } from './schedule';
+import { EventForm } from '../agenda/EventForm';
+import { saveEvent } from '../agenda/eventActions';
 
-export type CreateKind = 'block' | 'busy';
+export type CreateKind = 'event' | 'block' | 'busy';
 
 const CHOICES: { kind: CreateKind; label: string; hint: string }[] = [
+  { kind: 'event', label: 'Événement', hint: 'agenda' },
   { kind: 'block', label: 'Indisponibilité', hint: 'ce jour seulement' },
   { kind: 'busy', label: 'Créneau fixe', hint: 'chaque semaine' },
 ];
 
-type Props = { date: string; startMinute: number; onClose: () => void };
+type Props = { date: string; startMinute: number; onClose: () => void; initialKind?: CreateKind };
 
 /** Content of the window opened by a click on an empty spot of the grid. */
-export function CreateEditor({ date, startMinute, onClose }: Props) {
-  const [kind, setKind] = useState<CreateKind>('block');
+export function CreateEditor({ date, startMinute, onClose, initialKind = 'block' }: Props) {
+  const [kind, setKind] = useState<CreateKind>(initialKind);
   const subjects = useAppStore((s) => s.subjects);
   const upsertBusySlots = useAppStore((s) => s.upsertBusySlots);
   const upsertManualBlock = useAppStore((s) => s.upsertManualBlock);
@@ -25,7 +28,7 @@ export function CreateEditor({ date, startMinute, onClose }: Props) {
 
   return (
     <>
-      <div role="radiogroup" aria-label="Type d'élément" className="mb-4 grid grid-cols-2 gap-2">
+      <div role="radiogroup" aria-label="Type d'élément" className="mb-4 grid grid-cols-3 gap-2">
         {CHOICES.map((choice) => (
           <button
             key={choice.kind}
@@ -42,7 +45,18 @@ export function CreateEditor({ date, startMinute, onClose }: Props) {
           </button>
         ))}
       </div>
-      {kind === 'block' ? (
+      {kind === 'event' && (
+        <EventForm
+          defaults={{ date, ...times }}
+          subjects={subjects}
+          onSubmit={(event) => {
+            saveEvent(event);
+            onClose();
+          }}
+          onCancel={onClose}
+        />
+      )}
+      {kind === 'block' && (
         <ManualBlockForm
           defaults={{ date, ...times }}
           onSubmit={(block) => {
@@ -52,7 +66,8 @@ export function CreateEditor({ date, startMinute, onClose }: Props) {
           }}
           onCancel={onClose}
         />
-      ) : (
+      )}
+      {kind === 'busy' && (
         <BusySlotForm
           defaults={{ weekday: weekdayOf(date), ...times, kind: 'autre' }}
           subjects={subjects}

@@ -16,6 +16,7 @@ describe('docs/examples', () => {
       '02-fiches-du-soir.json',
       '03-mise-a-jour.json',
       '04-emploi-du-temps.json',
+      '05-agenda-et-vacances.json',
       'erreurs-exemple.json',
     ]);
   });

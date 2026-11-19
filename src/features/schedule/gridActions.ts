@@ -1,9 +1,11 @@
 // Actions triggered from the interactive grid. Each one goes through the store (so it can be undone)
 // and confirms itself with a message offering « Annuler ».
-import { formatShortDate, weekdayOf } from '../../lib/dates';
+import { addDays, daysBetween, formatShortDate, weekdayOf } from '../../lib/dates';
 import { newId } from '../../lib/ids';
 import {
   clearSlotException,
+  deleteEvent,
+  upsertEvent,
   moveRevisionTask,
   moveSlotOnce,
   skipSlotOnce,
@@ -30,6 +32,8 @@ export function itemName(ref: DayItemRef): string {
       const task = s.revisionTasks.find((x) => x.id === ref.id);
       return s.fiches.find((f) => f.id === task?.ficheId)?.title ?? 'Séance';
     }
+    case 'event':
+      return s.events.find((x) => x.id === ref.id)?.title ?? 'Événement';
   }
 }
 
@@ -39,6 +43,7 @@ export function removeItem(ref: DayItemRef): void {
   if (ref.type === 'busy') s.deleteBusySlot(ref.id);
   else if (ref.type === 'block') s.deleteManualBlock(ref.id);
   else if (ref.type === 'deadline') s.deleteDeadline(ref.id);
+  else if (ref.type === 'event') s.update((d) => deleteEvent(d, ref.id));
   else return;
   showToast(`Supprimé : « ${name} »`, undoAction);
 }
@@ -56,6 +61,11 @@ export function duplicateItem(ref: DayItemRef): void {
     if (!block) return;
     s.upsertManualBlock(duplicateManualBlock(block, newId(block.label)));
     showToast(`« ${block.label} » copié sur le jour suivant`, undoAction);
+  } else if (ref.type === 'event') {
+    const event = s.events.find((x) => x.id === ref.id);
+    if (!event) return;
+    s.update((d) => upsertEvent(d, { ...event, id: newId(event.title), date: addDays(event.date, 1) }));
+    showToast(`« ${event.title} » copié sur le jour suivant`, undoAction);
   }
 }
 
@@ -75,9 +85,22 @@ export function confirmAdded(label: string): void {
 /** New place of a grid item. */
 export type MoveTarget = { date: string; start: string; end: string };
 
-/** Moves a revision task by hand (it becomes pinned) or a one-off block. Weekly slots go through {@link moveSlot}. */
-export function moveItem(ref: DayItemRef, target: MoveTarget): void {
+/**
+ * Moves a revision task by hand (it becomes pinned), a one-off block or an event. `from` is the date of the
+ * moved occurrence (a recurring event shifts all its dates by the same number of days).
+ * Weekly slots go through {@link moveSlot}.
+ */
+export function moveItem(ref: DayItemRef, target: MoveTarget, from?: string): void {
   const s = useAppStore.getState();
+  if (ref.type === 'event') {
+    const event = s.events.find((x) => x.id === ref.id);
+    if (!event) return;
+    const shift = from ? daysBetween(from, target.date) : 0;
+    const date = event.recurrence ? addDays(event.date, shift) : target.date;
+    s.update((d) => upsertEvent(d, { ...event, date, start: target.start, end: target.end }));
+    showToast(`« ${event.title} » déplacé${event.recurrence ? ' (toutes ses dates)' : ''}`, undoAction);
+    return;
+  }
   if (ref.type === 'task') {
     s.update((d) => moveRevisionTask(d, ref.id, target.date, target.start, target.end));
     showToast(`Séance déplacée au ${formatShortDate(target.date)} ${target.start} et épinglée`, undoAction);

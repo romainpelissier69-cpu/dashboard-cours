@@ -125,7 +125,7 @@ export function PlanningPage() {
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted">
-            Déplace-les dans <Link to="/semaine" className="font-medium text-primary hover:underline">Semaine</Link>, ou libère-les
+            Déplace-les dans l'<Link to="/agenda?vue=semaine" className="font-medium text-primary hover:underline">Agenda</Link>, ou libère-les
             pour que le planificateur les replace.
           </p>
         </Card>

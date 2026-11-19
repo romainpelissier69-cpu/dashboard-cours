@@ -1,14 +1,15 @@
 # Résumé de conception — à lire au début de chaque session
 
 > Résumé de [conception.md](conception.md), qui fait foi en cas de doute. Il est mis à jour à la fin de chaque jalon.
-> Dernière mise à jour : 2026-11-18 (fin de la phase 1, commit `eda99c8`).
+> Dernière mise à jour : 2026-11-19 (P2-M1 à P2-M5 faits, nuit en autonomie).
 
 ## État actuel
 1. **Phase 1 (v1) terminée** : jalons M0 à M8, en ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`).
 2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion. Pas de serveur ; les données restent dans le navigateur.
-3. **Écrans** : Aujourd'hui, Semaine, Planning, Échéances, Matières (et fiches), Importer, Paramètres.
-4. **Qualité** : 177 tests Vitest (20 fichiers), lint et build verts. Bundle JS de 560 kB (avertissement Vite).
-5. **Prochaine étape** : phase 2, jalon **P2-M1** (grille interactive), voir conception §12.
+3. **Écrans** : Aujourd'hui (avec les devoirs), **Agenda** (jour, semaine, mois, liste ; `/semaine` y mène), Planning, Échéances, Matières (et fiches), Importer, Paramètres (avec le calendrier scolaire).
+4. **Qualité** : 258 tests Vitest (29 fichiers), lint et build verts. Bundle JS d'environ 600 kB (avertissement Vite).
+5. **Données** : `SCHEMA_VERSION` 5 ; nouvelles collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1).
+6. **Prochaine étape** : **P2-M6** (préférences du planificateur), voir conception §12. Rien n'est encore poussé sur GitHub depuis `321e7e7`.
 
 ## Les 10 règles d'or
 1. **Langues** : réponses et interface en français ; code, fichiers et commits en anglais.
@@ -27,11 +28,13 @@
 ## Carte du code
 ```
 src/app/          App (MotionConfig + HashRouter), AppRoutes, Layout (barre latérale), navigation.ts, pages/HomePage
-src/features/     deadlines · fiches · importer (importFormat, chatContext) · planner (planner.ts)
-                  · schedule (grille Semaine) · settings · subjects   → logique pure <domaine>.ts + écrans
+src/features/     agenda (agenda.ts, homework.ts = bilan du soir, vues) · deadlines · fiches
+                  · importer (importFormat, chatContext) · planner (planner.ts) · schedule (schedule.ts, WeekGrid
+                  interactive, gridActions) · settings · subjects   → logique pure <domaine>.ts + écrans
 src/lib/          schemas (zod), dates, time, markdown, backup, ids, text, color, download, clipboard
-src/store/        data (AppData, PlanMeta), operations (pures), migrations (clé dashboard-cours:v1, v1), useAppStore
-src/ui/           tokens, styles, Button, Card (tone, flush), Badge, Field, EmptyState, PageHeader, Markdown
+src/store/        data (AppData, PlanMeta), operations (pures), migrations (clé dashboard-cours:v1, v5), useAppStore (+ undo)
+src/ui/           tokens, styles, Button, Card (tone, flush), Badge, Field, EmptyState, PageHeader, Markdown,
+                  FloatingPanel, ContextMenu, ConfirmDialog, ChoiceDialog, Toaster / toast, useDismiss
 src/test/         setup (correctif localStorage), fixtures, resetStore
 docs/             conception.md (maître), conception-resume.md, SPEC.md (historique v1), examples/
 scripts/          generate-icons.mjs (icônes PWA)
@@ -45,8 +48,9 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M2 | Glisser-déposer, « cette fois seulement / toutes les semaines », séances épinglées, migration v2 | **fait** |
 | P2-M3 | Vacances scolaires, semaines paires / impaires | **fait** |
 | P2-M4 | Agenda : événements, vues mois et liste | **fait** |
+| P2-M5 | Agenda : vues semaine et jour, devoirs, bilan du soir ; `/semaine` mène à l'Agenda | **fait** |
 
-Ensuite : P2-M5 (agenda : semaine, jour, devoirs), P2-M6 (préférences du planificateur), P2-M7 à P2-M9 (refonte premium), P2-M10+ (idées validées). Parcoursup passe avant la refonte s'il est validé.
+Ensuite : P2-M6 (préférences du planificateur), P2-M7 à P2-M9 (refonte premium), puis P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup).
 
 ## Décisions récentes (2026-11-19, conception §13 et §14)
 - L'**Agenda** (vues jour, semaine, mois, liste) remplace Semaine ; il contient un **bilan du soir** (journal du jour + devoirs analysés localement, ajoutés au calendrier).

@@ -9,6 +9,8 @@ import { duplicateItem, moveItem, restoreSlot, toggleTaskDone, unpinTask } from 
 import { ManualBlockForm } from './ManualBlockForm';
 import { PASS_LABELS, type DayItemRef } from './schedule';
 import { TaskMoveForm } from './TaskMoveForm';
+import { EventForm } from '../agenda/EventForm';
+import { saveEvent, toggleEventDone } from '../agenda/eventActions';
 
 type Props = {
   itemRef: DayItemRef;
@@ -25,6 +27,7 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
   const block = useAppStore((s) => (itemRef.type === 'block' ? s.manualBlocks.find((x) => x.id === itemRef.id) : undefined));
   const deadline = useAppStore((s) => (itemRef.type === 'deadline' ? s.deadlines.find((x) => x.id === itemRef.id) : undefined));
   const task = useAppStore((s) => (itemRef.type === 'task' ? s.revisionTasks.find((x) => x.id === itemRef.id) : undefined));
+  const event = useAppStore((s) => (itemRef.type === 'event' ? s.events.find((x) => x.id === itemRef.id) : undefined));
   const fiches = useAppStore((s) => s.fiches);
   const allDeadlines = useAppStore((s) => s.deadlines);
   const upsertBusySlots = useAppStore((s) => s.upsertBusySlots);
@@ -180,6 +183,42 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
             }}
           />
         )}
+      </>
+    );
+  }
+
+  if (event) {
+    return (
+      <>
+        {event.recurrence && (
+          <p className="mb-3 text-xs text-muted">Événement répété : les changements valent pour toutes ses dates.</p>
+        )}
+        <EventForm
+          initial={event}
+          subjects={subjects}
+          onSubmit={(next) => {
+            saveEvent(next);
+            onClose();
+          }}
+          onCancel={onClose}
+        />
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
+          {event.category === 'devoir' && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                toggleEventDone(event.id);
+                onClose();
+              }}
+            >
+              {event.done ? <Circle size={15} aria-hidden="true" /> : <CheckCircle2 size={15} aria-hidden="true" />}
+              {event.done ? 'Marquer à faire' : 'Marquer fait'}
+            </Button>
+          )}
+          <Button variant="danger" onClick={() => onDelete(itemRef)}>
+            <Trash2 size={15} aria-hidden="true" /> Supprimer
+          </Button>
+        </div>
       </>
     );
   }

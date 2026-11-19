@@ -7,6 +7,7 @@ import {
   ficheSchema,
   formatPath,
   holidaySchema,
+  journalEntrySchema,
   manualBlockSchema,
   revisionTaskSchema,
   settingsSchema,
@@ -38,6 +39,7 @@ export const importPayloadSchema = z
     slotExceptions: z.array(slotExceptionSchema).optional(),
     holidays: z.array(holidaySchema).optional(),
     events: z.array(calendarEventSchema).optional(),
+    journal: z.array(journalEntrySchema).optional(),
     settings: settingsSchema.optional(),
   })
   .superRefine((payload, ctx) => {
@@ -105,6 +107,7 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   slotExceptions: 'Exception de créneau',
   holidays: 'Vacances',
   events: 'Événement',
+  journal: 'Note du journal',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -245,6 +248,7 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
     next.slotExceptions = upsertById(next.slotExceptions, exception);
   for (const holiday of payload.holidays ?? []) next.holidays = upsertById(next.holidays, holiday);
   for (const event of payload.events ?? []) next.events = upsertById(next.events, event);
+  for (const entry of payload.journal ?? []) next.journal = upsertById(next.journal, entry);
   if (payload.settings) next.settings = { ...payload.settings };
   return next;
 }
@@ -303,6 +307,7 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   slotExceptions: 'Exceptions de créneaux',
   holidays: 'Vacances',
   events: 'Événements',
+  journal: 'Journal',
 };
 
 export type ItemChange = 'new' | 'updated' | 'unchanged';
@@ -436,6 +441,7 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     slotExceptions: data.slotExceptions,
     holidays: data.holidays,
     events: data.events,
+    journal: data.journal,
     settings: data.settings,
   };
 }

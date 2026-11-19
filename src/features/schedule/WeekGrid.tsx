@@ -30,7 +30,7 @@ import { FloatingPanel, type Point } from '../../ui/FloatingPanel';
 import { formatLongDate, formatShortDate, weekdayOf } from '../../lib/dates';
 import { fromMinutes } from '../../lib/time';
 import { useAppStore } from '../../store/useAppStore';
-import { CreateEditor } from './CreateEditor';
+import { CreateEditor, type CreateKind } from './CreateEditor';
 import {
   duplicateItem,
   itemName,
@@ -44,6 +44,9 @@ import {
   type MoveTarget,
 } from './gridActions';
 import { ItemEditor } from './ItemEditor';
+import { LAYER_CLASSES } from '../agenda/layerStyles';
+import type { AgendaLayer } from '../agenda/agenda';
+import { toggleEventDone } from '../agenda/eventActions';
 import {
   dayItems,
   GRID_SNAP_MIN,
@@ -74,6 +77,7 @@ const kindClasses: Record<DayItemKind, string> = {
   indispo: 'bg-warning-soft text-warning border-warning-soft',
   echeance: 'bg-danger-soft text-danger border-danger font-semibold',
   revision: 'bg-surface text-primary border-primary shadow-card',
+  evenement: 'border-transparent',
 };
 
 type Entry = DayItem & { lane: number; lanes: number; date: string };
@@ -86,7 +90,7 @@ type PanelState =
 /** Item being moved or resized, with where it would land. */
 type Ghost = { entry: Entry; date: string; start: number; end: number; mode: 'move' | 'resize'; via: 'pointer' | 'keyboard' };
 
-const isMovable = (entry: Entry) => entry.ref.type === 'busy' || entry.ref.type === 'block' || entry.ref.type === 'task';
+const isMovable = (entry: Entry) => entry.ref.type !== 'deadline';
 
 function anchorBeside(element: Element): Point {
   const rect = element.getBoundingClientRect();
@@ -183,7 +187,7 @@ function GridItem({ entry, rangeStart, dimmed, onOpen, onMenu, onDragStart, shou
         onPointerCancel={cancelPress}
         className={`h-full w-full overflow-hidden rounded border px-1 py-0.5 text-left text-[11px] leading-tight transition hover:z-10 hover:brightness-95 ${
           kindClasses[entry.kind]
-        } ${entry.done ? 'opacity-60' : ''} ${entry.overridden ? 'border-dashed' : ''} ${movable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        } ${entry.category ? LAYER_CLASSES[entry.category] : ''} ${entry.done ? 'opacity-60' : ''} ${entry.overridden ? 'border-dashed' : ''} ${movable ? 'cursor-grab active:cursor-grabbing' : ''}`}
         style={colorStyle(entry)}
       >
         <span className={`block truncate font-medium ${entry.done ? 'line-through' : ''}`}>{entry.label}</span>
@@ -219,13 +223,27 @@ function GridItem({ entry, rangeStart, dimmed, onOpen, onMenu, onDragStart, shou
   );
 }
 
-type Props = { dates: string[]; today: string };
+type Props = {
+  dates: string[];
+  today: string;
+  /** Type pre-selected when creating from an empty spot. */
+  createKind?: CreateKind;
+  /** Agenda layers to show (all when undefined): event categories, deadlines, revision sessions. */
+  visible?: ReadonlySet<AgendaLayer>;
+};
+
+/** Agenda layer of a grid item, or undefined for slots and blocks (always shown). */
+function layerOf(item: DayItem): AgendaLayer | undefined {
+  if (item.kind === 'echeance') return 'echeance';
+  if (item.kind === 'revision') return 'revision';
+  return item.category;
+}
 
 /**
  * Interactive time grid: click to edit, right-click / long-press / Menu key for actions, click an
  * empty spot to add, drag to move, pull the bottom edge to resize, « Déplacer » for keyboard and touch.
  */
-export function WeekGrid({ dates, today }: Props) {
+export function WeekGrid({ dates, today, visible, createKind }: Props) {
   const navigate = useNavigate();
   const data = useAppStore(
     useShallow((s) => ({
@@ -233,6 +251,7 @@ export function WeekGrid({ dates, today }: Props) {
       slotExceptions: s.slotExceptions,
       holidays: s.holidays,
       referenceEvenWeek: s.settings.referenceEvenWeek,
+      events: s.events,
       manualBlocks: s.manualBlocks,
       deadlines: s.deadlines,
       revisionTasks: s.revisionTasks,
@@ -267,7 +286,17 @@ export function WeekGrid({ dates, today }: Props) {
     setGhostState(next);
   }, []);
 
-  const days = dates.map((date) => ({ date, holiday: holidayOn(date, data.holidays), ...dayItems(date, data) }));
+  const shown = (layer: AgendaLayer | undefined) => !visible || layer === undefined || visible.has(layer);
+  const days = dates.map((date) => {
+    const items = dayItems(date, data);
+    return {
+      date,
+      holiday: holidayOn(date, data.holidays),
+      timed: items.timed.filter((item) => shown(layerOf(item))),
+      allDay: shown('echeance') ? items.allDay : [],
+      allDayEvents: items.allDayEvents.filter((event) => shown(event.category)),
+    };
+  });
   const range = gridRange(
     days.flatMap((d) => d.timed),
     data.settings,
@@ -283,7 +312,7 @@ export function WeekGrid({ dates, today }: Props) {
     if (g.date === g.entry.date && g.start === g.entry.start && g.end === g.entry.end) return;
     const target = { date: g.date, start: fromMinutes(g.start), end: fromMinutes(g.end) };
     if (g.entry.ref.type === 'busy') setSlotMove({ entry: g.entry, target });
-    else moveItem(g.entry.ref, target);
+    else moveItem(g.entry.ref, target, g.entry.date);
   }, []);
 
   function startPointerDrag(entry: Entry, event: PointerEvent<HTMLElement>, mode: Ghost['mode']) {
@@ -394,6 +423,16 @@ export function WeekGrid({ dates, today }: Props) {
         ];
       case 'block':
         return [edit, move, duplicate, remove];
+      case 'event':
+        return [
+          edit,
+          ...(entry.category === 'devoir'
+            ? [{ label: entry.done ? 'Marquer à faire' : 'Marquer fait', icon: CheckCircle2, onSelect: () => toggleEventDone(entry.ref.id) }]
+            : []),
+          move,
+          duplicate,
+          remove,
+        ];
       case 'deadline':
         return [edit, remove];
       case 'task':
@@ -454,7 +493,7 @@ export function WeekGrid({ dates, today }: Props) {
       <div className="select-none overflow-x-auto rounded-card border border-border bg-surface shadow-card">
         <div ref={gridRef} className={`grid ${dates.length > 1 ? 'min-w-[760px]' : ''}`} style={{ gridTemplateColumns: columns }}>
           <div className="border-b border-border" />
-          {days.map(({ date, allDay, holiday }) => (
+          {days.map(({ date, allDay, allDayEvents, holiday }) => (
             <div
               key={date}
               className={`relative border-b border-l border-border px-1.5 py-2 text-center ${date === today ? 'bg-accent/50' : ''}`}
@@ -476,6 +515,38 @@ export function WeekGrid({ dates, today }: Props) {
                 >
                   {deadline.title}
                 </p>
+              ))}
+              {allDayEvents.map((event) => (
+                <button
+                  key={event.id}
+                  type="button"
+                  title={event.title}
+                  onClick={(e) =>
+                    setPanel({
+                      mode: 'edit',
+                      entry: {
+                        key: `event-${event.id}`,
+                        ref: { type: 'event', id: event.id },
+                        kind: 'evenement',
+                        category: event.category,
+                        start: 0,
+                        end: 0,
+                        label: event.title,
+                        detail: '',
+                        done: event.done,
+                        lane: 0,
+                        lanes: 1,
+                        date,
+                      },
+                      anchor: anchorBeside(e.currentTarget),
+                    })
+                  }
+                  className={`mt-1 block w-full truncate rounded px-1 text-left text-[11px] font-medium ${LAYER_CLASSES[event.category]} ${
+                    event.done ? 'line-through opacity-60' : ''
+                  }`}
+                >
+                  {event.title}
+                </button>
               ))}
               <button
                 type="button"
@@ -566,7 +637,7 @@ export function WeekGrid({ dates, today }: Props) {
 
       {panel?.mode === 'create' && (
         <FloatingPanel anchor={panel.anchor} title={`Ajouter le ${formatLongDate(panel.date)}`} onClose={closePanel}>
-          <CreateEditor date={panel.date} startMinute={panel.startMinute} onClose={closePanel} />
+          <CreateEditor date={panel.date} startMinute={panel.startMinute} onClose={closePanel} initialKind={createKind} />
         </FloatingPanel>
       )}
 

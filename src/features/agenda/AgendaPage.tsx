@@ -1,18 +1,30 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { ChoiceDialog } from '../../ui/ChoiceDialog';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { FloatingPanel, type Point } from '../../ui/FloatingPanel';
 import { PageHeader } from '../../ui/PageHeader';
-import { addDays, formatMonthYear, formatShortDate, todayLocal } from '../../lib/dates';
+import {
+  addDays,
+  formatMonthYear,
+  formatShortDate,
+  formatWeekRange,
+  startOfWeek,
+  todayLocal,
+  weekDates,
+  weekParity,
+} from '../../lib/dates';
 import { dateSchema } from '../../lib/schemas';
 import { capitalizeFirst } from '../../lib/text';
 import { useAppStore } from '../../store/useAppStore';
 import { itemName, removeItem, skipSlot } from '../schedule/gridActions';
+import { BusySlotsSection } from '../schedule/BusySlotsSection';
+import { ManualBlocksSection } from '../schedule/ManualBlocksSection';
 import { useUndoShortcut } from '../schedule/useUndoShortcut';
+import { WeekGrid } from '../schedule/WeekGrid';
 import {
   AGENDA_LAYER_LABELS,
   AGENDA_LAYERS,
@@ -26,15 +38,29 @@ import {
 import { DayPanel, EntryEditor, EventCreator, type DeleteRequest } from './AgendaPanels';
 import { LAYER_CLASSES } from './layerStyles';
 import { removeEvent } from './eventActions';
+import { EveningReview } from './EveningReview';
 import { ListView } from './ListView';
 import { MonthView } from './MonthView';
 
-export type AgendaView = 'mois' | 'liste';
+export type AgendaView = 'jour' | 'semaine' | 'mois' | 'liste';
 
 const VIEWS: { id: AgendaView; label: string }[] = [
+  { id: 'jour', label: 'Jour' },
+  { id: 'semaine', label: 'Semaine' },
   { id: 'mois', label: 'Mois' },
   { id: 'liste', label: 'Liste' },
 ];
+
+/** Labels of the navigation buttons for each view. */
+const NAV_LABELS: Record<AgendaView, { previous: string; next: string; current: string }> = {
+  jour: { previous: 'Jour précédent', next: 'Jour suivant', current: "Aujourd'hui" },
+  semaine: { previous: 'Semaine précédente', next: 'Semaine suivante', current: 'Cette semaine' },
+  mois: { previous: 'Mois précédent', next: 'Mois suivant', current: 'Ce mois-ci' },
+  liste: { previous: 'Période précédente', next: 'Période suivante', current: "Aujourd'hui" },
+};
+
+const GRID_HINT =
+  'Clique sur un élément pour le modifier, clic droit (ou appui long) pour ses actions, clic sur une case vide pour ajouter. Fais glisser pour déplacer, tire le bord bas pour changer la durée. Ctrl+Z annule.';
 
 /** Days covered by the list view. */
 const LIST_DAYS = 60;
@@ -50,11 +76,11 @@ function anchorOf(element: Element): Point {
   return { x: rect.right + 6, y: rect.top };
 }
 
-/** Agenda: every dated thing in one place (month and list views), with filters per category. */
+/** Agenda: every dated thing in one place (day, week, month and list views), with filters per category. */
 export function AgendaPage() {
   const today = todayLocal();
   const [params, setParams] = useSearchParams();
-  const view: AgendaView = params.get('vue') === 'liste' ? 'liste' : 'mois';
+  const view: AgendaView = VIEWS.find((v) => v.id === params.get('vue'))?.id ?? 'semaine';
   const dateParam = params.get('date');
   const anchor = dateParam && dateSchema.safeParse(dateParam).success ? dateParam : today;
   const [visible, setVisible] = useState<Set<AgendaLayer>>(() => new Set(AGENDA_LAYERS));
@@ -63,6 +89,8 @@ export function AgendaPage() {
   const closePanel = useCallback(() => setPanel(null), []);
   useUndoShortcut();
 
+  const reference = useAppStore((s) => s.settings.referenceEvenWeek);
+  const usesParity = useAppStore((s) => s.busySlots.some((slot) => slot.weeks !== undefined));
   const data = useAppStore(
     useShallow((s) => ({
       events: s.events,
@@ -81,8 +109,10 @@ export function AgendaPage() {
     setParams(nextParams, { replace: true });
   };
 
-  const step = (direction: -1 | 1) =>
-    go({ date: view === 'mois' ? shiftMonth(anchor, direction) : addDays(anchor, direction * LIST_DAYS) });
+  const step = (direction: -1 | 1) => {
+    const days = { jour: 1, semaine: 7, mois: 0, liste: LIST_DAYS }[view];
+    go({ date: view === 'mois' ? shiftMonth(anchor, direction) : addDays(anchor, direction * days) });
+  };
 
   const toggleLayer = (layer: AgendaLayer) =>
     setVisible((current) => {
@@ -96,14 +126,45 @@ export function AgendaPage() {
   const openEntry = (entry: AgendaEntry, date: string, element: Element) =>
     setPanel({ mode: 'entry', entry, date, anchor: anchorOf(element) });
 
-  const subtitle =
-    view === 'mois'
-      ? capitalizeFirst(formatMonthYear(anchor))
-      : `Du ${formatShortDate(anchor)} au ${formatShortDate(addDays(anchor, LIST_DAYS - 1))}`;
-  const isCurrent = view === 'mois' ? anchor.slice(0, 7) === today.slice(0, 7) : anchor === today;
+  const monday = startOfWeek(anchor);
+  const subtitle = {
+    jour: dayTitle(anchor),
+    semaine: `Semaine ${formatWeekRange(monday)}${usesParity ? ` · semaine ${weekParity(monday, reference)}` : ''}`,
+    mois: capitalizeFirst(formatMonthYear(anchor)),
+    liste: `Du ${formatShortDate(anchor)} au ${formatShortDate(addDays(anchor, LIST_DAYS - 1))}`,
+  }[view];
+  const isCurrent = {
+    jour: anchor === today,
+    semaine: monday === startOfWeek(today),
+    mois: anchor.slice(0, 7) === today.slice(0, 7),
+    liste: anchor === today,
+  }[view];
+  const nav = NAV_LABELS[view];
 
   let content: ReactNode;
-  if (view === 'mois') {
+  if (view === 'jour' || view === 'semaine') {
+    content = (
+      <>
+        <p className="mb-2 text-xs text-muted">{GRID_HINT}</p>
+        <WeekGrid dates={view === 'jour' ? [anchor] : weekDates(monday)} today={today} visible={visible} createKind="event" />
+        {view === 'jour' ? (
+          <div className="mt-6">
+            <EveningReview key={anchor} date={anchor} />
+          </div>
+        ) : (
+          <details className="mt-6">
+            <summary className="cursor-pointer select-none text-sm font-medium text-muted hover:text-text">
+              Voir tous les créneaux fixes et indisponibilités en liste
+            </summary>
+            <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
+              <BusySlotsSection />
+              <ManualBlocksSection />
+            </div>
+          </details>
+        )}
+      </>
+    );
+  } else if (view === 'mois') {
     content = (
       <MonthView
         anchor={anchor}
@@ -125,14 +186,17 @@ export function AgendaPage() {
         subtitle={subtitle}
         actions={
           <>
-            <Button variant="secondary" onClick={() => step(-1)} aria-label="Période précédente">
+            <Button variant="secondary" onClick={() => step(-1)} aria-label={nav.previous}>
               <ChevronLeft size={16} aria-hidden="true" />
             </Button>
             <Button variant="secondary" onClick={() => go({ date: today })} disabled={isCurrent}>
-              Aujourd'hui
+              {nav.current}
             </Button>
-            <Button variant="secondary" onClick={() => step(1)} aria-label="Période suivante">
+            <Button variant="secondary" onClick={() => step(1)} aria-label={nav.next}>
               <ChevronRight size={16} aria-hidden="true" />
+            </Button>
+            <Button variant="secondary" onClick={() => go({ vue: 'jour', date: today })}>
+              <NotebookPen size={16} aria-hidden="true" /> Bilan du soir
             </Button>
             <Button onClick={(event) => setPanel({ mode: 'create', date: anchor < today && view === 'mois' ? today : anchor, anchor: anchorOf(event.currentTarget) })}>
               <Plus size={16} aria-hidden="true" /> Nouvel événement
@@ -189,6 +253,17 @@ export function AgendaPage() {
             entries={entriesOf(panel.date)}
             onOpen={(entry) => setPanel({ mode: 'entry', entry, date: panel.date, anchor: panel.anchor })}
             onCreate={() => setPanel({ mode: 'create', date: panel.date, anchor: panel.anchor })}
+            extra={
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setPanel(null);
+                  go({ vue: 'jour', date: panel.date });
+                }}
+              >
+                Voir la journée
+              </Button>
+            }
           />
         </FloatingPanel>
       )}

@@ -5,7 +5,6 @@ import { DeadlinesPage } from '../features/deadlines/DeadlinesPage';
 import { FichePage } from '../features/fiches/FichePage';
 import { ImportPage } from '../features/importer/ImportPage';
 import { PlanningPage } from '../features/planner/PlanningPage';
-import { WeekPage } from '../features/schedule/WeekPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { SubjectPage } from '../features/subjects/SubjectPage';
 import { SubjectsPage } from '../features/subjects/SubjectsPage';
@@ -17,7 +16,7 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="agenda" element={<AgendaPage />} />
-        <Route path="semaine" element={<WeekPage />} />
+        <Route path="semaine" element={<Navigate to="/agenda?vue=semaine" replace />} />
         <Route path="planning" element={<PlanningPage />} />
         <Route path="echeances" element={<DeadlinesPage />} />
         <Route path="matieres" element={<SubjectsPage />} />

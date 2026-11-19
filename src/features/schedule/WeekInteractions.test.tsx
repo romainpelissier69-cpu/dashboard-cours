@@ -151,6 +151,7 @@ describe('interactive week grid', () => {
     // jsdom gives the column a top of 0 ; the grid starts at 07:00 with 0.8 px per minute.
     fireEvent.click(tuesdayColumn(), { clientY: 480 }); // 600 min after 07:00 = 17:00
     const dialog = screen.getByRole('dialog', { name: /^Ajouter le mardi/ });
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Indisponibilité/ }));
     expect(within(dialog).getByLabelText('De')).toHaveValue('17:00');
     expect(within(dialog).getByLabelText('À')).toHaveValue('18:00');
     fireEvent.change(within(dialog).getByLabelText('Libellé'), { target: { value: 'Dentiste' } });

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { useAppStore } from '../../store/useAppStore';
 import { ItemEditor } from '../schedule/ItemEditor';
@@ -7,7 +7,7 @@ import { holidayOn, type DayItemRef } from '../schedule/schedule';
 import type { AgendaEntry } from './agenda';
 import { EntryChip } from './EntryChip';
 import { EventForm } from './EventForm';
-import { saveEvent, toggleEventDone } from './eventActions';
+import { saveEvent } from './eventActions';
 
 export type DeleteRequest = { type: 'event'; id: string } | { type: 'item'; ref: DayItemRef; date: string };
 
@@ -20,48 +20,8 @@ type EntryProps = {
 
 /** Editing window of an agenda entry: an event, a deadline or a revision session. */
 export function EntryEditor({ entry, date, onClose, onDelete }: EntryProps) {
-  const subjects = useAppStore((s) => s.subjects);
-  const event = useAppStore((s) => (entry.ref.type === 'event' ? s.events.find((e) => e.id === entry.ref.id) : undefined));
-
-  if (entry.ref.type !== 'event') {
-    const ref: DayItemRef = { type: entry.ref.type, id: entry.ref.id };
-    return <ItemEditor itemRef={ref} date={date} onClose={onClose} onDelete={(r) => onDelete({ type: 'item', ref: r, date })} />;
-  }
-  if (!event) return <p className="text-sm text-muted">Cet élément n'existe plus.</p>;
-
-  return (
-    <>
-      {event.recurrence && (
-        <p className="mb-3 text-xs text-muted">Événement répété : les changements valent pour toutes ses dates.</p>
-      )}
-      <EventForm
-        initial={event}
-        subjects={subjects}
-        onSubmit={(next) => {
-          saveEvent(next);
-          onClose();
-        }}
-        onCancel={onClose}
-      />
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
-        {event.category === 'devoir' && (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              toggleEventDone(event.id);
-              onClose();
-            }}
-          >
-            {event.done ? <Circle size={15} aria-hidden="true" /> : <CheckCircle2 size={15} aria-hidden="true" />}
-            {event.done ? 'Marquer à faire' : 'Marquer fait'}
-          </Button>
-        )}
-        <Button variant="danger" onClick={() => onDelete({ type: 'event', id: event.id })}>
-          <Trash2 size={15} aria-hidden="true" /> Supprimer
-        </Button>
-      </div>
-    </>
-  );
+  const ref: DayItemRef = { type: entry.ref.type, id: entry.ref.id };
+  return <ItemEditor itemRef={ref} date={date} onClose={onClose} onDelete={(r) => onDelete(r.type === 'event' ? { type: 'event', id: r.id } : { type: 'item', ref: r, date })} />;
 }
 
 type CreateProps = { date: string; start?: string; onClose: () => void };

@@ -10,9 +10,10 @@ Un test (`src/features/importer/examples.test.ts`) vérifie qu'ils restent valid
 | `02-fiches-du-soir.json` | L'import typique du soir : deux fiches en Markdown et un DS avec son périmètre |
 | `03-mise-a-jour.json` | Une fiche existante mise à jour (même `id`), une nouvelle fiche et une composition |
 | `04-emploi-du-temps.json` | Créneaux fixes, indisponibilité ponctuelle et réglages du planning |
+| `05-agenda-et-vacances.json` | Vacances, créneau une semaine sur deux, trajet « jours de cours seulement », événements de l'agenda (anniversaire, rendez-vous, devoir) |
 | `erreurs-exemple.json` | Un bloc volontairement faux, pour voir les messages d'erreur |
 
-Les fichiers `02` et `03` s'appuient sur les matières du `01` : importe-les dans l'ordre.
+Les fichiers `02`, `03` et `05` s'appuient sur les matières du `01` : importe-les dans l'ordre.
 
 ## Dans l'application
 
@@ -40,7 +41,9 @@ un objet au format suivant, sans aucun autre champ (les champs inconnus sont ref
   "subjects":  [ { "id", "name", "color": "#RRGGBB", "coef": nombre, "teacherId"? } ],
   "teachers":  [ { "id", "name", "subjectId", "expectations": [texte], "pitfalls": [texte], "methodNotes": markdown, "updatedAt": "AAAA-MM-JJ" } ],
   "fiches":    [ { "id", "subjectId", "title", "courseDate": "AAAA-MM-JJ", "contentMd": markdown, "tags": [texte], "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ" } ],
-  "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche] } ]
+  "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche] } ],
+  "events":    [ { "id", "title", "date": "AAAA-MM-JJ", "start"?: "HH:mm", "end"?: "HH:mm", "category": "perso" | "rdv" | "sortie" | "anniversaire" | "devoir" | "autre", "recurrence"?: { "freq": "weekly" | "monthly" | "yearly", "until"?: "AAAA-MM-JJ" }, "blocksRevision": true | false, "subjectId"?, "done"?: true | false, "notes"? } ],
+  "holidays":  [ { "id", "label", "start": "AAAA-MM-JJ", "end": "AAAA-MM-JJ" } ]
 }
 
 Règles :
@@ -52,5 +55,10 @@ Règles :
 - contentMd : Markdown simple (titres, listes, gras, italique, tableaux, citations, code). Jamais de HTML.
 - Nouvelle fiche : "status": "a_revoir". weight : 1 = normal, 2 = important, 3 = très important.
 - "ficheIds": [] veut dire « toutes les fiches de la matière ».
+- Un devoir est un événement "category": "devoir" avec "subjectId", "done": false et "blocksRevision": false.
+- "blocksRevision": true seulement pour un événement avec horaire qui empêche de réviser (rendez-vous, sortie).
 - L'import ne supprime rien : n'envoie que ce qui est nouveau ou modifié.
 ```
+
+Le format accepte aussi les autres listes de la sauvegarde (`busySlots` avec `weeks`? et `schoolDaysOnly`?, `manualBlocks`,
+`slotExceptions`, `revisionTasks`, `journal`, `settings`) : le chat n'a en général pas à les produire.

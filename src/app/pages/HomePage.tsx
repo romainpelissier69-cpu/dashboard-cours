@@ -14,6 +14,7 @@ import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../../features/
 import { activeAlerts, daySummary, nextSession, planFingerprint } from '../../features/planner/planner';
 import { TaskRow } from '../../features/planner/TaskRow';
 import { usePlanGenerator } from '../../features/planner/usePlanGenerator';
+import { HomeworkCard } from '../../features/agenda/HomeworkCard';
 
 const UPCOMING_LIMIT = 5;
 
@@ -27,7 +28,7 @@ const countdownColors = {
 
 const FIRST_STEPS: { to: string; label: string; text: string }[] = [
   { to: '/import', label: 'Importer', text: 'Importe tes données (fichier ou bloc préparé avec Claude), ou crée tes matières.' },
-  { to: '/semaine', label: 'Semaine', text: 'Renseigne ta semaine : cours, sport, trajets.' },
+  { to: '/agenda?vue=semaine', label: 'Agenda', text: 'Renseigne ta semaine dans l’agenda : cours, sport, trajets.' },
   { to: '/echeances', label: 'Échéances', text: 'Ajoute tes DS, compositions et oraux.' },
   { to: '/planning', label: 'Planning', text: 'Ajoute tes fiches, puis génère ton planning de révision.' },
 ];
@@ -107,6 +108,8 @@ export function HomePage() {
           </button>
         </div>
       )}
+
+      <HomeworkCard today={today} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <Card flush aria-labelledby="today-tasks-title">
