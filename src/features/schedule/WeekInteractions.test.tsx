@@ -38,13 +38,95 @@ describe('interactive week grid', () => {
     const menu = screen.getByRole('menu', { name: 'Actions pour Gym' });
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Supprimer' }));
 
-    const confirm = screen.getByRole('alertdialog');
-    expect(within(confirm).getByRole('button', { name: 'Annuler' })).toHaveFocus();
-    fireEvent.click(within(confirm).getByRole('button', { name: 'Supprimer' }));
+    const confirm = screen.getByRole('alertdialog', { name: 'Supprimer ce créneau ?' });
+    expect(within(confirm).getByRole('button', { name: /seulement$/ })).toHaveFocus();
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Toutes les semaines' }));
     expect(useAppStore.getState().busySlots).toEqual([]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(useAppStore.getState().busySlots).toEqual([gym]);
+  });
+
+  it('removes a weekly slot for this week only', () => {
+    renderWeek();
+    fireEvent.contextMenu(within(tuesdayColumn()).getByRole('button', { name: 'Gym, 18:00–20:00' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+    fireEvent.click(screen.getByRole('button', { name: /seulement$/ }));
+
+    const tuesday = addDays(startOfWeek(todayLocal()), 1);
+    expect(useAppStore.getState().busySlots).toEqual([gym]);
+    expect(useAppStore.getState().slotExceptions).toMatchObject([{ slotId: 'gym', date: tuesday, action: 'skip' }]);
+    expect(within(tuesdayColumn()).queryByRole('button', { name: /^Gym/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
+    expect(within(tuesdayColumn()).getByRole('button', { name: 'Gym, 18:00–20:00' })).toBeInTheDocument();
+  });
+
+  it('moves a slot with the keyboard, this time only', () => {
+    renderWeek();
+    const item = within(tuesdayColumn()).getByRole('button', { name: 'Gym, 18:00–20:00' });
+    fireEvent.keyDown(item, { key: 'ContextMenu' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Déplacer' }));
+    expect(screen.getByText(/Déplacer « Gym »/)).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    fireEvent.keyDown(document.body, { key: 'ArrowDown', shiftKey: true }); // longer by 15 min
+    expect(screen.getByTestId('grid-ghost')).toHaveTextContent('18:30–20:45');
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Déplacer ce créneau ?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cette fois seulement' }));
+    const tuesday = addDays(startOfWeek(todayLocal()), 1);
+    expect(useAppStore.getState().busySlots).toEqual([gym]);
+    expect(useAppStore.getState().slotExceptions).toMatchObject([
+      { slotId: 'gym', date: tuesday, action: 'override', start: '18:30', end: '20:45' },
+    ]);
+    expect(within(tuesdayColumn()).getByRole('button', { name: /^Gym, 18:30–20:45/ })).toBeInTheDocument();
+  });
+
+  it('moves a slot to another day for every week', () => {
+    renderWeek();
+    fireEvent.contextMenu(within(tuesdayColumn()).getByRole('button', { name: 'Gym, 18:00–20:00' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Déplacer' }));
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' });
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Toutes les semaines' }));
+    expect(useAppStore.getState().busySlots).toMatchObject([{ id: 'gym', weekday: 3, start: '17:45', end: '19:45' }]);
+  });
+
+  it('cancels a keyboard move with Escape', () => {
+    renderWeek();
+    fireEvent.contextMenu(within(tuesdayColumn()).getByRole('button', { name: 'Gym, 18:00–20:00' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Déplacer' }));
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByTestId('grid-ghost')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(useAppStore.getState().busySlots).toEqual([gym]);
+  });
+
+  it('moving a revision session pins it', () => {
+    const tuesday = addDays(startOfWeek(todayLocal()), 1);
+    resetStore({
+      subjects: [{ id: 'maths', name: 'Maths', color: '#2563eb', coef: 1 }],
+      fiches: [
+        { id: 'f1', subjectId: 'maths', title: 'Suites', courseDate: tuesday, contentMd: '', tags: [], status: 'moyen' },
+      ],
+      deadlines: [
+        { id: 'ds', subjectId: 'maths', title: 'DS', type: 'DS', date: addDays(tuesday, 10), weight: 2, ficheIds: [] },
+      ],
+      revisionTasks: [
+        { id: 't1', deadlineId: 'ds', ficheId: 'f1', date: tuesday, start: '17:00', end: '17:30', pass: 1, done: false },
+      ],
+    });
+    renderWeek();
+    fireEvent.contextMenu(within(tuesdayColumn()).getByRole('button', { name: /^Suites/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Déplacer' }));
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(useAppStore.getState().revisionTasks[0]).toMatchObject({ date: addDays(tuesday, 1), start: '17:00', pinned: true });
   });
 
   it('opens the menu with the keyboard and closes it with Escape', () => {

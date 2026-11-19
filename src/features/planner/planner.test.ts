@@ -11,6 +11,7 @@ import {
   groupByDate,
   nextSession,
   passDuration,
+  pinnedConflicts,
   planFingerprint,
   planPasses,
   type PlanInput,
@@ -381,5 +382,58 @@ describe('planFingerprint', () => {
     const base = planFingerprint(data);
     expect(planFingerprint({ ...data, fiches: [makeFiche({ contentMd: 'autre contenu' })] })).toBe(base);
     expect(planFingerprint({ ...data, settings: { ...data.settings, lastExportAt: '2026-11-18' } })).toBe(base);
+  });
+});
+
+describe('pinned tasks and slot exceptions', () => {
+  const deadline = makeDeadline({ id: 'ds-1', date: '2026-11-27', subjectId: 'histoire', ficheIds: [] });
+  const fiche = makeFiche({ id: 'fiche-1', subjectId: 'histoire' });
+
+  it('keeps a pinned task where it is when regenerating', () => {
+    const pinned = task({ id: 'ds-1__fiche-1__p1', date: '2026-11-18', start: '06:00', end: '06:45', pinned: true });
+    const result = generatePlan(input({ deadlines: [deadline], fiches: [fiche], existingTasks: [pinned] }));
+    expect(result.tasks).toContainEqual(pinned);
+    expect(result.tasks.filter((t) => t.pass === 1)).toHaveLength(1);
+  });
+
+  it('uses the time freed by a skipped occurrence', () => {
+    const allDay: BusySlot = { id: 'stage', weekday: 1, start: '00:00', end: '23:59', kind: 'autre', label: 'Stage' };
+    const urgent = makeDeadline({ id: 'ds-1', date: '2026-11-17', subjectId: 'histoire' });
+    const blocked = generatePlan(input({ deadlines: [urgent], fiches: [fiche], busySlots: [allDay] }));
+    expect(blocked.tasks.filter((t) => t.date === TODAY)).toEqual([]);
+
+    const freed = generatePlan(
+      input({
+        deadlines: [urgent],
+        fiches: [fiche],
+        busySlots: [allDay],
+        slotExceptions: [{ id: 'e', slotId: 'stage', date: TODAY, action: 'skip' }],
+      }),
+    );
+    expect(freed.tasks.some((t) => t.date === TODAY)).toBe(true);
+  });
+
+  it('reports pinned tasks that collide or come after their deadline', () => {
+    const gym: BusySlot = { id: 'gym', weekday: 3, start: '18:00', end: '20:00', kind: 'sport', label: 'Gym' };
+    const data = makeData({
+      deadlines: [deadline],
+      fiches: [fiche],
+      busySlots: [gym],
+      revisionTasks: [
+        task({ id: 'a', date: '2026-11-18', start: '18:30', end: '19:00', pinned: true }),
+        task({ id: 'b', date: '2026-11-28', start: '10:00', end: '10:30', pinned: true }),
+        task({ id: 'c', date: '2026-11-19', start: '10:00', end: '10:30', pinned: true }),
+      ],
+    });
+    expect(pinnedConflicts(data, TODAY).map((c) => [c.task.id, c.reason])).toEqual([
+      ['a', 'chevauche « Gym »'],
+      ['b', 'après l’échéance « DS n°2 »'],
+    ]);
+  });
+
+  it('changes the fingerprint when an exception is added', () => {
+    const data = makeData({ busySlots: [{ id: 'gym', weekday: 3, start: '18:00', end: '20:00', kind: 'sport', label: 'Gym' }] });
+    const withException = { ...data, slotExceptions: [{ id: 'e', slotId: 'gym', date: '2026-11-18', action: 'skip' as const }] };
+    expect(planFingerprint(withException)).not.toBe(planFingerprint(data));
   });
 });

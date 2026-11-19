@@ -8,6 +8,7 @@ import {
   manualBlockSchema,
   revisionTaskSchema,
   settingsSchema,
+  slotExceptionSchema,
   subjectSchema,
   teacherProfileSchema,
   type Fiche,
@@ -32,6 +33,7 @@ export const importPayloadSchema = z
     busySlots: z.array(busySlotSchema).optional(),
     manualBlocks: z.array(manualBlockSchema).optional(),
     revisionTasks: z.array(revisionTaskSchema).optional(),
+    slotExceptions: z.array(slotExceptionSchema).optional(),
     settings: settingsSchema.optional(),
   })
   .superRefine((payload, ctx) => {
@@ -96,6 +98,7 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   busySlots: 'Créneau',
   manualBlocks: 'Indisponibilité',
   revisionTasks: 'Tâche de révision',
+  slotExceptions: 'Exception de créneau',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -232,6 +235,8 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
   for (const slot of payload.busySlots ?? []) next.busySlots = upsertById(next.busySlots, slot);
   for (const block of payload.manualBlocks ?? []) next.manualBlocks = upsertById(next.manualBlocks, block);
   for (const task of payload.revisionTasks ?? []) next.revisionTasks = upsertById(next.revisionTasks, task);
+  for (const exception of payload.slotExceptions ?? [])
+    next.slotExceptions = upsertById(next.slotExceptions, exception);
   if (payload.settings) next.settings = { ...payload.settings };
   return next;
 }
@@ -268,6 +273,10 @@ export function checkReferences(data: AppData): string[] {
     if (!deadlineIds.has(t.deadlineId)) errors.push(`Tâche « ${t.id} » : échéance « ${t.deadlineId} » introuvable`);
     if (!ficheIds.has(t.ficheId)) errors.push(`Tâche « ${t.id} » : fiche « ${t.ficheId} » introuvable`);
   }
+  const slotIds = new Set(data.busySlots.map((b) => b.id));
+  for (const e of data.slotExceptions) {
+    if (!slotIds.has(e.slotId)) errors.push(`Exception « ${e.id} » : créneau « ${e.slotId} » introuvable`);
+  }
   return errors;
 }
 
@@ -279,6 +288,7 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   busySlots: 'Créneaux fixes',
   manualBlocks: 'Indisponibilités',
   revisionTasks: 'Tâches de révision',
+  slotExceptions: 'Exceptions de créneaux',
 };
 
 export type ItemChange = 'new' | 'updated' | 'unchanged';
@@ -409,6 +419,7 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     busySlots: data.busySlots,
     manualBlocks: data.manualBlocks,
     revisionTasks: data.revisionTasks,
+    slotExceptions: data.slotExceptions,
     settings: data.settings,
   };
 }

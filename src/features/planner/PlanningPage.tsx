@@ -12,7 +12,7 @@ import type { RevisionTask } from '../../lib/schemas';
 import { capitalizeFirst } from '../../lib/text';
 import { formatMinutes } from '../../lib/time';
 import { pickData, useAppStore } from '../../store/useAppStore';
-import { activeAlerts, deadlinesWithoutFiches, groupByDate, planFingerprint } from './planner';
+import { activeAlerts, deadlinesWithoutFiches, groupByDate, pinnedConflicts, planFingerprint } from './planner';
 import { TaskRow } from './TaskRow';
 import { usePlanGenerator } from './usePlanGenerator';
 
@@ -38,6 +38,7 @@ export function PlanningPage() {
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
   const alerts = activeAlerts(planMeta?.alerts ?? [], data.deadlines, today);
   const withoutFiches = deadlinesWithoutFiches(data.deadlines, data.fiches, today);
+  const conflicts = pinnedConflicts(data, today);
   const upcomingDays = groupByDate(data.revisionTasks.filter((t) => t.date >= today));
   const pastDays = groupByDate(data.revisionTasks.filter((t) => t.date < today)).reverse();
   const pastCount = pastDays.reduce((sum, day) => sum + day.tasks.length, 0);
@@ -107,6 +108,25 @@ export function PlanningPage() {
           <p className="mt-2 text-xs text-muted">
             Libère des créneaux dans Semaine, augmente le temps maximal par jour dans Paramètres, ou passe les fiches déjà sues en
             « maîtrisée ».
+          </p>
+        </Card>
+      )}
+
+      {conflicts.length > 0 && (
+        <Card tone="danger" className="mb-4" aria-labelledby="conflicts-title">
+          <h2 id="conflicts-title" className="flex items-center gap-2 font-semibold text-danger">
+            <AlertTriangle size={16} aria-hidden="true" /> Séances épinglées en conflit
+          </h2>
+          <ul className="mt-2 list-disc pl-5 text-sm">
+            {conflicts.map(({ task, reason }) => (
+              <li key={task.id}>
+                « {ficheById.get(task.ficheId)?.title ?? 'Séance'} » le {formatShortDate(task.date)} à {task.start} : {reason}.
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">
+            Déplace-les dans <Link to="/semaine" className="font-medium text-primary hover:underline">Semaine</Link>, ou libère-les
+            pour que le planificateur les replace.
           </p>
         </Card>
       )}

@@ -7,12 +7,14 @@ import type {
   ManualBlock,
   RevisionTask,
   Settings,
+  SlotException,
   Subject,
 } from '../../lib/schemas';
-import { addDays, daysBetween, isWeekendDate, weekdayOf } from '../../lib/dates';
+import { addDays, daysBetween, isWeekendDate } from '../../lib/dates';
 import { fromMinutes, subtractIntervals, toMinutes, type Interval } from '../../lib/time';
 import type { AppData, PlanAlert } from '../../store/data';
 import { scopeFiches } from '../deadlines/deadlines';
+import { slotOccurrences } from '../schedule/schedule';
 
 export type { PlanAlert } from '../../store/data';
 
@@ -27,6 +29,7 @@ export type PlanInput = {
   subjects: Subject[];
   busySlots: BusySlot[];
   manualBlocks: ManualBlock[];
+  slotExceptions?: SlotException[];
   settings: Settings;
   existingTasks: RevisionTask[];
 };
@@ -72,9 +75,38 @@ export function planPasses(deadlineDate: string, today: string, handled: Readonl
   return missing.slice(0, count).map((pass, index) => ({ pass, target: chosen[index] }));
 }
 
-/** Done tasks and tasks that already started are kept as they are; the others are recomputed. */
+/** Done, pinned and already started tasks are kept as they are; the others are recomputed. */
 export function isLockedTask(task: RevisionTask, today: string, now?: string): boolean {
-  return task.done || task.date < today || (task.date === today && now !== undefined && task.start < now);
+  return (
+    task.done ||
+    task.pinned === true ||
+    task.date < today ||
+    (task.date === today && now !== undefined && task.start < now)
+  );
+}
+
+type BusyInput = Pick<PlanInput, 'busySlots' | 'slotExceptions' | 'manualBlocks' | 'deadlines'>;
+
+/** Busy time of a day for the planner: weekly slots (with exceptions), one-off blocks, timed deadlines. */
+export function busyIntervals(date: string, input: BusyInput): (Interval & { label: string })[] {
+  const busy: (Interval & { label: string })[] = [];
+  for (const occurrence of slotOccurrences(date, input)) {
+    busy.push({ start: toMinutes(occurrence.start), end: toMinutes(occurrence.end), label: occurrence.label });
+  }
+  for (const block of input.manualBlocks) {
+    if (block.date === date)
+      busy.push({ start: toMinutes(block.start), end: toMinutes(block.end), label: block.label || 'Indisponible' });
+  }
+  for (const deadline of input.deadlines) {
+    if (deadline.date !== date || !deadline.startTime) continue;
+    const deadlineStart = toMinutes(deadline.startTime);
+    busy.push({
+      start: deadlineStart,
+      end: deadlineStart + (deadline.durationMin ?? DEFAULT_DEADLINE_MIN),
+      label: deadline.title,
+    });
+  }
+  return busy;
 }
 
 function isUpcoming(deadline: Deadline, today: string, now?: string): boolean {
@@ -161,19 +193,7 @@ export function generatePlan(input: PlanInput): PlanResult {
     let start = toMinutes(settings.dayStart);
     const end = toMinutes(settings.dayEnd);
     if (date === today && now !== undefined) start = Math.max(start, Math.ceil(toMinutes(now) / 5) * 5);
-    const busy: Interval[] = [];
-    const weekday = weekdayOf(date);
-    for (const slot of input.busySlots) {
-      if (slot.weekday === weekday) busy.push({ start: toMinutes(slot.start), end: toMinutes(slot.end) });
-    }
-    for (const block of input.manualBlocks) {
-      if (block.date === date) busy.push({ start: toMinutes(block.start), end: toMinutes(block.end) });
-    }
-    for (const deadline of input.deadlines) {
-      if (deadline.date !== date || !deadline.startTime) continue;
-      const deadlineStart = toMinutes(deadline.startTime);
-      busy.push({ start: deadlineStart, end: deadlineStart + (deadline.durationMin ?? DEFAULT_DEADLINE_MIN) });
-    }
+    const busy = busyIntervals(date, input);
     const free =
       start < end
         ? subtractIntervals({ start, end }, busy).filter((i) => i.end - i.start >= settings.sessionMinMin)
@@ -262,6 +282,7 @@ export function buildPlanInput(data: AppData, today: string, now?: string): Plan
     subjects: data.subjects,
     busySlots: data.busySlots,
     manualBlocks: data.manualBlocks,
+    slotExceptions: data.slotExceptions,
     settings: data.settings,
     existingTasks: data.revisionTasks,
   };
@@ -330,7 +351,41 @@ export function planFingerprint(data: AppData): string {
     data.subjects.map((x) => `${x.id}|${x.coef}`).sort(),
     data.busySlots.map((b) => `${b.weekday}|${b.start}|${b.end}`).sort(),
     data.manualBlocks.map((b) => `${b.date}|${b.start}|${b.end}`).sort(),
+    data.slotExceptions.map((e) => `${e.slotId}|${e.date}|${e.action}|${e.start ?? ''}|${e.end ?? ''}`).sort(),
     [s.dayStart, s.dayEnd, s.maxMinutesPerDayWeek, s.maxMinutesPerDayWeekend, s.sessionMinMin, s.sessionMaxMin, s.baseMinutesPerFiche],
   ];
   return hashString(JSON.stringify(relevant));
+}
+
+/** A pinned task that collides with something, or that is after its deadline. */
+export type PinnedConflict = { task: RevisionTask; reason: string };
+
+/** Pinned tasks still to do that overlap busy time or another task, or that come after their deadline. */
+export function pinnedConflicts(data: AppData, today: string): PinnedConflict[] {
+  const input = buildPlanInput(data, today);
+  const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
+  const conflicts: PinnedConflict[] = [];
+  for (const task of data.revisionTasks) {
+    if (!task.pinned || task.done || task.date < today) continue;
+    const interval = { start: toMinutes(task.start), end: toMinutes(task.end) };
+    const deadline = deadlineById.get(task.deadlineId);
+    if (deadline && task.date > deadline.date) {
+      conflicts.push({ task, reason: `après l’échéance « ${deadline.title} »` });
+      continue;
+    }
+    const busy = busyIntervals(task.date, input).find((b) => b.start < interval.end && interval.start < b.end);
+    if (busy) {
+      conflicts.push({ task, reason: `chevauche « ${busy.label} »` });
+      continue;
+    }
+    const other = data.revisionTasks.find(
+      (t) =>
+        t.id !== task.id &&
+        t.date === task.date &&
+        toMinutes(t.start) < interval.end &&
+        interval.start < toMinutes(t.end),
+    );
+    if (other) conflicts.push({ task, reason: 'chevauche une autre séance' });
+  }
+  return conflicts.sort((a, b) => a.task.date.localeCompare(b.task.date) || a.task.start.localeCompare(b.task.start));
 }

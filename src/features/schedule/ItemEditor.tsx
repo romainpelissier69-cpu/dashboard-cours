@@ -1,18 +1,25 @@
 import { Link } from 'react-router';
-import { CheckCircle2, Circle, Copy, ExternalLink, Trash2 } from 'lucide-react';
+import { CheckCircle2, Circle, Copy, ExternalLink, Pin, PinOff, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { formatLongDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { DEADLINE_TYPE_LABELS, formatTimeAndDuration } from '../deadlines/deadlines';
 import { BusySlotForm } from './BusySlotForm';
-import { duplicateItem, toggleTaskDone } from './gridActions';
+import { duplicateItem, moveItem, restoreSlot, toggleTaskDone, unpinTask } from './gridActions';
 import { ManualBlockForm } from './ManualBlockForm';
 import { PASS_LABELS, type DayItemRef } from './schedule';
+import { TaskMoveForm } from './TaskMoveForm';
 
-type Props = { itemRef: DayItemRef; onClose: () => void; onDelete: (ref: DayItemRef) => void };
+type Props = {
+  itemRef: DayItemRef;
+  /** Day of the clicked occurrence (for weekly slots). */
+  date?: string;
+  onClose: () => void;
+  onDelete: (ref: DayItemRef) => void;
+};
 
 /** Content of the editing window opened by a click on a grid item. */
-export function ItemEditor({ itemRef, onClose, onDelete }: Props) {
+export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
   const subjects = useAppStore((s) => s.subjects);
   const slot = useAppStore((s) => (itemRef.type === 'busy' ? s.busySlots.find((x) => x.id === itemRef.id) : undefined));
   const block = useAppStore((s) => (itemRef.type === 'block' ? s.manualBlocks.find((x) => x.id === itemRef.id) : undefined));
@@ -22,6 +29,11 @@ export function ItemEditor({ itemRef, onClose, onDelete }: Props) {
   const allDeadlines = useAppStore((s) => s.deadlines);
   const upsertBusySlots = useAppStore((s) => s.upsertBusySlots);
   const upsertManualBlock = useAppStore((s) => s.upsertManualBlock);
+  const exception = useAppStore((s) =>
+    itemRef.type === 'busy' && date
+      ? s.slotExceptions.find((e) => e.slotId === itemRef.id && e.date === date && e.action === 'override')
+      : undefined,
+  );
 
   const footer = (duplicable: boolean) => (
     <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
@@ -45,6 +57,26 @@ export function ItemEditor({ itemRef, onClose, onDelete }: Props) {
   if (slot) {
     return (
       <>
+        <p className="mb-3 text-xs text-muted">
+          Ces changements valent pour toutes les semaines. Pour une seule fois, fais glisser le créneau ou choisis
+          « Déplacer » dans son menu.
+        </p>
+        {exception && date && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-control bg-background px-3 py-2 text-sm">
+            <span className="flex-1">
+              Cette fois : {exception.start}–{exception.end}
+            </span>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                restoreSlot(slot.id, date);
+                onClose();
+              }}
+            >
+              <RotateCcw size={15} aria-hidden="true" /> Rétablir l’horaire habituel
+            </Button>
+          </div>
+        )}
         <BusySlotForm
           initial={slot}
           subjects={subjects}
@@ -104,6 +136,11 @@ export function ItemEditor({ itemRef, onClose, onDelete }: Props) {
           {task.start}–{task.end} · {PASS_LABELS[task.pass]}
         </p>
         {taskDeadline && <p className="mt-1 text-sm text-muted">Pour « {taskDeadline.title} » ({formatLongDate(taskDeadline.date)})</p>}
+        {task.pinned && (
+          <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
+            <Pin size={13} aria-hidden="true" /> Épinglée : la régénération du planning la laisse ici.
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
             onClick={() => {
@@ -122,7 +159,27 @@ export function ItemEditor({ itemRef, onClose, onDelete }: Props) {
               <ExternalLink size={15} aria-hidden="true" /> Ouvrir la fiche
             </Link>
           )}
+          {task.pinned && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                unpinTask(task.id);
+                onClose();
+              }}
+            >
+              <PinOff size={15} aria-hidden="true" /> Libérer
+            </Button>
+          )}
         </div>
+        {!task.done && (
+          <TaskMoveForm
+            task={task}
+            onSubmit={(target) => {
+              moveItem({ type: 'task', id: task.id }, target);
+              onClose();
+            }}
+          />
+        )}
       </>
     );
   }

@@ -6,6 +6,7 @@ import type {
   ManualBlock,
   RevisionTask,
   Settings,
+  SlotException,
   Subject,
   Weekday,
 } from '../../lib/schemas';
@@ -68,6 +69,45 @@ export function sortManualBlocks(blocks: ManualBlock[]): ManualBlock[] {
   );
 }
 
+/** What decides whether a weekly slot happens on a given date. */
+export type OccurrenceContext = {
+  busySlots: BusySlot[];
+  slotExceptions?: SlotException[];
+};
+
+/** One occurrence of a weekly slot on a date, with the hours of that day (moved when overridden). */
+export type SlotOccurrence = {
+  slot: BusySlot;
+  start: string;
+  end: string;
+  label: string;
+  /** True when the hours of this occurrence differ from the usual ones (exception). */
+  overridden: boolean;
+};
+
+/** Weekly slots happening on `date`, after applying the exceptions of that date. */
+export function slotOccurrences(date: string, ctx: OccurrenceContext): SlotOccurrence[] {
+  const weekday = weekdayOf(date);
+  const exceptions = new Map(
+    (ctx.slotExceptions ?? []).filter((e) => e.date === date).map((e) => [e.slotId, e] as const),
+  );
+  const result: SlotOccurrence[] = [];
+  for (const slot of ctx.busySlots) {
+    if (slot.weekday !== weekday) continue;
+    const exception = exceptions.get(slot.id);
+    if (exception?.action === 'skip') continue;
+    const overridden = exception?.action === 'override' && !!exception.start && !!exception.end;
+    result.push({
+      slot,
+      start: overridden ? exception.start! : slot.start,
+      end: overridden ? exception.end! : slot.end,
+      label: (overridden && exception.label) || slot.label || BUSY_KIND_LABELS[slot.kind],
+      overridden,
+    });
+  }
+  return result;
+}
+
 export type DayItemKind = BusySlot['kind'] | 'indispo' | 'echeance' | 'revision';
 
 /** What a grid item stands for, so the grid can edit it. */
@@ -83,11 +123,13 @@ export type DayItem = {
   detail: string;
   color?: string;
   done?: boolean;
+  pinned?: boolean;
+  /** Weekly slot whose hours were changed for this date only. */
+  overridden?: boolean;
   ficheId?: string;
 };
 
-type DayData = {
-  busySlots: BusySlot[];
+type DayData = OccurrenceContext & {
   manualBlocks: ManualBlock[];
   deadlines: Deadline[];
   revisionTasks: RevisionTask[];
@@ -97,24 +139,23 @@ type DayData = {
 
 /** Everything happening on `date`: timed items for the grid, and deadlines without a start time. */
 export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDay: Deadline[] } {
-  const weekday = weekdayOf(date);
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
   const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
   const timed: DayItem[] = [];
   const allDay: Deadline[] = [];
 
-  for (const slot of data.busySlots) {
-    if (slot.weekday !== weekday) continue;
+  for (const { slot, start, end, label, overridden } of slotOccurrences(date, data)) {
     timed.push({
       key: `busy-${slot.id}`,
       ref: { type: 'busy', id: slot.id },
       kind: slot.kind,
-      start: toMinutes(slot.start),
-      end: toMinutes(slot.end),
-      label: slot.label || BUSY_KIND_LABELS[slot.kind],
-      detail: `${slot.start}–${slot.end}`,
+      start: toMinutes(start),
+      end: toMinutes(end),
+      label,
+      detail: `${start}–${end}${overridden ? ' (horaire modifié cette fois)' : ''}`,
       color: slot.subjectId ? subjectById.get(slot.subjectId)?.color : undefined,
+      overridden,
     });
   }
 
@@ -161,9 +202,10 @@ export function dayItems(date: string, data: DayData): { timed: DayItem[]; allDa
       start: toMinutes(task.start),
       end: toMinutes(task.end),
       label: fiche?.title ?? 'Révision',
-      detail: [PASS_LABELS[task.pass], deadline?.title].filter(Boolean).join(' · '),
+      detail: [PASS_LABELS[task.pass], deadline?.title, task.pinned ? 'épinglée' : undefined].filter(Boolean).join(' · '),
       color: fiche ? subjectById.get(fiche.subjectId)?.color : undefined,
       done: task.done,
+      pinned: task.pinned,
       ficheId: task.ficheId,
     });
   }
@@ -244,3 +286,24 @@ export function duplicateBusySlot(slot: BusySlot, id: string): BusySlot {
 export function duplicateManualBlock(block: ManualBlock, id: string): ManualBlock {
   return { ...block, id, date: addDays(block.date, 1) };
 }
+
+/**
+ * New position of an item moved by `deltaMin` minutes and `deltaDays` columns (or resized when
+ * `resize` is true), snapped to `step` and kept inside the day.
+ */
+export function movedPosition(
+  item: { start: number; end: number },
+  deltaMin: number,
+  step: number,
+  resize = false,
+): { start: number; end: number } {
+  const snap = (value: number) => Math.round(value / step) * step;
+  if (resize) {
+    const end = Math.max(item.start + step, Math.min(24 * 60 - 1, snap(item.end + deltaMin)));
+    return { start: item.start, end };
+  }
+  const duration = item.end - item.start;
+  const start = Math.max(0, Math.min(24 * 60 - 1 - duration, snap(item.start + deltaMin)));
+  return { start, end: start + duration };
+}
+

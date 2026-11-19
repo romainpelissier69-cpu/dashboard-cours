@@ -28,6 +28,60 @@ describe('migrate', () => {
   it('drops unknown keys', () => {
     expect(migrate({ foo: 1 }, 0)).not.toHaveProperty('foo');
   });
+
+  it('migrates version 1 data to version 2 without losing anything', () => {
+    expect(SCHEMA_VERSION).toBe(2);
+    const v1 = {
+      subjects: [makeSubject()],
+      fiches: [makeFiche()],
+      deadlines: [makeDeadline()],
+      busySlots: [{ id: 'gym', weekday: 2, start: '18:00', end: '20:00', kind: 'sport', label: 'Gym' }],
+      revisionTasks: [
+        { id: 't', deadlineId: 'ds-1', ficheId: 'fiche-1', date: '2026-11-20', start: '18:00', end: '18:45', pass: 1, done: true },
+      ],
+      settings: { ...DEFAULT_SETTINGS, dayStart: '08:00' },
+      planMeta: null,
+    };
+    const result = migrate(v1, 1);
+    for (const key of ['subjects', 'fiches', 'deadlines', 'busySlots', 'revisionTasks', 'settings'] as const) {
+      expect(result[key]).toEqual(v1[key]);
+    }
+    expect(result.slotExceptions).toEqual([]);
+  });
+});
+
+describe('slot and task moves', () => {
+  const gym = { id: 'gym', weekday: 2 as const, start: '18:00', end: '20:00', kind: 'sport' as const, label: 'Gym' };
+  const TUESDAY = '2026-11-17';
+  const ids = { exception: 'e1', block: 'b1' };
+
+  it('moves an occurrence on the same day with an override', () => {
+    const next = ops.moveSlotOnce(makeData({ busySlots: [gym] }), 'gym', TUESDAY, { date: TUESDAY, start: '19:00', end: '21:00' }, ids);
+    expect(next.busySlots).toEqual([gym]);
+    expect(next.slotExceptions).toEqual([{ id: 'e1', slotId: 'gym', date: TUESDAY, action: 'override', start: '19:00', end: '21:00' }]);
+    // Moving it back to its usual hours removes the exception.
+    expect(ops.moveSlotOnce(next, 'gym', TUESDAY, { date: TUESDAY, start: '18:00', end: '20:00' }, ids).slotExceptions).toEqual([]);
+  });
+
+  it('moves an occurrence to another day as a skip plus a one-off block', () => {
+    const next = ops.moveSlotOnce(makeData({ busySlots: [gym] }), 'gym', TUESDAY, { date: '2026-11-19', start: '17:00', end: '19:00' }, ids);
+    expect(next.slotExceptions).toEqual([{ id: 'e1', slotId: 'gym', date: TUESDAY, action: 'skip' }]);
+    expect(next.manualBlocks).toEqual([{ id: 'b1', date: '2026-11-19', start: '17:00', end: '19:00', label: 'Gym' }]);
+  });
+
+  it('keeps one exception per slot and date, and drops them with the slot', () => {
+    let data = ops.skipSlotOnce(makeData({ busySlots: [gym] }), 'gym', TUESDAY, 'e1');
+    data = ops.skipSlotOnce(data, 'gym', TUESDAY, 'e2');
+    expect(data.slotExceptions.map((e) => e.id)).toEqual(['e2']);
+    expect(ops.deleteBusySlot(data, 'gym').slotExceptions).toEqual([]);
+  });
+
+  it('pins a task moved by hand, and can unpin it', () => {
+    const task = { id: 't', deadlineId: 'ds-1', ficheId: 'fiche-1', date: TUESDAY, start: '17:00', end: '17:30', pass: 1 as const, done: false };
+    const moved = ops.moveRevisionTask(makeData({ revisionTasks: [task] }), 't', '2026-11-18', '14:00', '14:30');
+    expect(moved.revisionTasks[0]).toEqual({ ...task, date: '2026-11-18', start: '14:00', end: '14:30', pinned: true });
+    expect(ops.unpinRevisionTask(moved, 't').revisionTasks[0]).not.toHaveProperty('pinned');
+  });
 });
 
 describe('operations', () => {

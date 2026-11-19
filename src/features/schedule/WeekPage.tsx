@@ -34,13 +34,19 @@ export function WeekPage() {
         }
       />
       <p className="mb-2 text-xs text-muted">
-        Clique sur un élément pour le modifier, clic droit (ou appui long) pour ses actions, clic sur une case vide pour ajouter. Ctrl+Z annule.
+        Clique sur un élément pour le modifier, clic droit (ou appui long) pour ses actions, clic sur une case vide pour ajouter.
+        Fais glisser pour déplacer, tire le bord bas pour changer la durée. Ctrl+Z annule.
       </p>
       <WeekGrid dates={weekDates(weekStart)} today={today} />
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <BusySlotsSection />
-        <ManualBlocksSection />
-      </div>
+      <details className="group mt-6">
+        <summary className="cursor-pointer select-none text-sm font-medium text-muted hover:text-text">
+          Voir tous les créneaux fixes et indisponibilités en liste
+        </summary>
+        <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
+          <BusySlotsSection />
+          <ManualBlocksSection />
+        </div>
+      </details>
     </>
   );
 }

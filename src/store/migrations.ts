@@ -1,7 +1,7 @@
 import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from './data';
 
 /** Bump when the persisted shape changes, and add a step in {@link migrate}. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const STORAGE_KEY = 'dashboard-cours:v1';
 
@@ -27,7 +27,9 @@ export function migrate(persisted: unknown, fromVersion: number): PersistedState
   const source = isRecord(persisted) ? persisted : {};
   const data = createEmptyData();
 
-  // Version 0 -> 1: initial shape. Future steps go here, e.g. `if (fromVersion < 2) { ... }`.
+  // Version 0 -> 1: initial shape.
+  // Version 1 -> 2: new `slotExceptions` collection (filled with [] below) and optional `RevisionTask.pinned`.
+  // Future steps go here, e.g. `if (fromVersion < 3) { ... }`.
   void fromVersion;
 
   for (const key of COLLECTION_KEYS) {

@@ -6,6 +6,7 @@ import {
   type ManualBlock,
   type RevisionTask,
   type Settings,
+  type SlotException,
   type Subject,
   type TeacherProfile,
 } from '../lib/schemas';
@@ -24,6 +25,7 @@ export type AppData = {
   busySlots: BusySlot[];
   manualBlocks: ManualBlock[];
   revisionTasks: RevisionTask[];
+  slotExceptions: SlotException[];
   settings: Settings;
 };
 
@@ -35,6 +37,7 @@ export const COLLECTION_KEYS = [
   'busySlots',
   'manualBlocks',
   'revisionTasks',
+  'slotExceptions',
 ] as const;
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -48,6 +51,7 @@ export function createEmptyData(): AppData {
     busySlots: [],
     manualBlocks: [],
     revisionTasks: [],
+    slotExceptions: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }

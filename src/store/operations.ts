@@ -6,6 +6,7 @@ import type {
   ManualBlock,
   RevisionTask,
   Settings,
+  SlotException,
   Subject,
   TeacherProfile,
 } from '../lib/schemas';
@@ -96,7 +97,85 @@ export function upsertBusySlots(data: AppData, slots: BusySlot[]): AppData {
 }
 
 export function deleteBusySlot(data: AppData, slotId: string): AppData {
-  return { ...data, busySlots: data.busySlots.filter((s) => s.id !== slotId) };
+  return {
+    ...data,
+    busySlots: data.busySlots.filter((s) => s.id !== slotId),
+    slotExceptions: data.slotExceptions.filter((e) => e.slotId !== slotId),
+  };
+}
+
+/** Sets the exception of a slot for one date (one exception per slot and date). */
+export function setSlotException(data: AppData, exception: SlotException): AppData {
+  const others = data.slotExceptions.filter((e) => !(e.slotId === exception.slotId && e.date === exception.date));
+  return { ...data, slotExceptions: [...others, exception] };
+}
+
+export function clearSlotException(data: AppData, slotId: string, date: string): AppData {
+  return { ...data, slotExceptions: data.slotExceptions.filter((e) => !(e.slotId === slotId && e.date === date)) };
+}
+
+export function upsertRevisionTask(data: AppData, task: RevisionTask): AppData {
+  return { ...data, revisionTasks: upsertById(data.revisionTasks, task) };
+}
+
+/** Moves a revision task by hand: it becomes pinned, so regenerating the plan keeps it there. */
+export function moveRevisionTask(data: AppData, taskId: string, date: string, start: string, end: string): AppData {
+  return {
+    ...data,
+    revisionTasks: data.revisionTasks.map((t) => (t.id === taskId ? { ...t, date, start, end, pinned: true } : t)),
+  };
+}
+
+/** Lets the planner move a task again. */
+export function unpinRevisionTask(data: AppData, taskId: string): AppData {
+  return {
+    ...data,
+    revisionTasks: data.revisionTasks.map((t) => {
+      if (t.id !== taskId) return t;
+      const next = { ...t };
+      delete next.pinned;
+      return next;
+    }),
+  };
+}
+
+/** Removes one occurrence of a weekly slot ("cette fois seulement"). */
+export function skipSlotOnce(data: AppData, slotId: string, date: string, exceptionId: string): AppData {
+  return setSlotException(data, { id: exceptionId, slotId, date, action: 'skip' });
+}
+
+/**
+ * Moves one occurrence of a weekly slot ("cette fois seulement"). On the same day the occurrence
+ * gets new hours; on another day it is skipped and replaced by a one-off block on the new day.
+ */
+export function moveSlotOnce(
+  data: AppData,
+  slotId: string,
+  date: string,
+  target: { date: string; start: string; end: string },
+  ids: { exception: string; block: string },
+): AppData {
+  const slot = data.busySlots.find((s) => s.id === slotId);
+  if (!slot) return data;
+  if (target.date === date) {
+    if (target.start === slot.start && target.end === slot.end) return clearSlotException(data, slotId, date);
+    return setSlotException(data, {
+      id: ids.exception,
+      slotId,
+      date,
+      action: 'override',
+      start: target.start,
+      end: target.end,
+    });
+  }
+  const skipped = skipSlotOnce(data, slotId, date, ids.exception);
+  return upsertManualBlock(skipped, {
+    id: ids.block,
+    date: target.date,
+    start: target.start,
+    end: target.end,
+    label: slot.label || 'Créneau déplacé',
+  });
 }
 
 export function upsertManualBlock(data: AppData, block: ManualBlock): AppData {

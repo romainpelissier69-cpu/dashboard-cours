@@ -1,6 +1,15 @@
 // Actions triggered from the interactive grid. Each one goes through the store (so it can be undone)
 // and confirms itself with a message offering « Annuler ».
+import { formatShortDate, weekdayOf } from '../../lib/dates';
 import { newId } from '../../lib/ids';
+import {
+  clearSlotException,
+  moveRevisionTask,
+  moveSlotOnce,
+  skipSlotOnce,
+  unpinRevisionTask,
+  upsertBusySlots,
+} from '../../store/operations';
 import { useAppStore } from '../../store/useAppStore';
 import { showToast } from '../../ui/toast';
 import { duplicateBusySlot, duplicateManualBlock, WEEKDAY_LABELS, type DayItemRef } from './schedule';
@@ -61,4 +70,62 @@ export function toggleTaskDone(taskId: string): void {
 /** Message shown after an item has been added from the grid. */
 export function confirmAdded(label: string): void {
   showToast(`Ajouté : « ${label} »`, undoAction);
+}
+
+/** New place of a grid item. */
+export type MoveTarget = { date: string; start: string; end: string };
+
+/** Moves a revision task by hand (it becomes pinned) or a one-off block. Weekly slots go through {@link moveSlot}. */
+export function moveItem(ref: DayItemRef, target: MoveTarget): void {
+  const s = useAppStore.getState();
+  if (ref.type === 'task') {
+    s.update((d) => moveRevisionTask(d, ref.id, target.date, target.start, target.end));
+    showToast(`Séance déplacée au ${formatShortDate(target.date)} ${target.start} et épinglée`, undoAction);
+  } else if (ref.type === 'block') {
+    const block = s.manualBlocks.find((x) => x.id === ref.id);
+    if (!block) return;
+    s.upsertManualBlock({ ...block, ...target });
+    showToast(`« ${block.label || 'Indisponibilité'} » déplacé au ${formatShortDate(target.date)} ${target.start}`, undoAction);
+  }
+}
+
+/** Moves one occurrence (`once`) or every occurrence of a weekly slot. `date` is the moved occurrence. */
+export function moveSlot(slotId: string, date: string, target: MoveTarget, scope: 'once' | 'always'): void {
+  const s = useAppStore.getState();
+  const slot = s.busySlots.find((x) => x.id === slotId);
+  if (!slot) return;
+  if (scope === 'once') {
+    s.update((d) => moveSlotOnce(d, slotId, date, target, { exception: newId('exception'), block: newId(slot.label) }));
+    showToast(`« ${slot.label} » déplacé pour cette fois seulement`, undoAction);
+  } else {
+    s.update((d) =>
+      clearSlotException(
+        upsertBusySlots(d, [{ ...slot, weekday: weekdayOf(target.date), start: target.start, end: target.end }]),
+        slotId,
+        date,
+      ),
+    );
+    showToast(`« ${slot.label} » déplacé toutes les semaines`, undoAction);
+  }
+}
+
+/** Removes one occurrence of a weekly slot (« cette fois seulement »). */
+export function skipSlot(slotId: string, date: string): void {
+  const s = useAppStore.getState();
+  const name = itemName({ type: 'busy', id: slotId });
+  s.update((d) => skipSlotOnce(d, slotId, date, newId('exception')));
+  showToast(`« ${name} » retiré le ${formatShortDate(date)} seulement`, undoAction);
+}
+
+/** Puts an occurrence back at its usual hours. */
+export function restoreSlot(slotId: string, date: string): void {
+  const s = useAppStore.getState();
+  s.update((d) => clearSlotException(d, slotId, date));
+  showToast('Horaire habituel rétabli', undoAction);
+}
+
+/** Lets the planner place a pinned task again at the next generation. */
+export function unpinTask(taskId: string): void {
+  useAppStore.getState().update((d) => unpinRevisionTask(d, taskId));
+  showToast('Séance libérée : le planificateur pourra la déplacer', undoAction);
 }

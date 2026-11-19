@@ -133,7 +133,25 @@ export const revisionTaskSchema = z.strictObject({
   end: timeSchema,
   pass: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   done: z.boolean(),
+  /** Placed by hand: regenerating the plan keeps it where it is. */
+  pinned: z.boolean().optional(),
 });
+
+/** Change of one occurrence of a weekly slot: skipped that day, or moved to other hours that day. */
+export const slotExceptionSchema = z
+  .strictObject({
+    id: idSchema,
+    slotId: idSchema,
+    date: dateSchema,
+    action: z.enum(['skip', 'override']),
+    start: timeSchema.optional(),
+    end: timeSchema.optional(),
+    label: z.string().optional(),
+  })
+  .refine((e) => e.action === 'skip' || (e.start !== undefined && e.end !== undefined && e.start < e.end), {
+    message: 'Un horaire modifié a besoin d’un début et d’une fin (la fin après le début)',
+    path: ['end'],
+  });
 
 export type Subject = z.infer<typeof subjectSchema>;
 export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
@@ -147,6 +165,7 @@ export type BusySlot = z.infer<typeof busySlotSchema>;
 export type ManualBlock = z.infer<typeof manualBlockSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type RevisionTask = z.infer<typeof revisionTaskSchema>;
+export type SlotException = z.infer<typeof slotExceptionSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

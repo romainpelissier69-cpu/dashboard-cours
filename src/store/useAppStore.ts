@@ -34,6 +34,8 @@ type Actions = {
   updateSettings: (patch: Partial<Settings>) => void;
   markExported: (date: string) => void;
   importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
+  /** Applies any pure transition (for changes made of several operations, undone in one step). */
+  update: (transition: (data: AppData) => AppData) => void;
   /** Restores the data as it was before the last change (in-memory history, not persisted). */
   undo: () => boolean;
 };
@@ -52,6 +54,7 @@ export function pickData(state: AppData): AppData {
     busySlots: state.busySlots,
     manualBlocks: state.manualBlocks,
     revisionTasks: state.revisionTasks,
+    slotExceptions: state.slotExceptions,
     settings: state.settings,
   };
 }
@@ -68,6 +71,7 @@ export const useAppStore = create<AppState>()(
         ...createEmptyData(),
         planMeta: null,
         past: [],
+        update: (transition) => apply(transition),
         undo: () => {
           const past = get().past ?? [];
           const previous = past[past.length - 1];
