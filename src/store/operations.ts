@@ -3,6 +3,7 @@ import type {
   BusySlot,
   Deadline,
   Fiche,
+  Holiday,
   ManualBlock,
   RevisionTask,
   Settings,
@@ -176,6 +177,14 @@ export function moveSlotOnce(
     end: target.end,
     label: slot.label || 'Créneau déplacé',
   });
+}
+
+export function upsertHoliday(data: AppData, holiday: Holiday): AppData {
+  return { ...data, holidays: upsertById(data.holidays, holiday) };
+}
+
+export function deleteHoliday(data: AppData, holidayId: string): AppData {
+  return { ...data, holidays: data.holidays.filter((h) => h.id !== holidayId) };
 }
 
 export function upsertManualBlock(data: AppData, block: ManualBlock): AppData {

@@ -6,7 +6,7 @@ import { Card } from '../../ui/Card';
 import type { BusySlot } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
 import { BusySlotForm } from './BusySlotForm';
-import { BUSY_KIND_LABELS, sortBusySlots, WEEKDAY_LABELS, WEEKDAYS } from './schedule';
+import { BUSY_KIND_LABELS, sortBusySlots, WEEK_PARITY_LABELS, WEEKDAY_LABELS, WEEKDAYS } from './schedule';
 
 const kindTones: Record<BusySlot['kind'], BadgeTone> = { cours: 'primary', sport: 'success', autre: 'neutral' };
 
@@ -90,6 +90,8 @@ export function BusySlotsSection() {
                           {slot.label}
                           {subjectName(slot.subjectId) && <span className="text-muted"> · {subjectName(slot.subjectId)}</span>}
                         </span>
+                        {slot.weeks && <Badge>{WEEK_PARITY_LABELS[slot.weeks]}</Badge>}
+                        {slot.kind !== 'cours' && slot.schoolDaysOnly && <Badge>Jours de cours</Badge>}
                         <Badge tone={kindTones[slot.kind]}>{BUSY_KIND_LABELS[slot.kind]}</Badge>
                         <Button variant="ghost" className="px-2 py-1" onClick={() => setEditingId(slot.id)} aria-label={`Modifier ${slot.label} (${WEEKDAY_LABELS[slot.weekday]})`}>
                           <Pencil size={14} aria-hidden="true" />

@@ -3,6 +3,7 @@ import type {
   BusySlot,
   Deadline,
   Fiche,
+  Holiday,
   ManualBlock,
   RevisionTask,
   Settings,
@@ -10,7 +11,7 @@ import type {
   Subject,
   Weekday,
 } from '../../lib/schemas';
-import { addDays, weekdayOf } from '../../lib/dates';
+import { addDays, weekdayOf, weekParity } from '../../lib/dates';
 import { fromMinutes, toMinutes } from '../../lib/time';
 
 export const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
@@ -73,7 +74,29 @@ export function sortManualBlocks(blocks: ManualBlock[]): ManualBlock[] {
 export type OccurrenceContext = {
   busySlots: BusySlot[];
   slotExceptions?: SlotException[];
+  holidays?: Holiday[];
+  /** See `Settings.referenceEvenWeek`. */
+  referenceEvenWeek?: string;
 };
+
+export const WEEK_PARITY_LABELS: Record<NonNullable<BusySlot['weeks']>, string> = {
+  paire: 'Semaines paires',
+  impaire: 'Semaines impaires',
+};
+
+/** The holiday period containing `date`, if any. */
+export function holidayOn(date: string, holidays: Holiday[] = []): Holiday | undefined {
+  return holidays.find((h) => h.start <= date && date <= h.end);
+}
+
+/** True when a slot is suspended during school holidays. */
+export function isSchoolDaySlot(slot: BusySlot): boolean {
+  return slot.kind === 'cours' || slot.schoolDaysOnly === true;
+}
+
+export function sortHolidays(holidays: Holiday[]): Holiday[] {
+  return [...holidays].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+}
 
 /** One occurrence of a weekly slot on a date, with the hours of that day (moved when overridden). */
 export type SlotOccurrence = {
@@ -92,8 +115,12 @@ export function slotOccurrences(date: string, ctx: OccurrenceContext): SlotOccur
     (ctx.slotExceptions ?? []).filter((e) => e.date === date).map((e) => [e.slotId, e] as const),
   );
   const result: SlotOccurrence[] = [];
+  const onHoliday = holidayOn(date, ctx.holidays) !== undefined;
+  const parity = weekParity(date, ctx.referenceEvenWeek);
   for (const slot of ctx.busySlots) {
     if (slot.weekday !== weekday) continue;
+    if (onHoliday && isSchoolDaySlot(slot)) continue;
+    if (slot.weeks && slot.weeks !== parity) continue;
     const exception = exceptions.get(slot.id);
     if (exception?.action === 'skip') continue;
     const overridden = exception?.action === 'override' && !!exception.start && !!exception.end;

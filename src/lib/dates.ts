@@ -1,4 +1,4 @@
-import { addDays as addDaysToDate, differenceInCalendarDays, format, isWeekend } from 'date-fns';
+import { addDays as addDaysToDate, differenceInCalendarDays, format, getISOWeek, isWeekend } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import type { Weekday } from './schemas';
 
@@ -41,6 +41,19 @@ export function weekdayOf(value: string): Weekday {
 /** Monday of the week containing `value`. */
 export function startOfWeek(value: string): string {
   return addDays(value, 1 - weekdayOf(value));
+}
+
+export type WeekParity = 'paire' | 'impaire';
+
+/**
+ * Whether the week of `value` is even or odd: counted from the week of `referenceEvenWeek` when
+ * given (that week is even), otherwise from the ISO week number.
+ */
+export function weekParity(value: string, referenceEvenWeek?: string): WeekParity {
+  const index = referenceEvenWeek
+    ? daysBetween(startOfWeek(referenceEvenWeek), startOfWeek(value)) / 7
+    : getISOWeek(parseLocalDate(value));
+  return Math.abs(index) % 2 === 0 ? 'paire' : 'impaire';
 }
 
 /** The 7 dates of the week starting on `monday`. */

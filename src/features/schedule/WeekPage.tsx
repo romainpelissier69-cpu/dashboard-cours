@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
-import { addDays, formatWeekRange, startOfWeek, todayLocal, weekDates } from '../../lib/dates';
+import { addDays, formatWeekRange, startOfWeek, todayLocal, weekDates, weekParity } from '../../lib/dates';
+import { useAppStore } from '../../store/useAppStore';
 import { BusySlotsSection } from './BusySlotsSection';
 import { ManualBlocksSection } from './ManualBlocksSection';
 import { useUndoShortcut } from './useUndoShortcut';
@@ -13,12 +14,14 @@ export function WeekPage() {
   const currentWeek = startOfWeek(today);
   const [weekStart, setWeekStart] = useState(currentWeek);
   useUndoShortcut();
+  const reference = useAppStore((s) => s.settings.referenceEvenWeek);
+  const usesParity = useAppStore((s) => s.busySlots.some((slot) => slot.weeks !== undefined));
 
   return (
     <>
       <PageHeader
         title="Semaine"
-        subtitle={`Semaine ${formatWeekRange(weekStart)}`}
+        subtitle={`Semaine ${formatWeekRange(weekStart)}${usesParity ? ` · semaine ${weekParity(weekStart, reference)}` : ''}`}
         actions={
           <>
             <Button variant="secondary" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Semaine précédente">

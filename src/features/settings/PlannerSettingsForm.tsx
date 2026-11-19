@@ -6,7 +6,7 @@ import { inputClass } from '../../ui/styles';
 import { settingsSchema, type Settings } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
 
-type EditableKey = Exclude<keyof Settings, 'lastExportAt'>;
+type EditableKey = Exclude<keyof Settings, 'lastExportAt' | 'referenceEvenWeek'>;
 
 const timeFields: { key: EditableKey; label: string }[] = [
   { key: 'dayStart', label: 'Début de journée' },

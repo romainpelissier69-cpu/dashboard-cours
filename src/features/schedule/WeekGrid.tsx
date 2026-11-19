@@ -48,6 +48,7 @@ import {
   dayItems,
   GRID_SNAP_MIN,
   gridRange,
+  holidayOn,
   layoutLanes,
   minuteAtOffset,
   movedPosition,
@@ -230,6 +231,8 @@ export function WeekGrid({ dates, today }: Props) {
     useShallow((s) => ({
       busySlots: s.busySlots,
       slotExceptions: s.slotExceptions,
+      holidays: s.holidays,
+      referenceEvenWeek: s.settings.referenceEvenWeek,
       manualBlocks: s.manualBlocks,
       deadlines: s.deadlines,
       revisionTasks: s.revisionTasks,
@@ -264,7 +267,7 @@ export function WeekGrid({ dates, today }: Props) {
     setGhostState(next);
   }, []);
 
-  const days = dates.map((date) => ({ date, ...dayItems(date, data) }));
+  const days = dates.map((date) => ({ date, holiday: holidayOn(date, data.holidays), ...dayItems(date, data) }));
   const range = gridRange(
     days.flatMap((d) => d.timed),
     data.settings,
@@ -451,7 +454,7 @@ export function WeekGrid({ dates, today }: Props) {
       <div className="select-none overflow-x-auto rounded-card border border-border bg-surface shadow-card">
         <div ref={gridRef} className={`grid ${dates.length > 1 ? 'min-w-[760px]' : ''}`} style={{ gridTemplateColumns: columns }}>
           <div className="border-b border-border" />
-          {days.map(({ date, allDay }) => (
+          {days.map(({ date, allDay, holiday }) => (
             <div
               key={date}
               className={`relative border-b border-l border-border px-1.5 py-2 text-center ${date === today ? 'bg-accent/50' : ''}`}
@@ -460,6 +463,11 @@ export function WeekGrid({ dates, today }: Props) {
                 {WEEKDAY_SHORT[weekdayOf(date)]}
               </p>
               <p className="text-sm font-semibold">{formatShortDate(date).split(' ').slice(1).join(' ')}</p>
+              {holiday && (
+                <p className="mt-1 truncate rounded bg-accent px-1 text-[11px] font-medium text-text" title={holiday.label}>
+                  Vacances
+                </p>
+              )}
               {allDay.map((deadline) => (
                 <p
                   key={deadline.id}

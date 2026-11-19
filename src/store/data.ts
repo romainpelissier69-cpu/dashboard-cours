@@ -3,6 +3,7 @@ import {
   type BusySlot,
   type Deadline,
   type Fiche,
+  type Holiday,
   type ManualBlock,
   type RevisionTask,
   type Settings,
@@ -26,6 +27,7 @@ export type AppData = {
   manualBlocks: ManualBlock[];
   revisionTasks: RevisionTask[];
   slotExceptions: SlotException[];
+  holidays: Holiday[];
   settings: Settings;
 };
 
@@ -38,6 +40,7 @@ export const COLLECTION_KEYS = [
   'manualBlocks',
   'revisionTasks',
   'slotExceptions',
+  'holidays',
 ] as const;
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -52,6 +55,7 @@ export function createEmptyData(): AppData {
     manualBlocks: [],
     revisionTasks: [],
     slotExceptions: [],
+    holidays: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }

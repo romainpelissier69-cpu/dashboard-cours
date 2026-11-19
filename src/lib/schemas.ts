@@ -92,6 +92,10 @@ export const busySlotSchema = z
     kind: z.enum(['cours', 'sport', 'autre']),
     label: z.string(),
     subjectId: idSchema.optional(),
+    /** Not during school holidays (e.g. the commute). Slots of kind `cours` always behave this way. */
+    schoolDaysOnly: z.boolean().optional(),
+    /** Only on even or odd weeks (see `Settings.referenceEvenWeek`). */
+    weeks: z.enum(['paire', 'impaire']).optional(),
   })
   .refine((slot) => slot.start < slot.end, { message: 'La fin doit être après le début', path: ['end'] });
 
@@ -117,6 +121,8 @@ export const settingsSchema = z
     sessionMaxMin: minutesSchema.min(5, 'Au moins 5 minutes'),
     baseMinutesPerFiche: minutesSchema.min(5, 'Au moins 5 minutes'),
     lastExportAt: dateSchema.optional(),
+    /** A day of a week known to be even; without it, the ISO week number decides. */
+    referenceEvenWeek: dateSchema.optional(),
   })
   .refine((s) => s.dayStart < s.dayEnd, { message: 'La fin de journée doit être après le début', path: ['dayEnd'] })
   .refine((s) => s.sessionMinMin <= s.sessionMaxMin, {
@@ -153,6 +159,16 @@ export const slotExceptionSchema = z
     path: ['end'],
   });
 
+/** School holidays, from `start` to `end` included. */
+export const holidaySchema = z
+  .strictObject({
+    id: idSchema,
+    label: nameSchema,
+    start: dateSchema,
+    end: dateSchema,
+  })
+  .refine((h) => h.start <= h.end, { message: 'La fin doit être le même jour ou après le début', path: ['end'] });
+
 export type Subject = z.infer<typeof subjectSchema>;
 export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
 export type FicheStatus = z.infer<typeof ficheStatusSchema>;
@@ -166,6 +182,7 @@ export type ManualBlock = z.infer<typeof manualBlockSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type RevisionTask = z.infer<typeof revisionTaskSchema>;
 export type SlotException = z.infer<typeof slotExceptionSchema>;
+export type Holiday = z.infer<typeof holidaySchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

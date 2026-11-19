@@ -1,7 +1,7 @@
 import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from './data';
 
 /** Bump when the persisted shape changes, and add a step in {@link migrate}. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const STORAGE_KEY = 'dashboard-cours:v1';
 
@@ -29,7 +29,9 @@ export function migrate(persisted: unknown, fromVersion: number): PersistedState
 
   // Version 0 -> 1: initial shape.
   // Version 1 -> 2: new `slotExceptions` collection (filled with [] below) and optional `RevisionTask.pinned`.
-  // Future steps go here, e.g. `if (fromVersion < 3) { ... }`.
+  // Version 2 -> 3: new `holidays` collection, optional `BusySlot.schoolDaysOnly` / `weeks`
+  // and `Settings.referenceEvenWeek`.
+  // Future steps go here, e.g. `if (fromVersion < 4) { ... }`.
   void fromVersion;
 
   for (const key of COLLECTION_KEYS) {

@@ -55,6 +55,7 @@ export function pickData(state: AppData): AppData {
     manualBlocks: state.manualBlocks,
     revisionTasks: state.revisionTasks,
     slotExceptions: state.slotExceptions,
+    holidays: state.holidays,
     settings: state.settings,
   };
 }

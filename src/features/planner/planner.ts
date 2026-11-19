@@ -4,6 +4,7 @@ import type {
   Deadline,
   Fiche,
   FicheStatus,
+  Holiday,
   ManualBlock,
   RevisionTask,
   Settings,
@@ -14,7 +15,7 @@ import { addDays, daysBetween, isWeekendDate } from '../../lib/dates';
 import { fromMinutes, subtractIntervals, toMinutes, type Interval } from '../../lib/time';
 import type { AppData, PlanAlert } from '../../store/data';
 import { scopeFiches } from '../deadlines/deadlines';
-import { slotOccurrences } from '../schedule/schedule';
+import { isSchoolDaySlot, slotOccurrences } from '../schedule/schedule';
 
 export type { PlanAlert } from '../../store/data';
 
@@ -30,6 +31,7 @@ export type PlanInput = {
   busySlots: BusySlot[];
   manualBlocks: ManualBlock[];
   slotExceptions?: SlotException[];
+  holidays?: Holiday[];
   settings: Settings;
   existingTasks: RevisionTask[];
 };
@@ -85,12 +87,13 @@ export function isLockedTask(task: RevisionTask, today: string, now?: string): b
   );
 }
 
-type BusyInput = Pick<PlanInput, 'busySlots' | 'slotExceptions' | 'manualBlocks' | 'deadlines'>;
+type BusyInput = Pick<PlanInput, 'busySlots' | 'slotExceptions' | 'holidays' | 'manualBlocks' | 'deadlines' | 'settings'>;
 
 /** Busy time of a day for the planner: weekly slots (with exceptions), one-off blocks, timed deadlines. */
 export function busyIntervals(date: string, input: BusyInput): (Interval & { label: string })[] {
   const busy: (Interval & { label: string })[] = [];
-  for (const occurrence of slotOccurrences(date, input)) {
+  const ctx = { ...input, referenceEvenWeek: input.settings.referenceEvenWeek };
+  for (const occurrence of slotOccurrences(date, ctx)) {
     busy.push({ start: toMinutes(occurrence.start), end: toMinutes(occurrence.end), label: occurrence.label });
   }
   for (const block of input.manualBlocks) {
@@ -283,6 +286,7 @@ export function buildPlanInput(data: AppData, today: string, now?: string): Plan
     busySlots: data.busySlots,
     manualBlocks: data.manualBlocks,
     slotExceptions: data.slotExceptions,
+    holidays: data.holidays,
     settings: data.settings,
     existingTasks: data.revisionTasks,
   };
@@ -349,11 +353,22 @@ export function planFingerprint(data: AppData): string {
       .sort(),
     data.fiches.map((f) => `${f.id}|${f.subjectId}|${f.status}`).sort(),
     data.subjects.map((x) => `${x.id}|${x.coef}`).sort(),
-    data.busySlots.map((b) => `${b.weekday}|${b.start}|${b.end}`).sort(),
+    data.busySlots
+      .map((b) => {
+        const base = `${b.weekday}|${b.start}|${b.end}`;
+        // Extra parts only when used, so older plans keep their fingerprint.
+        const school = data.holidays.length > 0 && isSchoolDaySlot(b) ? '|school' : '';
+        return `${base}${b.weeks ? `|${b.weeks}` : ''}${school}`;
+      })
+      .sort(),
     data.manualBlocks.map((b) => `${b.date}|${b.start}|${b.end}`).sort(),
-    data.slotExceptions.map((e) => `${e.slotId}|${e.date}|${e.action}|${e.start ?? ''}|${e.end ?? ''}`).sort(),
     [s.dayStart, s.dayEnd, s.maxMinutesPerDayWeek, s.maxMinutesPerDayWeekend, s.sessionMinMin, s.sessionMaxMin, s.baseMinutesPerFiche],
   ];
+  if (data.slotExceptions.length > 0) {
+    relevant.push(data.slotExceptions.map((e) => `${e.slotId}|${e.date}|${e.action}|${e.start ?? ''}|${e.end ?? ''}`).sort());
+  }
+  if (data.holidays.length > 0) relevant.push(data.holidays.map((h) => `${h.start}|${h.end}`).sort());
+  if (s.referenceEvenWeek && data.busySlots.some((b) => b.weeks)) relevant.push([s.referenceEvenWeek]);
   return hashString(JSON.stringify(relevant));
 }
 

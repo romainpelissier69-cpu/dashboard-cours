@@ -29,8 +29,8 @@ describe('migrate', () => {
     expect(migrate({ foo: 1 }, 0)).not.toHaveProperty('foo');
   });
 
-  it('migrates version 1 data to version 2 without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(2);
+  it('migrates version 1 data to the current version without losing anything', () => {
+    expect(SCHEMA_VERSION).toBe(3);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -47,6 +47,7 @@ describe('migrate', () => {
       expect(result[key]).toEqual(v1[key]);
     }
     expect(result.slotExceptions).toEqual([]);
+    expect(result.holidays).toEqual([]);
   });
 });
 

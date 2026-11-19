@@ -5,7 +5,7 @@ import { inputClass } from '../../ui/styles';
 import { newId } from '../../lib/ids';
 import { busySlotSchema, type BusySlot, type Subject, type Weekday } from '../../lib/schemas';
 import { sortSubjects } from '../subjects/subjects';
-import { BUSY_KIND_LABELS, BUSY_KINDS, WEEKDAY_LABELS, WEEKDAY_SHORT, WEEKDAYS } from './schedule';
+import { BUSY_KIND_LABELS, BUSY_KINDS, WEEK_PARITY_LABELS, WEEKDAY_LABELS, WEEKDAY_SHORT, WEEKDAYS } from './schedule';
 
 type Props = {
   initial?: BusySlot;
@@ -26,6 +26,8 @@ export function BusySlotForm({ initial, defaults, subjects, onSubmit, onCancel }
   const [kind, setKind] = useState<BusySlot['kind']>(base?.kind ?? 'cours');
   const [label, setLabel] = useState(base?.label ?? '');
   const [subjectId, setSubjectId] = useState(base?.subjectId ?? '');
+  const [weeks, setWeeks] = useState<'' | NonNullable<BusySlot['weeks']>>(base?.weeks ?? '');
+  const [schoolDaysOnly, setSchoolDaysOnly] = useState(base?.schoolDaysOnly ?? false);
   const [errors, setErrors] = useState<Errors>({});
   const prefix = initial ? `slot-${initial.id}` : 'slot-new';
 
@@ -56,6 +58,8 @@ export function BusySlotForm({ initial, defaults, subjects, onSubmit, onCancel }
         kind,
         label: label.trim(),
         ...(kind === 'cours' && subjectId ? { subjectId } : {}),
+        ...(weeks ? { weeks } : {}),
+        ...(kind !== 'cours' && schoolDaysOnly ? { schoolDaysOnly: true } : {}),
       });
       if (result.success) slots.push(result.data);
       else for (const issue of result.error.issues) next[issue.path[0] as keyof Errors] ??= issue.message;
@@ -142,6 +146,29 @@ export function BusySlotForm({ initial, defaults, subjects, onSubmit, onCancel }
               ))}
             </select>
           </Field>
+        )}
+        <Field label="Fréquence" htmlFor={`${prefix}-weeks`} className="col-span-2">
+          <select
+            id={`${prefix}-weeks`}
+            className={inputClass}
+            value={weeks}
+            onChange={(e) => setWeeks(e.target.value as typeof weeks)}
+          >
+            <option value="">Toutes les semaines</option>
+            {(['paire', 'impaire'] as const).map((p) => (
+              <option key={p} value={p}>
+                {WEEK_PARITY_LABELS[p]} seulement
+              </option>
+            ))}
+          </select>
+        </Field>
+        {kind === 'cours' ? (
+          <p className="col-span-2 text-xs text-muted">Un cours n'a pas lieu pendant les vacances scolaires.</p>
+        ) : (
+          <label className="col-span-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={schoolDaysOnly} onChange={(e) => setSchoolDaysOnly(e.target.checked)} />
+            Seulement les jours de cours (pas pendant les vacances), comme un trajet
+          </label>
         )}
       </div>
       <div className="flex gap-2">
