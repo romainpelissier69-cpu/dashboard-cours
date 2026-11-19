@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarClock,
   CalendarDays,
+  CalendarRange,
   ClipboardPaste,
   Home,
   ListChecks,
@@ -15,6 +16,7 @@ export type NavItem = { to: string; label: string; icon: LucideIcon; end?: boole
 // Data-driven so future modules can register their own entries.
 export const navItems: NavItem[] = [
   { to: '/', label: "Aujourd'hui", icon: Home, end: true },
+  { to: '/agenda', label: 'Agenda', icon: CalendarRange },
   { to: '/semaine', label: 'Semaine', icon: CalendarDays },
   { to: '/planning', label: 'Planning', icon: ListChecks },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock },

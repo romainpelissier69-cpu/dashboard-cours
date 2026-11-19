@@ -1,6 +1,7 @@
 // Pure state transitions on AppData. The Zustand store only wires them up.
 import type {
   BusySlot,
+  CalendarEvent,
   Deadline,
   Fiche,
   Holiday,
@@ -41,6 +42,12 @@ export function deleteSubject(data: AppData, subjectId: string): AppData {
     busySlots: data.busySlots.map((slot) =>
       slot.subjectId === subjectId ? { ...slot, subjectId: undefined } : slot,
     ),
+    events: data.events.map((event) => {
+      if (event.subjectId !== subjectId) return event;
+      const next = { ...event };
+      delete next.subjectId;
+      return next;
+    }),
   };
 }
 
@@ -177,6 +184,23 @@ export function moveSlotOnce(
     end: target.end,
     label: slot.label || 'Créneau déplacé',
   });
+}
+
+export function upsertEvent(data: AppData, event: CalendarEvent): AppData {
+  return { ...data, events: upsertById(data.events, event) };
+}
+
+export function upsertEvents(data: AppData, events: CalendarEvent[]): AppData {
+  return { ...data, events: events.reduce((acc, event) => upsertById(acc, event), data.events) };
+}
+
+export function deleteEvent(data: AppData, eventId: string): AppData {
+  return { ...data, events: data.events.filter((e) => e.id !== eventId) };
+}
+
+/** Checks or unchecks a homework (or any event). */
+export function setEventDone(data: AppData, eventId: string, done: boolean): AppData {
+  return { ...data, events: data.events.map((e) => (e.id === eventId ? { ...e, done } : e)) };
 }
 
 export function upsertHoliday(data: AppData, holiday: Holiday): AppData {

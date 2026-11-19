@@ -19,6 +19,12 @@ const pairs: [keyof typeof colors, keyof typeof colors][] = [
   ['warning', 'warning-soft'],
   ['success', 'surface'],
   ['success', 'success-soft'],
+  ['event-perso', 'event-perso-soft'],
+  ['event-rdv', 'event-rdv-soft'],
+  ['event-sortie', 'event-sortie-soft'],
+  ['event-anniversaire', 'event-anniversaire-soft'],
+  ['event-devoir', 'event-devoir-soft'],
+  ['event-autre', 'event-autre-soft'],
 ];
 
 describe('design tokens', () => {

@@ -1,6 +1,7 @@
 // Revision planner (SPEC §6). Pure and deterministic: no React, no clock, no randomness.
 import type {
   BusySlot,
+  CalendarEvent,
   Deadline,
   Fiche,
   FicheStatus,
@@ -15,6 +16,7 @@ import { addDays, daysBetween, isWeekendDate } from '../../lib/dates';
 import { fromMinutes, subtractIntervals, toMinutes, type Interval } from '../../lib/time';
 import type { AppData, PlanAlert } from '../../store/data';
 import { scopeFiches } from '../deadlines/deadlines';
+import { blockingEventsOn } from '../agenda/agenda';
 import { isSchoolDaySlot, slotOccurrences } from '../schedule/schedule';
 
 export type { PlanAlert } from '../../store/data';
@@ -32,6 +34,7 @@ export type PlanInput = {
   manualBlocks: ManualBlock[];
   slotExceptions?: SlotException[];
   holidays?: Holiday[];
+  events?: CalendarEvent[];
   settings: Settings;
   existingTasks: RevisionTask[];
 };
@@ -87,7 +90,7 @@ export function isLockedTask(task: RevisionTask, today: string, now?: string): b
   );
 }
 
-type BusyInput = Pick<PlanInput, 'busySlots' | 'slotExceptions' | 'holidays' | 'manualBlocks' | 'deadlines' | 'settings'>;
+type BusyInput = Pick<PlanInput, 'busySlots' | 'slotExceptions' | 'holidays' | 'events' | 'manualBlocks' | 'deadlines' | 'settings'>;
 
 /** Busy time of a day for the planner: weekly slots (with exceptions), one-off blocks, timed deadlines. */
 export function busyIntervals(date: string, input: BusyInput): (Interval & { label: string })[] {
@@ -99,6 +102,9 @@ export function busyIntervals(date: string, input: BusyInput): (Interval & { lab
   for (const block of input.manualBlocks) {
     if (block.date === date)
       busy.push({ start: toMinutes(block.start), end: toMinutes(block.end), label: block.label || 'Indisponible' });
+  }
+  for (const event of blockingEventsOn(date, input.events ?? [])) {
+    busy.push({ start: toMinutes(event.start), end: toMinutes(event.end), label: event.title });
   }
   for (const deadline of input.deadlines) {
     if (deadline.date !== date || !deadline.startTime) continue;
@@ -287,6 +293,7 @@ export function buildPlanInput(data: AppData, today: string, now?: string): Plan
     manualBlocks: data.manualBlocks,
     slotExceptions: data.slotExceptions,
     holidays: data.holidays,
+    events: data.events,
     settings: data.settings,
     existingTasks: data.revisionTasks,
   };
@@ -368,6 +375,14 @@ export function planFingerprint(data: AppData): string {
     relevant.push(data.slotExceptions.map((e) => `${e.slotId}|${e.date}|${e.action}|${e.start ?? ''}|${e.end ?? ''}`).sort());
   }
   if (data.holidays.length > 0) relevant.push(data.holidays.map((h) => `${h.start}|${h.end}`).sort());
+  const blocking = data.events.filter((e) => e.blocksRevision && e.start);
+  if (blocking.length > 0) {
+    relevant.push(
+      blocking
+        .map((e) => [e.date, e.start, e.end ?? '', e.recurrence?.freq ?? '', e.recurrence?.until ?? ''].join('|'))
+        .sort(),
+    );
+  }
   if (s.referenceEvenWeek && data.busySlots.some((b) => b.weeks)) relevant.push([s.referenceEvenWeek]);
   return hashString(JSON.stringify(relevant));
 }

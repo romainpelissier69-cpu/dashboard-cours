@@ -169,6 +169,41 @@ export const holidaySchema = z
   })
   .refine((h) => h.start <= h.end, { message: 'La fin doit être le même jour ou après le début', path: ['end'] });
 
+export const EVENT_CATEGORIES = ['perso', 'rdv', 'sortie', 'anniversaire', 'devoir', 'autre'] as const;
+export const eventCategorySchema = z.enum(EVENT_CATEGORIES);
+
+export const recurrenceSchema = z.strictObject({
+  freq: z.enum(['weekly', 'monthly', 'yearly']),
+  /** Last day of the repetition, included. */
+  until: dateSchema.optional(),
+});
+
+/** Agenda entry: one-off or recurring, all day or timed. A homework is an event of category `devoir`. */
+export const calendarEventSchema = z
+  .strictObject({
+    id: idSchema,
+    title: nameSchema,
+    date: dateSchema,
+    start: timeSchema.optional(),
+    end: timeSchema.optional(),
+    category: eventCategorySchema,
+    recurrence: recurrenceSchema.optional(),
+    /** A timed event removes its time from the revision planning. */
+    blocksRevision: z.boolean(),
+    subjectId: idSchema.optional(),
+    done: z.boolean().optional(),
+    notes: z.string().max(5000, 'Texte trop long').optional(),
+  })
+  .refine((e) => e.end === undefined || e.start !== undefined, { message: 'Une heure de fin demande une heure de début', path: ['start'] })
+  .refine((e) => e.start === undefined || e.end === undefined || e.start < e.end, {
+    message: 'La fin doit être après le début',
+    path: ['end'],
+  })
+  .refine((e) => !e.recurrence?.until || e.recurrence.until >= e.date, {
+    message: 'La fin de la répétition doit être après la date',
+    path: ['recurrence', 'until'],
+  });
+
 export type Subject = z.infer<typeof subjectSchema>;
 export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
 export type FicheStatus = z.infer<typeof ficheStatusSchema>;
@@ -183,6 +218,9 @@ export type Settings = z.infer<typeof settingsSchema>;
 export type RevisionTask = z.infer<typeof revisionTaskSchema>;
 export type SlotException = z.infer<typeof slotExceptionSchema>;
 export type Holiday = z.infer<typeof holidaySchema>;
+export type EventCategory = z.infer<typeof eventCategorySchema>;
+export type Recurrence = z.infer<typeof recurrenceSchema>;
+export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

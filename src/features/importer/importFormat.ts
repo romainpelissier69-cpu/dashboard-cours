@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import {
   busySlotSchema,
+  calendarEventSchema,
   deadlineSchema,
   ficheSchema,
   formatPath,
@@ -36,6 +37,7 @@ export const importPayloadSchema = z
     revisionTasks: z.array(revisionTaskSchema).optional(),
     slotExceptions: z.array(slotExceptionSchema).optional(),
     holidays: z.array(holidaySchema).optional(),
+    events: z.array(calendarEventSchema).optional(),
     settings: settingsSchema.optional(),
   })
   .superRefine((payload, ctx) => {
@@ -102,6 +104,7 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   revisionTasks: 'Tâche de révision',
   slotExceptions: 'Exception de créneau',
   holidays: 'Vacances',
+  events: 'Événement',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -241,6 +244,7 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
   for (const exception of payload.slotExceptions ?? [])
     next.slotExceptions = upsertById(next.slotExceptions, exception);
   for (const holiday of payload.holidays ?? []) next.holidays = upsertById(next.holidays, holiday);
+  for (const event of payload.events ?? []) next.events = upsertById(next.events, event);
   if (payload.settings) next.settings = { ...payload.settings };
   return next;
 }
@@ -281,6 +285,10 @@ export function checkReferences(data: AppData): string[] {
   for (const e of data.slotExceptions) {
     if (!slotIds.has(e.slotId)) errors.push(`Exception « ${e.id} » : créneau « ${e.slotId} » introuvable`);
   }
+  for (const e of data.events) {
+    if (e.subjectId && !subjectIds.has(e.subjectId))
+      errors.push(`Événement « ${e.title} » : matière « ${e.subjectId} » introuvable`);
+  }
   return errors;
 }
 
@@ -294,6 +302,7 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   revisionTasks: 'Tâches de révision',
   slotExceptions: 'Exceptions de créneaux',
   holidays: 'Vacances',
+  events: 'Événements',
 };
 
 export type ItemChange = 'new' | 'updated' | 'unchanged';
@@ -426,6 +435,7 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     revisionTasks: data.revisionTasks,
     slotExceptions: data.slotExceptions,
     holidays: data.holidays,
+    events: data.events,
     settings: data.settings,
   };
 }

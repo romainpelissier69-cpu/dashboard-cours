@@ -44,7 +44,7 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M1 | Grille interactive : édition sur place, menu contextuel (clic droit, « … », clavier, appui long), création au clic, annulation | **fait** |
 | P2-M2 | Glisser-déposer, « cette fois seulement / toutes les semaines », séances épinglées, migration v2 | **fait** |
 | P2-M3 | Vacances scolaires, semaines paires / impaires | **fait** |
-| P2-M4 | Agenda : événements, vues mois et liste | à faire |
+| P2-M4 | Agenda : événements, vues mois et liste | **fait** |
 
 Ensuite : P2-M5 (agenda : semaine, jour, devoirs), P2-M6 (préférences du planificateur), P2-M7 à P2-M9 (refonte premium), P2-M10+ (idées validées). Parcoursup passe avant la refonte s'il est validé.
 

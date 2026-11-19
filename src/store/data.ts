@@ -1,6 +1,7 @@
 import {
   DEFAULT_SETTINGS,
   type BusySlot,
+  type CalendarEvent,
   type Deadline,
   type Fiche,
   type Holiday,
@@ -28,6 +29,7 @@ export type AppData = {
   revisionTasks: RevisionTask[];
   slotExceptions: SlotException[];
   holidays: Holiday[];
+  events: CalendarEvent[];
   settings: Settings;
 };
 
@@ -41,6 +43,7 @@ export const COLLECTION_KEYS = [
   'revisionTasks',
   'slotExceptions',
   'holidays',
+  'events',
 ] as const;
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -56,6 +59,7 @@ export function createEmptyData(): AppData {
     revisionTasks: [],
     slotExceptions: [],
     holidays: [],
+    events: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }

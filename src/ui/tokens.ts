@@ -19,6 +19,19 @@ export const colors = {
   'warning-soft': '#fdf0d5',
   success: '#1d6b45',
   'success-soft': '#d9f2e3',
+  // Agenda categories (text on its soft background).
+  'event-perso': '#5b3a8c',
+  'event-perso-soft': '#ece4f7',
+  'event-rdv': '#1f4f8a',
+  'event-rdv-soft': '#e0ebf8',
+  'event-sortie': '#8a3b12',
+  'event-sortie-soft': '#fde6d6',
+  'event-anniversaire': '#9c2a5c',
+  'event-anniversaire-soft': '#fbe3ee',
+  'event-devoir': '#3730a3',
+  'event-devoir-soft': '#e3e3fb',
+  'event-autre': '#4b5a54',
+  'event-autre-soft': '#e9efec',
 } as const;
 
 export const radii = {

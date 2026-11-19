@@ -84,6 +84,11 @@ export function formatLongDate(value: string): string {
   return `${fr_(date, 'EEEE')} ${dayOfMonth(date)} ${fr_(date, 'MMMM yyyy')}`;
 }
 
+/** e.g. "novembre 2026". */
+export function formatMonthYear(value: string): string {
+  return fr_(parseLocalDate(value), 'MMMM yyyy');
+}
+
 /** An ISO timestamp in local time, e.g. "mercredi 18 novembre à 16:05". */
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);

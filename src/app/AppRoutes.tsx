@@ -9,12 +9,14 @@ import { WeekPage } from '../features/schedule/WeekPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { SubjectPage } from '../features/subjects/SubjectPage';
 import { SubjectsPage } from '../features/subjects/SubjectsPage';
+import { AgendaPage } from '../features/agenda/AgendaPage';
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="agenda" element={<AgendaPage />} />
         <Route path="semaine" element={<WeekPage />} />
         <Route path="planning" element={<PlanningPage />} />
         <Route path="echeances" element={<DeadlinesPage />} />
