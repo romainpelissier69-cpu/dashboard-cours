@@ -8,6 +8,7 @@ Site : https://dashboard-cours.vercel.app
 | [`01-consigne-projet-claude.md`](01-consigne-projet-claude.md) | **Une seule fois** : la consigne à mettre dans les instructions de ton Projet Claude |
 | [`02-prompts-du-soir.md`](02-prompts-du-soir.md) | **Tous les soirs** : les prompts pour créer des fiches, ajouter un DS, corriger une erreur… |
 | [`03-transferer-ses-donnees.md`](03-transferer-ses-donnees.md) | Passer tes données du PC au téléphone (ou l'inverse) et faire une sauvegarde |
+| [`04-coder-depuis-le-telephone.md`](04-coder-depuis-le-telephone.md) | Continuer le code du dashboard depuis le téléphone, PC éteint (sessions cloud) |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
 

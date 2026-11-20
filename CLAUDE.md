@@ -29,4 +29,12 @@ Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent d
 `npm run dev` · `npm run build` · `npm run preview` · `npm run test` · `npm run lint`
 
 ## Environnement
-PC Windows. Utilise des commandes compatibles PowerShell / Git Bash. Chemins avec `/` dans le code et la config.
+- **PC Windows** (session locale) : commandes compatibles PowerShell / Git Bash. Chemins avec `/` dans le code et la config.
+- **Session cloud** (lancée depuis le téléphone, claude.ai/code ou l'app Claude, quand le PC est éteint) : machine Linux.
+  - Au début : `npm ci` (les dépendances ne sont pas installées).
+  - Pas de navigateur ni de données réelles : vérifie avec lint, tests et build ; décris ce que Romain doit regarder sur son téléphone.
+  - Travaille sur la branche de la session, jamais directement sur `main`. À la fin de chaque jalon, commit, pousse cette branche
+    et ouvre (ou mets à jour) une pull request vers `main` : c'est l'exception à « ne pousse que si je le demande ».
+    Ne merge pas : Romain merge depuis GitHub, et Vercel déploie `main` en production (https://dashboard-cours.vercel.app).
+  - Jamais de données de test sur le site de production.
+- Guide côté Romain : `docs/prompts-et-consignes/04-coder-depuis-le-telephone.md`.
