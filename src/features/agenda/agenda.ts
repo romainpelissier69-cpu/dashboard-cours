@@ -1,6 +1,6 @@
 // Agenda helpers (conception §10.2). Pure functions, no React.
 import type { CalendarEvent, Deadline, EventCategory, Fiche, RevisionTask, Subject } from '../../lib/schemas';
-import { addDays, daysBetween, formatLongDate, startOfWeek } from '../../lib/dates';
+import { addDays, daysBetween, daysInMonth, formatLongDate, startOfWeek } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { fromMinutes, toMinutes } from '../../lib/time';
 
@@ -47,7 +47,8 @@ export function eventOccursOn(event: CalendarEvent, date: string): boolean {
     case 'weekly':
       return daysBetween(event.date, date) % 7 === 0;
     case 'monthly':
-      return date.slice(8) === event.date.slice(8);
+      // Same day of the month; an event on the 29th to 31st falls on the last day of shorter months.
+      return Number(date.slice(8)) === Math.min(Number(event.date.slice(8)), daysInMonth(date));
     case 'yearly':
       return date.slice(5) === event.date.slice(5);
   }

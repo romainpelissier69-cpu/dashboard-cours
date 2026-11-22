@@ -243,7 +243,7 @@ Source : [`src/lib/schemas.ts`](../src/lib/schemas.ts). Tous les objets sont **s
 | `CalendarEvent` (événement d'agenda) | `id`, `title`, `date`, `start?`, `end?`, `category`, `recurrence?`, `blocksRevision`, `subjectId?`, `done?`, `notes?` | `category` : `perso`, `rdv`, `sortie`, `anniversaire`, `devoir`, `autre` ; `recurrence` : `{ freq: weekly \| monthly \| yearly, until? }` ; `end` exige `start` ; un devoir = catégorie `devoir` |
 | `JournalEntry` (bilan du soir) | `id`, `date`, `text` | une entrée par date (`journal-AAAA-MM-JJ`) ; un texte vide la supprime |
 
-Ajouts de la phase 2 sur les entités existantes : `BusySlot.schoolDaysOnly?` (pas pendant les vacances, ex. trajet) et `BusySlot.weeks?` (`paire` / `impaire`) ; `Settings.referenceEvenWeek?` (un jour d'une semaine paire ; sans lui, le numéro de semaine ISO décide).
+Ajouts de la phase 2 sur les entités existantes : `BusySlot.schoolDaysOnly?` (pas pendant les vacances, ex. trajet) et `BusySlot.weeks?` (`paire` / `impaire`) ; `Settings.referenceEvenWeek?` (un jour d'une semaine paire ; sans lui, une semaine paire fixe (lundi 2026-01-05) sert de référence : même parité que le numéro ISO jusqu'à fin 2026, alternance sans rupture ensuite).
 
 Format des valeurs : dates `YYYY-MM-DD` (vérifiées comme vraies dates), heures `HH:mm` sur 24 h, identifiants non vides (160 caractères maximum).
 
@@ -766,6 +766,7 @@ Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, 
 | 2026-11-19 | Un événement avec horaire bloque le temps de révision par défaut | Recommandation suivie (§14 Q2) | En vigueur |
 | 2026-11-19 | Popover, menus, messages et glisser-déposer faits maison | Pas de nouvelle dépendance (§14 Q5) | En vigueur |
 | 2026-11-19 | Vacances saisies à la main ; parité des semaines par une semaine paire de référence (numéros de semaine ISO) | Pas d'appel réseau ; s'adapte à l'établissement (§14 Q7, Q8) | En vigueur |
+| 2026-11-22 | Récurrence mensuelle : un événement du 29 au 31 tombe le dernier jour des mois plus courts ; sans semaine de référence, la parité est comptée depuis le lundi 2026-01-05 | Avant, l'événement sautait ces mois ; le numéro ISO donnait deux semaines impaires de suite fin 2026 (53 semaines) | En vigueur |
 | 2026-11-19 | Bilan du soir : journal du jour + devoirs analysés localement (sans IA), avec aperçu | Besoin exprimé par Romain ; principe « pas d'IA dans l'app » | En vigueur |
 | 2026-11-19 | Idées retenues et ordre : notes et moyennes avec graphiques, formules KaTeX, mode séance, Parcoursup | Choix de Romain (§14 Q9) | En vigueur |
 | 2026-11-19 | `PROMPT_DEMARRAGE.md` supprimé | Périmé (§14 Q14) | Fait |
@@ -833,3 +834,4 @@ Petits jalons techniques à placer quand c'est utile : annonce de mise à jour, 
 | 2026-11-18 | Création du dossier de conception à la fin de la phase 1 (M0 à M8) : état réel du code, règles, phase 2 (planning interactif, agenda, refonte, idées), feuille de route, décisions, questions ouvertes | Claude |
 | 2026-11-19 | Décisions de Romain : Agenda à la place de Semaine, bilan du soir, idées retenues et leur ordre (P2-M10 à P2-M13) ; `PROMPT_DEMARRAGE.md` supprimé | Claude |
 | 2026-11-19 | Nuit en autonomie : P2-M1 à P2-M5 faits (grille interactive, glisser-déposer et épingles, vacances et parité, Agenda jour / semaine / mois / liste, devoirs, bilan du soir) ; §3.2, §5 et §6 mis à jour ; `SCHEMA_VERSION` 5 ; exemple d'import `05` | Claude |
+| 2026-11-22 | Correctifs : récurrence mensuelle (29 au 31) et parité des semaines sans référence (§5.1, §13) ; tests ajoutés | Claude |
