@@ -76,11 +76,17 @@ function anchorOf(element: Element): Point {
   return { x: rect.right + 6, y: rect.top };
 }
 
+/** The day view by default on a phone, where seven columns do not fit; the week view elsewhere. */
+function defaultView(): AgendaView {
+  const narrow = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches === true;
+  return narrow ? 'jour' : 'semaine';
+}
+
 /** Agenda: every dated thing in one place (day, week, month and list views), with filters per category. */
 export function AgendaPage() {
   const today = todayLocal();
   const [params, setParams] = useSearchParams();
-  const view: AgendaView = VIEWS.find((v) => v.id === params.get('vue'))?.id ?? 'semaine';
+  const view: AgendaView = VIEWS.find((v) => v.id === params.get('vue'))?.id ?? defaultView();
   const dateParam = params.get('date');
   const anchor = dateParam && dateSchema.safeParse(dateParam).success ? dateParam : today;
   const [visible, setVisible] = useState<Set<AgendaLayer>>(() => new Set(AGENDA_LAYERS));
