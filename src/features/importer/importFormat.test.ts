@@ -70,6 +70,18 @@ describe('parseImport', () => {
     expect(errorsOf('{ "format": "dashboard-import", "version": 1, "fiches": [')[0]).toMatch(/^JSON incomplet/);
   });
 
+  it('explains a chat answer cut in the middle of the block', () => {
+    const full = JSON.stringify(payload, null, 2);
+    // Cut after a closing brace: the text still ends with "}", but the fence and the outer object are not closed.
+    const cut = full.slice(0, full.indexOf('}') + 1);
+    expect(errorsOf(`Voici le bloc :\n\`\`\`json\n${cut}`)[0]).toMatch(/^JSON incomplet/);
+    expect(errorsOf(cut)[0]).toMatch(/^JSON incomplet/);
+  });
+
+  it('does not mistake brackets inside strings for a cut block', () => {
+    expect(errorsOf('{ "format": "dashboard-import", "note": "a { [ \\" b", oops }')[0]).toMatch(/^JSON invalide/);
+  });
+
   it('rejects blocks over 5 MB and empty blocks', () => {
     expect(errorsOf(' '.repeat(MAX_IMPORT_BYTES + 1))).toEqual(['Bloc trop volumineux (5 Mo maximum).']);
     expect(errorsOf('   ')).toEqual(['Le bloc est vide.']);

@@ -76,11 +76,31 @@ export function extractJson(text: string): string {
   return start !== -1 && end > start ? trimmed.slice(start, end + 1) : trimmed;
 }
 
+const TRUNCATED_MESSAGE = 'JSON incomplet : le bloc semble coupé à la fin (accolade ou crochet manquant). Recopie-le en entier.';
+
+/** More `{` / `[` opened than closed outside strings: the block was cut before its end. */
+function hasUnclosedBrackets(source: string): boolean {
+  let depth = 0;
+  let inString = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (inString) {
+      if (char === '\\') index += 1;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === '{' || char === '[') depth += 1;
+    else if (char === '}' || char === ']') depth -= 1;
+  }
+  return depth > 0 || inString;
+}
+
 /** French explanation of a JSON syntax error, with the line and column when the browser gives them. */
-function describeJsonError(error: unknown, source: string): string {
+function describeJsonError(error: unknown, source: string, text = source): string {
   const message = error instanceof Error ? error.message : String(error);
-  if (/end of (json )?(input|data)/i.test(message)) {
-    return 'JSON incomplet : le bloc semble coupé à la fin (accolade ou crochet manquant). Recopie-le en entier.';
+  // An opening ``` fence without its closing one also means the chat answer was cut.
+  const openFenceOnly = /```[\w-]*[ \t]*\r?\n/.test(text) && !/\r?\n[ \t]*```/.test(text);
+  if (/end of (json )?(input|data)/i.test(message) || openFenceOnly || hasUnclosedBrackets(source)) {
+    return TRUNCATED_MESSAGE;
   }
   let line: number | undefined;
   let column: number | undefined;
@@ -226,7 +246,7 @@ export function parseImport(text: string): ParseResult {
   try {
     json = JSON.parse(source);
   } catch (error) {
-    return { ok: false, errors: [describeJsonError(error, source)] };
+    return { ok: false, errors: [describeJsonError(error, source, text)] };
   }
   json = fromStoredCopy(json);
   const result = importPayloadSchema.safeParse(json);
