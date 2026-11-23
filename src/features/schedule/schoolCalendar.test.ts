@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { weekParity } from '../../lib/dates';
+import { addDays, weekParity } from '../../lib/dates';
 import { DEFAULT_SETTINGS, type BusySlot, type Holiday } from '../../lib/schemas';
 import { makeData, makeDeadline, makeFiche } from '../../test/fixtures';
 import { generatePlan, buildPlanInput, planFingerprint } from '../planner/planner';
@@ -13,10 +13,27 @@ const HOLIDAY_MONDAY = '2026-10-19';
 const SCHOOL_MONDAY = '2026-11-16';
 
 describe('weekParity', () => {
-  it('uses the ISO week number by default', () => {
+  it('matches the ISO week number by default in 2026', () => {
     expect(weekParity('2026-11-16')).toBe('impaire'); // ISO week 47
     expect(weekParity('2026-11-22')).toBe('impaire'); // Sunday of week 47
     expect(weekParity('2026-11-23')).toBe('paire'); // week 48
+  });
+
+  it('keeps alternating at the end of a 53-week year', () => {
+    expect(weekParity('2026-12-28')).toBe('impaire'); // ISO week 53 of 2026
+    expect(weekParity('2027-01-04')).toBe('paire'); // ISO week 1 of 2027: not odd twice in a row
+    expect(weekParity('2027-01-11')).toBe('impaire');
+  });
+
+  it('alternates every single week over several years', () => {
+    let monday = '2024-01-01';
+    let previous = weekParity(monday);
+    for (let i = 0; i < 6 * 52 + 10; i++) {
+      monday = addDays(monday, 7);
+      const current = weekParity(monday);
+      expect(current).not.toBe(previous);
+      previous = current;
+    }
   });
 
   it('counts from a reference even week when given', () => {

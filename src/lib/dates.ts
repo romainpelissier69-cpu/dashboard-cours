@@ -1,4 +1,4 @@
-import { addDays as addDaysToDate, differenceInCalendarDays, format, getISOWeek, isWeekend } from 'date-fns';
+import { addDays as addDaysToDate, differenceInCalendarDays, format, isWeekend } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import type { Weekday } from './schemas';
 
@@ -45,15 +45,24 @@ export function startOfWeek(value: string): string {
 
 export type WeekParity = 'paire' | 'impaire';
 
+/** Monday of ISO week 2 of 2026, an even week: the default reference for the week parity. */
+const DEFAULT_EVEN_WEEK = '2026-01-05';
+
 /**
  * Whether the week of `value` is even or odd: counted from the week of `referenceEvenWeek` when
- * given (that week is even), otherwise from the ISO week number.
+ * given (that week is even), otherwise from a fixed even week. Counting from a fixed week keeps
+ * the alternation unbroken at year boundaries (ISO week numbers do not: 2026 has 53 weeks, so
+ * weeks 53 and 1 would both be odd); it matches the ISO parity from 2021 to the end of 2026.
  */
-export function weekParity(value: string, referenceEvenWeek?: string): WeekParity {
-  const index = referenceEvenWeek
-    ? daysBetween(startOfWeek(referenceEvenWeek), startOfWeek(value)) / 7
-    : getISOWeek(parseLocalDate(value));
+export function weekParity(value: string, referenceEvenWeek: string = DEFAULT_EVEN_WEEK): WeekParity {
+  const index = daysBetween(startOfWeek(referenceEvenWeek), startOfWeek(value)) / 7;
   return Math.abs(index) % 2 === 0 ? 'paire' : 'impaire';
+}
+
+/** Number of days in the month of `value` (`YYYY-MM-DD`). */
+export function daysInMonth(value: string): number {
+  const [year, month] = value.split('-').map(Number);
+  return new Date(year, month, 0).getDate();
 }
 
 /** The 7 dates of the week starting on `monday`. */

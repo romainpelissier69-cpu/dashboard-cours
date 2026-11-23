@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../../lib/dates';
 import { calendarEventSchema, DEFAULT_SETTINGS, type CalendarEvent } from '../../lib/schemas';
 import { makeData, makeDeadline, makeFiche } from '../../test/fixtures';
 import { buildPlanInput, generatePlan, planFingerprint } from '../planner/planner';
@@ -49,9 +50,29 @@ describe('eventOccursOn', () => {
   });
 
   it('repeats monthly on the same day of the month', () => {
+    const monthly = event({ date: '2026-03-14', recurrence: { freq: 'monthly' } });
+    expect(eventOccursOn(monthly, '2026-04-14')).toBe(true);
+    expect(eventOccursOn(monthly, '2026-04-15')).toBe(false);
+    expect(eventOccursOn(monthly, '2026-03-13')).toBe(false);
+  });
+
+  it('moves a monthly event of the 29th to 31st to the last day of shorter months', () => {
     const monthly = event({ date: '2026-01-31', recurrence: { freq: 'monthly' } });
+    expect(eventOccursOn(monthly, '2026-02-28')).toBe(true);
+    expect(eventOccursOn(monthly, '2026-02-27')).toBe(false);
     expect(eventOccursOn(monthly, '2026-03-31')).toBe(true);
-    expect(eventOccursOn(monthly, '2026-02-28')).toBe(false);
+    expect(eventOccursOn(monthly, '2026-04-30')).toBe(true);
+    expect(eventOccursOn(monthly, '2026-04-29')).toBe(false);
+    expect(eventOccursOn(monthly, '2028-02-29')).toBe(true); // leap year
+    expect(eventOccursOn(monthly, '2028-02-28')).toBe(false);
+  });
+
+  it('happens once a month, whatever the length of the month', () => {
+    const monthly = event({ date: '2026-01-30', recurrence: { freq: 'monthly' } });
+    const days = Array.from({ length: 365 }, (_, i) => addDays('2026-01-01', i));
+    const hits = days.filter((day) => eventOccursOn(monthly, day));
+    expect(hits).toHaveLength(12);
+    expect(hits.slice(0, 3)).toEqual(['2026-01-30', '2026-02-28', '2026-03-30']);
   });
 
   it('brings a birthday back every year', () => {
