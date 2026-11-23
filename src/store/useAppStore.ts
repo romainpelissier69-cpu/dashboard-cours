@@ -13,7 +13,7 @@ import type {
 import { todayLocal } from '../lib/dates';
 import { applyImport, type ApplyOptions, type ImportPayload } from '../features/importer/importFormat';
 import { createEmptyData, type AppData, type PlanMeta } from './data';
-import { migrate, SCHEMA_VERSION, STORAGE_KEY, type PersistedState } from './migrations';
+import { backupBeforeMigration, migrate, SCHEMA_VERSION, STORAGE_KEY, type PersistedState } from './migrations';
 import * as ops from './operations';
 
 type Actions = {
@@ -106,7 +106,11 @@ export const useAppStore = create<AppState>()(
       version: SCHEMA_VERSION,
       storage: createJSONStorage(() => localStorage),
       partialize: (state): PersistedState => ({ ...pickData(state), planMeta: state.planMeta }),
-      migrate,
+      // Called whenever the stored version differs from SCHEMA_VERSION (update or rollback).
+      migrate: (persisted, version) => {
+        backupBeforeMigration(localStorage, version, todayLocal());
+        return migrate(persisted, version);
+      },
     },
   ),
 );

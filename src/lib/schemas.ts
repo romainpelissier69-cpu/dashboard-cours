@@ -121,7 +121,7 @@ export const settingsSchema = z
     sessionMaxMin: minutesSchema.min(5, 'Au moins 5 minutes'),
     baseMinutesPerFiche: minutesSchema.min(5, 'Au moins 5 minutes'),
     lastExportAt: dateSchema.optional(),
-    /** A day of a week known to be even; without it, the ISO week number decides. */
+    /** A day of a week known to be even; without it, the week of 2026-01-05 is the even reference. */
     referenceEvenWeek: dateSchema.optional(),
   })
   .refine((s) => s.dayStart < s.dayEnd, { message: 'La fin de journée doit être après le début', path: ['dayEnd'] })

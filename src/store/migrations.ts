@@ -1,9 +1,26 @@
 import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from './data';
 
-/** Bump when the persisted shape changes, and add a step in {@link migrate}. */
+/**
+ * Bump when the persisted shape changes, and add a step in {@link migrate} with a test.
+ * Never remove an old step: data saved by any earlier version must still load (conception §5.5).
+ */
 export const SCHEMA_VERSION = 5;
 
+/** NEVER CHANGE: the user's data lives under this key at the production address. */
 export const STORAGE_KEY = 'dashboard-cours:v1';
+
+/** Raw copy of the stored data, taken just before a migration (one copy, replaced by the next one). */
+export const MIGRATION_BACKUP_KEY = 'dashboard-cours:backup-before-migration';
+
+export type MigrationBackup = {
+  /** Local day of the copy (`YYYY-MM-DD`). */
+  savedOn: string;
+  /** Version of the data that was copied, and version of the code that migrated it. */
+  fromVersion: number;
+  toVersion: number;
+  /** Exact content of {@link STORAGE_KEY} before the migration. */
+  raw: string;
+};
 
 /** What is saved in localStorage: the user's data plus derived planner metadata. */
 export type PersistedState = AppData & { planMeta: PlanMeta | null };
@@ -44,4 +61,41 @@ export function migrate(persisted: unknown, fromVersion: number): PersistedState
     data.settings = { ...data.settings, ...(source.settings as Partial<AppData['settings']>) };
   }
   return { ...data, planMeta: readPlanMeta(source.planMeta) };
+}
+
+/**
+ * Copies the raw stored data to {@link MIGRATION_BACKUP_KEY} before it is migrated (newer or older
+ * version than the code), so an update or a rollback can never lose it silently. Never throws.
+ */
+export function backupBeforeMigration(storage: Storage, fromVersion: number, savedOn: string): boolean {
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (raw === null) return false;
+    const backup: MigrationBackup = { savedOn, fromVersion, toVersion: SCHEMA_VERSION, raw };
+    const value = JSON.stringify(backup);
+    try {
+      storage.setItem(MIGRATION_BACKUP_KEY, value);
+    } catch {
+      // Storage full: the previous copy makes room for the new one.
+      storage.removeItem(MIGRATION_BACKUP_KEY);
+      storage.setItem(MIGRATION_BACKUP_KEY, value);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The copy taken before the last migration, if any. */
+export function readMigrationBackup(storage: Storage): MigrationBackup | null {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(MIGRATION_BACKUP_KEY) ?? 'null');
+    if (!isRecord(value)) return null;
+    const { savedOn, fromVersion, toVersion, raw } = value;
+    if (typeof savedOn !== 'string' || typeof fromVersion !== 'number' || typeof toVersion !== 'number' || typeof raw !== 'string')
+      return null;
+    return { savedOn, fromVersion, toVersion, raw };
+  } catch {
+    return null;
+  }
 }
