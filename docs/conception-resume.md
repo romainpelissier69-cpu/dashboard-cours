@@ -4,10 +4,10 @@
 > Dernière mise à jour : 2026-11-23 (finitions de la V1, branche `v1-finitions`).
 
 ## État actuel
-1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) après le merge de la PR `v1-finitions`. Versions : V1, V2 = refonte (P2-M7 à M9), V3 = idées (P2-M10 à M13), conception §12.
+1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) depuis le merge de la PR `v1-finitions` (n° 2). Versions : V1, V2 = refonte (P2-M7 à M9), V3 = idées (P2-M10 à M13), conception §12.
 2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion. Pas de serveur ; les données restent dans le navigateur.
 3. **Écrans** : Aujourd'hui (avec les devoirs), **Agenda** (jour, semaine, mois, liste ; `/semaine` y mène), Planning, Échéances, Matières (et fiches), Importer, Paramètres (avec le calendrier scolaire).
-4. **Qualité** : 289 tests Vitest (33 fichiers), lint et build verts. Bundle JS d'environ 640 kB (avertissement Vite).
+4. **Qualité** : 301 tests Vitest (34 fichiers), lint et build verts. Bundle JS d'environ 640 kB (avertissement Vite).
 5. **Données** : `SCHEMA_VERSION` 6 (6 = préférences facultatives du planificateur dans `settings`) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
 6. **Prochaine étape** : la refonte (V2) : **P2-M7** (moodboard et maquettes), voir conception §12.
 
@@ -49,7 +49,7 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M3 | Vacances scolaires, semaines paires / impaires | **fait** |
 | P2-M4 | Agenda : événements, vues mois et liste | **fait** |
 | P2-M5 | Agenda : vues semaine et jour, devoirs, bilan du soir ; `/semaine` mène à l'Agenda | **fait** |
-| V1-F | Finitions de la V1 : correctifs, protection des données, téléphone, libellés, guide de premier remplissage | **fait** (PR à merger) |
+| V1-F | Finitions de la V1 : correctifs, protection des données, téléphone, libellés, guide de premier remplissage | **fait** (PR n° 2, mergée le 2026-11-23) |
 | P2-M6 | Préférences du planificateur (week-end, pause, sport, plage préférée) et séances manquées | **fait** (même PR) |
 
 Ensuite : P2-M7 à P2-M9 (refonte, V2), puis en V3 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup).

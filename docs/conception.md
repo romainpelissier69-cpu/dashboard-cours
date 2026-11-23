@@ -122,7 +122,7 @@ Profil général, sans donnée personnelle (règle §8.3).
 
 ### §3.4 Production et chiffres clés
 - **URL** : https://dashboard-cours.vercel.app. Vercel déploie automatiquement la branche `main`. Pas de barre Vercel en production (vérifié).
-- **Tests** : 33 fichiers, 289 tests Vitest, tous verts à la fin des finitions de la V1 (2026-11-23), dont le test figé [`frozenBackup.test.ts`](../src/store/frozenBackup.test.ts).
+- **Tests** : 34 fichiers, 301 tests Vitest, tous verts à la fin des finitions de la V1 et de P2-M6 (2026-11-23), dont le test figé [`frozenBackup.test.ts`](../src/store/frozenBackup.test.ts).
 - **Build** : JS 638 kB (200 kB compressé), CSS 23 kB ; précache PWA de 16 fichiers (≈ 660 Kio). Vite signale un fichier de plus de 500 kB (§11, n° 13).
 
 ### §3.5 Limites
@@ -734,7 +734,7 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 
 **Versions** (2026-11-23) : les identifiants de jalons ne changent pas, ils sont rangés par version.
-- **V1** = phase 1 (M0 à M8) + P2-M1 à P2-M5 + correctifs + finitions (V1-F). P2-M6 suit juste après (V1.1).
+- **V1** = phase 1 (M0 à M8) + P2-M1 à P2-M5 + correctifs + finitions (V1-F). P2-M6 (V1.1) est livré avec elle, dans la même PR.
 - **V2** = refonte esthétique (P2-M7 à P2-M9), **sans rien à ressaisir** : elle ne touche ni au store, ni aux schémas, ni à `persist` (§5.5).
 - **V3** = idées validées (P2-M10 à P2-M13) et décisions ouvertes (synchronisation §14 Q6, export .ics §14 Q3).
 
