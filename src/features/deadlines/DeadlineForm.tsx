@@ -6,6 +6,7 @@ import { addDays, formatShortDate, todayLocal } from '../../lib/dates';
 import { newId } from '../../lib/ids';
 import { DEADLINE_TYPES, deadlineSchema, type Deadline, type DeadlineType, type Fiche, type Subject } from '../../lib/schemas';
 import { sortFiches } from '../fiches/fiches';
+import { DEFAULT_DEADLINE_MIN } from '../planner/planner';
 import { sortSubjects } from '../subjects/subjects';
 import { DEADLINE_TYPE_LABELS, WEIGHT_LABELS } from './deadlines';
 
@@ -139,7 +140,7 @@ export function DeadlineForm({ initial, subjects, fiches, onSubmit, onCancel }: 
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Heure" htmlFor={`${prefix}-time`} hint="Facultatif" error={errors.startTime}>
+          <Field label="Heure" htmlFor={`${prefix}-time`} hint="Facultatif ; bloque ce créneau dans le planning" error={errors.startTime}>
             <input
               id={`${prefix}-time`}
               type="time"
@@ -148,12 +149,18 @@ export function DeadlineForm({ initial, subjects, fiches, onSubmit, onCancel }: 
               onChange={(e) => setStartTime(e.target.value)}
             />
           </Field>
-          <Field label="Durée (min)" htmlFor={`${prefix}-duration`} hint="Facultatif" error={errors.durationMin}>
+          <Field
+            label="Durée (min)"
+            htmlFor={`${prefix}-duration`}
+            hint={`Facultatif ; ${DEFAULT_DEADLINE_MIN} min si vide`}
+            error={errors.durationMin}
+          >
             <input
               id={`${prefix}-duration`}
               type="number"
               min={5}
               step={5}
+              placeholder={String(DEFAULT_DEADLINE_MIN)}
               className={inputClass}
               value={durationMin}
               onChange={(e) => setDurationMin(e.target.value)}

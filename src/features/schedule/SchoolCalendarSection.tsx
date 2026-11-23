@@ -154,7 +154,7 @@ export function SchoolCalendarSection() {
         <h3 className="font-semibold">Semaines paires et impaires</h3>
         <p className="mt-1 text-sm text-muted">
           Cette semaine est une semaine <strong className="text-text">{parity}</strong>
-          {reference ? ' (selon ta semaine de référence).' : ' (numéro de semaine officiel).'} Si ton lycée compte autrement,
+          {reference ? ' (selon ta semaine de référence).' : ' (calcul par défaut).'} Si ton lycée compte autrement,
           indique-le :
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -172,10 +172,10 @@ export function SchoolCalendarSection() {
               variant="ghost"
               onClick={() => {
                 updateSettings({ referenceEvenWeek: undefined });
-                showToast('Parité selon le numéro de semaine officiel', undoAction);
+                showToast('Parité selon le calcul par défaut', undoAction);
               }}
             >
-              Revenir au numéro de semaine officiel
+              Revenir au calcul par défaut
             </Button>
           )}
         </div>

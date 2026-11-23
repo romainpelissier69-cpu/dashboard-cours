@@ -57,6 +57,28 @@ describe('parseHomeworkLines', () => {
     ]);
   });
 
+  it('copes with capitals, missing accents, « avant le » and « pour dans »', () => {
+    const lines = [
+      'ANGLAIS : vocabulaire POUR DEMAIN',
+      'Philo pour le 3 decembre',
+      'Philo : dissertation avant le 3 décembre',
+      'PC : TP pour dans 2 semaines',
+      'math exercice 5 pour lundi',
+    ];
+    expect(parse(lines.join('\n')).map((d) => [d.subjectId, d.date, d.title])).toEqual([
+      ['anglais', '2026-11-20', 'Vocabulaire'],
+      ['philosophie', '2026-12-03', 'Devoir'],
+      ['philosophie', '2026-12-03', 'Dissertation'],
+      ['physique-chimie', '2026-12-03', 'TP'],
+      ['maths', '2026-11-23', 'Exercice 5'],
+    ]);
+  });
+
+  it('keeps an unknown subject in the title, with French spacing', () => {
+    expect(parse('SES : lire le chapitre pour mardi')[0]).toMatchObject({ title: 'SES : lire le chapitre', date: '2026-11-24' });
+    expect(parse('SES : lire le chapitre pour mardi')[0]).not.toHaveProperty('subjectId');
+  });
+
   it('prefers the longest subject name', () => {
     expect(parse('Maths expertes : exercice 4 pour mardi')[0]).toMatchObject({ subjectId: 'maths-expertes', date: '2026-11-24' });
   });

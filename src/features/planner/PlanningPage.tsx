@@ -106,8 +106,8 @@ export function PlanningPage() {
             })}
           </ul>
           <p className="mt-2 text-xs text-muted">
-            Libère des créneaux dans Semaine, augmente le temps maximal par jour dans Paramètres, ou passe les fiches déjà sues en
-            « maîtrisée ».
+            Libère des créneaux dans l’Agenda, augmente le temps maximal par jour dans Paramètres, ou passe les fiches déjà sues en
+            « Maîtrisée ».
           </p>
         </Card>
       )}

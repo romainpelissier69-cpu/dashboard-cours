@@ -1,0 +1,171 @@
+{
+  "_comment": "V1, NE PAS MODIFIER. Sauvegarde fictive figée (forme écrite par Zustand persist, SCHEMA_VERSION 5). Voir frozenBackup.test.ts et conception §5.5.",
+  "version": 5,
+  "state": {
+    "subjects": [
+      { "id": "fige-maths", "name": "Maths", "color": "#2563eb", "coef": 7, "teacherId": "fige-prof-maths" },
+      { "id": "fige-philo", "name": "Philosophie", "color": "#0f766e", "coef": 8 }
+    ],
+    "teachers": [
+      {
+        "id": "fige-prof-maths",
+        "name": "M. Exemple",
+        "subjectId": "fige-maths",
+        "expectations": ["Rédaction complète", "Unités"],
+        "pitfalls": ["Oublier le domaine de définition"],
+        "methodNotes": "**Toujours** justifier.\n\n- Étape 1\n- Étape 2",
+        "updatedAt": "2026-11-10"
+      }
+    ],
+    "fiches": [
+      {
+        "id": "fige-maths-2026-11-02-suites",
+        "subjectId": "fige-maths",
+        "title": "Suites numériques — récurrence",
+        "courseDate": "2026-11-02",
+        "contentMd": "# Suites\n\n> Citation « entre guillemets »\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncode avec ``` dedans\n```\n\nÉmoji ✓ et accents àéèùç.",
+        "tags": ["récurrence", "limites"],
+        "status": "moyen",
+        "lastReviewedAt": "2026-11-15"
+      },
+      {
+        "id": "fige-philo-2026-11-05-conscience",
+        "subjectId": "fige-philo",
+        "title": "La conscience",
+        "courseDate": "2026-11-05",
+        "contentMd": "",
+        "tags": [],
+        "status": "a_revoir"
+      }
+    ],
+    "deadlines": [
+      {
+        "id": "fige-ds-maths",
+        "subjectId": "fige-maths",
+        "title": "DS suites",
+        "type": "DS",
+        "date": "2026-12-07",
+        "startTime": "13:45",
+        "durationMin": 110,
+        "weight": 2,
+        "ficheIds": ["fige-maths-2026-11-02-suites"]
+      },
+      {
+        "id": "fige-compo-philo",
+        "subjectId": "fige-philo",
+        "title": "Composition",
+        "type": "composition",
+        "date": "2027-01-04",
+        "weight": 3,
+        "ficheIds": []
+      }
+    ],
+    "busySlots": [
+      {
+        "id": "fige-cours-maths",
+        "weekday": 1,
+        "start": "08:00",
+        "end": "10:00",
+        "kind": "cours",
+        "label": "Maths",
+        "subjectId": "fige-maths",
+        "schoolDaysOnly": true,
+        "weeks": "paire"
+      },
+      { "id": "fige-sport", "weekday": 3, "start": "17:00", "end": "19:30", "kind": "sport", "label": "Gym" }
+    ],
+    "manualBlocks": [{ "id": "fige-bloc", "date": "2026-11-28", "start": "14:00", "end": "16:00", "label": "Match" }],
+    "revisionTasks": [
+      {
+        "id": "fige-ds-maths__fige-maths-2026-11-02-suites__p1",
+        "deadlineId": "fige-ds-maths",
+        "ficheId": "fige-maths-2026-11-02-suites",
+        "date": "2026-11-30",
+        "start": "18:00",
+        "end": "18:30",
+        "pass": 1,
+        "done": true,
+        "pinned": true
+      },
+      {
+        "id": "fige-ds-maths__fige-maths-2026-11-02-suites__p2",
+        "deadlineId": "fige-ds-maths",
+        "ficheId": "fige-maths-2026-11-02-suites",
+        "date": "2026-12-04",
+        "start": "18:00",
+        "end": "18:25",
+        "pass": 2,
+        "done": false
+      }
+    ],
+    "slotExceptions": [
+      { "id": "fige-exc-skip", "slotId": "fige-sport", "date": "2026-12-02", "action": "skip" },
+      {
+        "id": "fige-exc-override",
+        "slotId": "fige-cours-maths",
+        "date": "2026-12-14",
+        "action": "override",
+        "start": "09:00",
+        "end": "11:00",
+        "label": "Maths (salle B12)"
+      }
+    ],
+    "holidays": [{ "id": "fige-noel", "label": "Vacances de Noël", "start": "2026-12-19", "end": "2027-01-03" }],
+    "events": [
+      {
+        "id": "fige-dentiste",
+        "title": "Dentiste",
+        "date": "2026-11-27",
+        "start": "17:30",
+        "end": "18:15",
+        "category": "rdv",
+        "blocksRevision": true,
+        "notes": "Apporter la carte vitale"
+      },
+      {
+        "id": "fige-devoir",
+        "title": "Exercices 12 p. 84",
+        "date": "2026-11-26",
+        "category": "devoir",
+        "blocksRevision": false,
+        "subjectId": "fige-maths",
+        "done": false
+      },
+      {
+        "id": "fige-piano",
+        "title": "Piano",
+        "date": "2026-09-08",
+        "start": "18:00",
+        "end": "19:00",
+        "category": "perso",
+        "recurrence": { "freq": "weekly", "until": "2027-06-29" },
+        "blocksRevision": true
+      },
+      {
+        "id": "fige-anniversaire",
+        "title": "Anniversaire de Léa",
+        "date": "2026-12-04",
+        "category": "anniversaire",
+        "recurrence": { "freq": "yearly" },
+        "blocksRevision": false
+      }
+    ],
+    "journal": [{ "id": "journal-2026-11-20", "date": "2026-11-20", "text": "DS réussi.\nDemain : réviser la philo." }],
+    "settings": {
+      "dayStart": "08:00",
+      "dayEnd": "22:00",
+      "maxMinutesPerDayWeek": 90,
+      "maxMinutesPerDayWeekend": 180,
+      "sessionMinMin": 25,
+      "sessionMaxMin": 50,
+      "baseMinutesPerFiche": 35,
+      "lastExportAt": "2026-11-20",
+      "referenceEvenWeek": "2026-11-09"
+    },
+    "planMeta": {
+      "generatedAt": "2026-11-20T21:00:00.000Z",
+      "alerts": [{ "deadlineId": "fige-compo-philo", "missingMin": 30 }],
+      "fingerprint": "fige-empreinte"
+    }
+  }
+}

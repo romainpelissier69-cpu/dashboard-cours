@@ -30,7 +30,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(5);
+    expect(SCHEMA_VERSION).toBe(6);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -50,6 +50,16 @@ describe('migrate', () => {
     expect(result.holidays).toEqual([]);
     expect(result.events).toEqual([]);
     expect(result.journal).toEqual([]);
+  });
+
+  it('migrates version 5 settings to version 6 without adding or losing anything', () => {
+    const settings = { ...DEFAULT_SETTINGS, dayStart: '08:00', referenceEvenWeek: '2026-11-09', lastExportAt: '2026-11-20' };
+    expect(migrate({ settings }, 5).settings).toEqual(settings);
+    const preferences = { ...settings, dayStartWeekend: '09:30', breakMin: 10, afterSportMin: 30, replanMissed: true };
+    expect(migrate({ settings: { ...preferences, preferredWindow: { start: '17:30', end: '20:00' } } }, 6).settings).toEqual({
+      ...preferences,
+      preferredWindow: { start: '17:30', end: '20:00' },
+    });
   });
 });
 

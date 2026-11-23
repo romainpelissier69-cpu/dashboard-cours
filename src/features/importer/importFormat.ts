@@ -18,11 +18,13 @@ import {
 } from '../../lib/schemas';
 import { formatShortDate } from '../../lib/dates';
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
+import { migrate } from '../../store/migrations';
 import { upsertById, upsertTeacher } from '../../store/operations';
 
 export const IMPORT_FORMAT = 'dashboard-import';
 export const IMPORT_VERSION = 1;
-export const MAX_IMPORT_BYTES = 1_000_000;
+/** Same order of size as the browser storage (about 5 MB): a full backup must always fit. */
+export const MAX_IMPORT_BYTES = 5_000_000;
 
 export const importPayloadSchema = z
   .strictObject({
@@ -74,11 +76,31 @@ export function extractJson(text: string): string {
   return start !== -1 && end > start ? trimmed.slice(start, end + 1) : trimmed;
 }
 
+const TRUNCATED_MESSAGE = 'JSON incomplet : le bloc semble coupé à la fin (accolade ou crochet manquant). Recopie-le en entier.';
+
+/** More `{` / `[` opened than closed outside strings: the block was cut before its end. */
+function hasUnclosedBrackets(source: string): boolean {
+  let depth = 0;
+  let inString = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (inString) {
+      if (char === '\\') index += 1;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === '{' || char === '[') depth += 1;
+    else if (char === '}' || char === ']') depth -= 1;
+  }
+  return depth > 0 || inString;
+}
+
 /** French explanation of a JSON syntax error, with the line and column when the browser gives them. */
-function describeJsonError(error: unknown, source: string): string {
+function describeJsonError(error: unknown, source: string, text = source): string {
   const message = error instanceof Error ? error.message : String(error);
-  if (/end of (json )?(input|data)/i.test(message)) {
-    return 'JSON incomplet : le bloc semble coupé à la fin (accolade ou crochet manquant). Recopie-le en entier.';
+  // An opening ``` fence without its closing one also means the chat answer was cut.
+  const openFenceOnly = /```[\w-]*[ \t]*\r?\n/.test(text) && !/\r?\n[ \t]*```/.test(text);
+  if (/end of (json )?(input|data)/i.test(message) || openFenceOnly || hasUnclosedBrackets(source)) {
+    return TRUNCATED_MESSAGE;
   }
   let line: number | undefined;
   let column: number | undefined;
@@ -146,8 +168,8 @@ const FIELD_LABELS: Record<string, string> = {
   dayEnd: 'fin de journée',
   maxMinutesPerDayWeek: 'révision max. en semaine',
   maxMinutesPerDayWeekend: 'révision max. le week-end',
-  sessionMinMin: 'session minimale',
-  sessionMaxMin: 'session maximale',
+  sessionMinMin: 'séance minimale',
+  sessionMaxMin: 'séance maximale',
   baseMinutesPerFiche: 'temps de base par fiche',
   lastExportAt: 'dernier export',
 };
@@ -198,10 +220,25 @@ export function formatImportIssues(error: z.ZodError, json: unknown): string[] {
   });
 }
 
+/**
+ * A raw copy of the app storage (`{ state, version }`, like the copy taken before a migration)
+ * becomes a full backup in the import format; anything else is returned unchanged.
+ */
+function fromStoredCopy(json: unknown): unknown {
+  if (typeof json !== 'object' || json === null || 'format' in json) return json;
+  const { state, version } = json as { state?: unknown; version?: unknown };
+  if (typeof state !== 'object' || state === null || typeof version !== 'number') return json;
+  const { planMeta: _planMeta, ...data } = migrate(state, version);
+  void _planMeta;
+  const { createdAt: _createdAt, ...payload } = buildExport(data, '');
+  void _createdAt;
+  return payload;
+}
+
 /** Parses and validates pasted text or a file: size, JSON syntax, strict schema. */
 export function parseImport(text: string): ParseResult {
   if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
-    return { ok: false, errors: ['Bloc trop volumineux (1 Mo maximum).'] };
+    return { ok: false, errors: ['Bloc trop volumineux (5 Mo maximum).'] };
   }
   const source = extractJson(text);
   if (!source) return { ok: false, errors: ['Le bloc est vide.'] };
@@ -209,8 +246,9 @@ export function parseImport(text: string): ParseResult {
   try {
     json = JSON.parse(source);
   } catch (error) {
-    return { ok: false, errors: [describeJsonError(error, source)] };
+    return { ok: false, errors: [describeJsonError(error, source, text)] };
   }
+  json = fromStoredCopy(json);
   const result = importPayloadSchema.safeParse(json);
   if (!result.success) return { ok: false, errors: formatImportIssues(result.error, json) };
   return { ok: true, payload: result.data };

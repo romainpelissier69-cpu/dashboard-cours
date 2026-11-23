@@ -1,6 +1,6 @@
 import { daysBetween } from './dates';
 
-export const BACKUP_REMINDER_DAYS = 14;
+export const BACKUP_REMINDER_DAYS = 7;
 
 /**
  * A reminder is shown when there is data to lose and the last export is missing
@@ -20,5 +20,15 @@ export async function requestPersistentStorage(): Promise<boolean> {
     return await navigator.storage.persist();
   } catch {
     return false;
+  }
+}
+
+/** Whether the browser already protects local data from automatic eviction (null: unknown). */
+export async function isStoragePersisted(): Promise<boolean | null> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.persisted) return null;
+  try {
+    return await navigator.storage.persisted();
+  } catch {
+    return null;
   }
 }

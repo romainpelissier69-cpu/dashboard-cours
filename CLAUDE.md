@@ -14,6 +14,13 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - En cas d'ambiguïté sur le produit, pose UNE question courte plutôt que de deviner.
 - Ne jamais mettre de secret, de clé d'API ou de donnée personnelle dans le dépôt.
 
+## Données de Romain : ne jamais les perdre (règle permanente, conception §5.5)
+- Ne jamais changer `STORAGE_KEY` (`dashboard-cours:v1`) ni l'adresse de production : les données vivent là.
+- Tout changement de forme des données = nouvelle `SCHEMA_VERSION` + étape dans `migrate` + test. Ne jamais supprimer une ancienne étape.
+- Un champ ajouté est optionnel ou reçoit une valeur par défaut ; une collection ajoutée démarre vide.
+- La refonte graphique (V2) ne touche ni au store, ni aux schémas, ni à `persist`.
+- `src/test/fixtures/v1-backup.json` est figé (« V1, ne pas modifier ») : `frozenBackup.test.ts` doit rester vert. S'il casse, corrige le code, jamais la sauvegarde.
+
 ## Stack (décidée, ne pas changer)
 React 18 + TypeScript + Vite · Tailwind CSS · framer-motion · lucide-react · Zustand (avec `persist`) · react-router en `HashRouter` · date-fns (locale `fr`) · zod · vite-plugin-pwa · Vitest.
 Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent dans le navigateur (localStorage via Zustand persist).

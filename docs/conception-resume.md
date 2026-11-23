@@ -1,15 +1,15 @@
 # Résumé de conception — à lire au début de chaque session
 
 > Résumé de [conception.md](conception.md), qui fait foi en cas de doute. Il est mis à jour à la fin de chaque jalon.
-> Dernière mise à jour : 2026-11-19 (P2-M1 à P2-M5 faits, nuit en autonomie).
+> Dernière mise à jour : 2026-11-23 (finitions de la V1, branche `v1-finitions`).
 
 ## État actuel
-1. **Phase 1 (v1) terminée** : jalons M0 à M8, en ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`).
+1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) depuis le merge de la PR `v1-finitions` (n° 2). Versions : V1, V2 = refonte (P2-M7 à M9), V3 = idées (P2-M10 à M13), conception §12.
 2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion. Pas de serveur ; les données restent dans le navigateur.
 3. **Écrans** : Aujourd'hui (avec les devoirs), **Agenda** (jour, semaine, mois, liste ; `/semaine` y mène), Planning, Échéances, Matières (et fiches), Importer, Paramètres (avec le calendrier scolaire).
-4. **Qualité** : 258 tests Vitest (29 fichiers), lint et build verts. Bundle JS d'environ 600 kB (avertissement Vite).
-5. **Données** : `SCHEMA_VERSION` 5 ; nouvelles collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1).
-6. **Prochaine étape** : **P2-M6** (préférences du planificateur), voir conception §12. Rien n'est encore poussé sur GitHub depuis `321e7e7`.
+4. **Qualité** : 301 tests Vitest (34 fichiers), lint et build verts. Bundle JS d'environ 640 kB (avertissement Vite).
+5. **Données** : `SCHEMA_VERSION` 6 (6 = préférences facultatives du planificateur dans `settings`) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
+6. **Prochaine étape** : la refonte (V2) : **P2-M7** (moodboard et maquettes), voir conception §12.
 
 ## Les 10 règles d'or
 1. **Langues** : réponses et interface en français ; code, fichiers et commits en anglais.
@@ -18,9 +18,9 @@
 4. **Types et données** : les types viennent des schémas zod (`src/lib/schemas.ts`) ; toute modification passe par une opération pure (`src/store/operations.ts`).
 5. **Dates et heures** : `YYYY-MM-DD` et `HH:mm` ; jamais de `Date` sérialisée.
 6. **Design** : uniquement via les tokens (`src/ui/tokens.ts`) et les composants de `src/ui` ; contrastes testés (`tokens.test.ts`) ; Markdown sans HTML.
-7. **Évolution des données** : changer la forme persistée impose une migration (`SCHEMA_VERSION`) ; changer le format d'import impose de mettre à jour le schéma d'import, `docs/examples` et la consigne du Projet Claude (conception §5.5).
+7. **Évolution des données** (règles permanentes, conception §5.5) : ne jamais changer `STORAGE_KEY` ni l'adresse de production ; changer la forme persistée impose `SCHEMA_VERSION` + étape de migration + test, sans jamais supprimer d'ancienne étape ; la V2 ne touche ni au store, ni aux schémas, ni à `persist` ; `frozenBackup.test.ts` reste vert. Changer le format d'import impose de mettre à jour le schéma d'import, `docs/examples` et la consigne du Projet Claude (`docs/prompts-et-consignes/01-consigne-projet-claude.md`).
 8. **Dépendances** : aucune nouvelle dépendance sans l'accord de Romain.
-9. **Terminé** = lint + test + build verts, vérification dans le navigateur **en local seulement** (jamais de données de test en production), doc mise à jour, un commit par jalon, `git push` seulement sur demande.
+9. **Terminé** = lint + test + build verts, vérification dans le navigateur **en local seulement** (jamais de données de test en production), doc mise à jour, un commit par jalon, `git push` seulement sur demande. Mise en production : branche, PR, aperçu Vercel, sauvegarde, merge par Romain (conception §8.4).
 10. **Données personnelles** : jamais dans le dépôt. Elles vivent dans un fichier d'import hors dépôt (`Documents\dashboard-cours-donnees`).
 
 **Déroulé d'un jalon** : plan court et attente du « ok », ou, en mode autonomie, plan en une ligne puis on avance (notification seulement si blocage). Plusieurs jalons possibles par session.
@@ -49,10 +49,13 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M3 | Vacances scolaires, semaines paires / impaires | **fait** |
 | P2-M4 | Agenda : événements, vues mois et liste | **fait** |
 | P2-M5 | Agenda : vues semaine et jour, devoirs, bilan du soir ; `/semaine` mène à l'Agenda | **fait** |
+| V1-F | Finitions de la V1 : correctifs, protection des données, téléphone, libellés, guide de premier remplissage | **fait** (PR n° 2, mergée le 2026-11-23) |
+| P2-M6 | Préférences du planificateur (week-end, pause, sport, plage préférée) et séances manquées | **fait** (même PR) |
 
-Ensuite : P2-M6 (préférences du planificateur), P2-M7 à P2-M9 (refonte premium), puis P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup).
+Ensuite : P2-M7 à P2-M9 (refonte, V2), puis en V3 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup).
 
-## Décisions récentes (2026-11-19, conception §13 et §14)
+## Décisions récentes (conception §13 et §14)
+- 2026-11-23 : versions V1 / V2 / V3 ; 29 février → 28 ; import jusqu'à 5 Mo ; copie avant migration ; P2-M6 fait avec la V1 (préférences facultatives, inactives par défaut).
 - L'**Agenda** (vues jour, semaine, mois, liste) remplace Semaine ; il contient un **bilan du soir** (journal du jour + devoirs analysés localement, ajoutés au calendrier).
 - Composants faits maison ; vacances saisies à la main ; parité par une semaine de référence ; un événement avec horaire bloque la révision par défaut.
 - Idées retenues après l'Agenda : notes et moyennes avec graphiques, formules (KaTeX), mode séance, Parcoursup.
@@ -72,6 +75,7 @@ Ensuite : P2-M6 (préférences du planificateur), P2-M7 à P2-M9 (refonte premiu
 | Modèle de données, persistance, migrations | §5 |
 | Modifier le planificateur | §6.1, §11, §12 |
 | Import / export, contrat avec le chat Claude | §6.2, §6.3, `docs/examples/README.md`, `docs/prompts-et-consignes/` |
+| Protection des données, mise en production | §5.4, §5.5, §8.4 |
 | Markdown des fiches | §6.4, §14 Q4 |
 | Règles de code, définition de « terminé », pièges | §7 |
 | Façon de travailler ensemble, modèle de prompt | §8 |

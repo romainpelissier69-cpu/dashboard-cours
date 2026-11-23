@@ -19,7 +19,8 @@ un objet au format suivant, sans aucun autre champ (les champs inconnus sont ref
   "fiches":    [ { "id", "subjectId", "title", "courseDate": "AAAA-MM-JJ", "contentMd": markdown, "tags": [texte], "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ" } ],
   "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche] } ],
   "events":    [ { "id", "title", "date": "AAAA-MM-JJ", "start"?: "HH:mm", "end"?: "HH:mm", "category": "perso" | "rdv" | "sortie" | "anniversaire" | "devoir" | "autre", "recurrence"?: { "freq": "weekly" | "monthly" | "yearly", "until"?: "AAAA-MM-JJ" }, "blocksRevision": true | false, "subjectId"?, "done"?: true | false, "notes"? } ],
-  "holidays":  [ { "id", "label", "start": "AAAA-MM-JJ", "end": "AAAA-MM-JJ" } ]
+  "holidays":  [ { "id", "label", "start": "AAAA-MM-JJ", "end": "AAAA-MM-JJ" } ],
+  "busySlots": [ { "id", "weekday": 1 à 7 (1 = lundi), "start": "HH:mm", "end": "HH:mm", "kind": "cours" | "sport" | "autre", "label", "subjectId"?, "schoolDaysOnly"?: true, "weeks"?: "paire" | "impaire" } ]
 }
 
 Règles :
@@ -34,8 +35,14 @@ Règles :
 - Un devoir est un événement "category": "devoir" avec "subjectId", "done": false et "blocksRevision": false.
 - "blocksRevision": true seulement pour un événement avec horaire qui empêche de réviser (rendez-vous, sortie).
 - L'import ne supprime rien : n'envoie que ce qui est nouveau ou modifié.
+- Emploi du temps ("busySlots", créneaux qui reviennent chaque semaine) : un créneau par cours, et des heures consécutives
+  de la même matière forment un seul créneau. Cours : "kind": "cours" avec "subjectId". Sport : "kind": "sport".
+  Trajet ou autre : "kind": "autre", avec "schoolDaysOnly": true s'il n'a lieu que les jours de cours.
+  Cours une semaine sur deux : "weeks": "paire" ou "impaire". Id : <type>-<matière ou sujet>-<jour>-<HHmm>
+  (ex. cours-maths-lun-0800).
+- Ne produis jamais "settings" : je règle le planning moi-même dans l'application.
 ```
 
-Le format accepte aussi les autres listes de la sauvegarde (`busySlots` avec `weeks`? et `schoolDaysOnly`?, `manualBlocks`,
-`slotExceptions`, `revisionTasks`, `journal`, `settings`) : le chat n'a en général pas à les produire.
+Le format accepte aussi les autres listes de la sauvegarde (`manualBlocks`, `slotExceptions`, `revisionTasks`, `journal`,
+`settings`) : le chat n'a pas à les produire.
 Des fichiers d'exemple sont dans [`../examples`](../examples/README.md).

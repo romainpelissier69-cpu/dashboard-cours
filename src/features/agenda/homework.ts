@@ -178,7 +178,7 @@ export function findDueDate(line: string, today: string): { date: string; found:
     { regex: /(?:pour |a rendre |a faire )?(?:l')?apres[\s-]demain/, date: () => addDays(today, 2) },
     { regex: /(?:pour |a rendre |a faire )?demain/, date: () => addDays(today, 1) },
     {
-      regex: /dans (\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix) (jours?|semaines?)/,
+      regex: /(?:pour |a rendre |a faire )?dans (\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix) (jours?|semaines?)/,
       date: (m) => {
         const count = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
         return addDays(today, m[2].startsWith('semaine') ? count * 7 : count);
@@ -230,7 +230,8 @@ function cleanTitle(line: string, parts: Found[]): string {
   const cleaned = text
     .replace(/\s+/g, ' ')
     .replace(/^[\s:,;.\-–—]+|[\s:,;\-–—]+$/g, '')
-    .replace(/\s+([,.;:])/g, '$1')
+    // French typography: no space before a comma or a full stop, but one before « : » and « ; ».
+    .replace(/\s+([,.])/g, '$1')
     .trim();
   return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : '';
 }

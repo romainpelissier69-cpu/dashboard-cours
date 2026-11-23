@@ -15,6 +15,7 @@ Installe d'abord l'app, puis fais l'import **dans l'app installée** (celle que 
 - **Android** : ouvre le site dans **Chrome** → menu **⋮** → **Installer l'application** (ou « Ajouter à l'écran d'accueil »).
 
 L'app installée garde aussi mieux ses données : iPhone peut effacer celles d'un simple site non utilisé pendant plusieurs jours.
+Pour vérifier : Paramètres → **Stockage** → « Protection contre l'effacement automatique : activée ».
 
 ## Étape 1 : exporter sur le PC
 

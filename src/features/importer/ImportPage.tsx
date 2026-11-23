@@ -134,7 +134,7 @@ export function ImportPage() {
               )}
               {text && (
                 <span className={`ml-auto text-xs ${bytes > MAX_IMPORT_BYTES ? 'text-danger' : 'text-muted'}`}>
-                  {Math.ceil(bytes / 1024)} Ko / 1 Mo max.
+                  {Math.ceil(bytes / 1024)} ko / 5 Mo max.
                 </span>
               )}
             </div>

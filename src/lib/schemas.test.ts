@@ -5,7 +5,7 @@ import {
   DEFAULT_SETTINGS,
   deadlineSchema,
   ficheSchema,
-  formatIssues,
+  formatPath,
   settingsSchema,
   subjectSchema,
   timeSchema,
@@ -68,12 +68,8 @@ describe('settingsSchema', () => {
   });
 });
 
-describe('formatIssues', () => {
-  it('builds a readable French path', () => {
-    const result = ficheSchema.array().safeParse([makeFiche(), makeFiche({ courseDate: '2026-13-01' })]);
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(formatIssues(result.error)).toContain('[1].courseDate : Date inexistante');
-    }
+describe('formatPath', () => {
+  it('builds a readable path', () => {
+    expect(formatPath(['fiches', 1, 'courseDate'])).toBe('fiches[1].courseDate');
   });
 });

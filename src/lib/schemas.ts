@@ -121,10 +121,28 @@ export const settingsSchema = z
     sessionMaxMin: minutesSchema.min(5, 'Au moins 5 minutes'),
     baseMinutesPerFiche: minutesSchema.min(5, 'Au moins 5 minutes'),
     lastExportAt: dateSchema.optional(),
-    /** A day of a week known to be even; without it, the ISO week number decides. */
+    /** A day of a week known to be even; without it, the week of 2026-01-05 is the even reference. */
     referenceEvenWeek: dateSchema.optional(),
+    // Planner preferences (P2-M6). All optional: without them, the planner behaves as before.
+    /** Start of the planning window on Saturday and Sunday (`dayStart` when absent). */
+    dayStartWeekend: timeSchema.optional(),
+    /** Free minutes kept between two revision sessions. */
+    breakMin: minutesSchema.max(120, '120 minutes au plus').optional(),
+    /** Free minutes kept after each sport slot. */
+    afterSportMin: minutesSchema.max(240, '240 minutes au plus').optional(),
+    /** Sessions are placed in this window first, then anywhere else in the day. */
+    preferredWindow: z
+      .strictObject({ start: timeSchema, end: timeSchema })
+      .refine((w) => w.start < w.end, { message: 'La fin doit être après le début', path: ['end'] })
+      .optional(),
+    /** Missed sessions (past and not done) of upcoming deadlines are planned again. */
+    replanMissed: z.boolean().optional(),
   })
   .refine((s) => s.dayStart < s.dayEnd, { message: 'La fin de journée doit être après le début', path: ['dayEnd'] })
+  .refine((s) => !s.dayStartWeekend || s.dayStartWeekend < s.dayEnd, {
+    message: 'Le début du week-end doit être avant la fin de journée',
+    path: ['dayStartWeekend'],
+  })
   .refine((s) => s.sessionMinMin <= s.sessionMaxMin, {
     message: 'La durée maximale doit être supérieure ou égale à la durée minimale',
     path: ['sessionMaxMin'],
@@ -245,12 +263,4 @@ export function formatPath(path: readonly PropertyKey[]): string {
   return path
     .map((part, index) => (typeof part === 'number' ? `[${part}]` : `${index === 0 ? '' : '.'}${String(part)}`))
     .join('');
-}
-
-/** Formats zod issues as French messages with their field path, e.g. `fiches[2].courseDate : Date inexistante`. */
-export function formatIssues(error: z.ZodError): string[] {
-  return error.issues.map((issue) => {
-    const path = formatPath(issue.path);
-    return path ? `${path} : ${issue.message}` : issue.message;
-  });
 }

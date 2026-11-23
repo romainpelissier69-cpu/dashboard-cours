@@ -25,12 +25,15 @@ export function HomeworkCard({ today }: { today: string }) {
             const subject = event.subjectId ? subjectById.get(event.subjectId) : undefined;
             return (
               <li key={event.id} className="flex items-center gap-3 px-4 py-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={event.done === true}
-                  onChange={() => toggleEventDone(event.id)}
-                  aria-label={`${event.title}${subject ? ` (${subject.name})` : ''} : fait`}
-                />
+                <label className="-m-3.5 flex cursor-pointer items-center p-3.5">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-primary"
+                    checked={event.done === true}
+                    onChange={() => toggleEventDone(event.id)}
+                    aria-label={`${event.title}${subject ? ` (${subject.name})` : ''} : fait`}
+                  />
+                </label>
                 <span className={`min-w-0 flex-1 ${event.done ? 'text-muted line-through' : ''}`}>
                   {subject && (
                     <span className="font-medium">

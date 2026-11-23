@@ -14,9 +14,9 @@ describe('needsBackupReminder', () => {
     expect(needsBackupReminder({ hasData: true, today })).toBe(true);
   });
 
-  it('reminds only after 14 days', () => {
-    expect(needsBackupReminder({ hasData: true, today, lastExportAt: '2026-11-04' })).toBe(false);
-    expect(needsBackupReminder({ hasData: true, today, lastExportAt: '2026-11-03' })).toBe(true);
+  it('reminds only after 7 days', () => {
+    expect(needsBackupReminder({ hasData: true, today, lastExportAt: '2026-11-11' })).toBe(false);
+    expect(needsBackupReminder({ hasData: true, today, lastExportAt: '2026-11-10' })).toBe(true);
   });
 });
 
