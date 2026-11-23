@@ -1,6 +1,6 @@
 import { daysBetween } from './dates';
 
-export const BACKUP_REMINDER_DAYS = 14;
+export const BACKUP_REMINDER_DAYS = 7;
 
 /**
  * A reminder is shown when there is data to lose and the last export is missing

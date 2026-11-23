@@ -109,7 +109,7 @@ Profil général, sans donnée personnelle (règle §8.3).
 | `*` | — | Redirection vers `/` |
 
 ### §3.3 Comportements transversaux
-- **Rappel de sauvegarde** : affiché quand il y a des données et aucun export depuis plus de 14 jours, sauf sur Paramètres ([`BackupReminder.tsx`](../src/features/settings/BackupReminder.tsx)).
+- **Rappel de sauvegarde** : affiché quand il y a des données et aucun export depuis plus de 7 jours, sauf sur Paramètres ([`BackupReminder.tsx`](../src/features/settings/BackupReminder.tsx)).
 - **Stockage persistant** : l'application demande `navigator.storage.persist()` au démarrage ([`main.tsx`](../src/main.tsx)).
 - **Accessibilité** :
   - bouton « Aller au contenu » au premier Tab ;
@@ -371,7 +371,7 @@ Les id commencent par `exemple-` pour ne jamais écraser de vraies données. [`e
 | [`schedule.ts`](../src/features/schedule/schedule.ts) | `dayItems` (éléments d'un jour pour la grille), `gridRange` (heures affichées), `layoutLanes` (éléments qui se chevauchent placés côte à côte), `sortBusySlots`, `sortManualBlocks`, libellés (jours, types, passes) |
 | [`fiches.ts`](../src/features/fiches/fiches.ts) | `STATUS_LABELS`, `STATUS_TONES`, `sortFiches`, `createFiche`, `countByStatus` |
 | [`subjects.ts`](../src/features/subjects/subjects.ts) | `SUBJECT_COLORS` (8 pastels), `pickSubjectColor`, `sortSubjects` |
-| [`backup.ts`](../src/lib/backup.ts) | `needsBackupReminder` (14 jours), `requestPersistentStorage` |
+| [`backup.ts`](../src/lib/backup.ts) | `needsBackupReminder` (7 jours), `requestPersistentStorage` |
 | [`dates.ts`](../src/lib/dates.ts) | dates locales, `addDays`, `weekdayOf`, `startOfWeek`, formats français (« mardi 1er décembre 2026 ») |
 | [`time.ts`](../src/lib/time.ts) | `toMinutes`, `fromMinutes`, `formatMinutes` (« 1 h 30 »), `overlaps`, `subtractIntervals` |
 | [`text.ts`](../src/lib/text.ts), [`ids.ts`](../src/lib/ids.ts), [`color.ts`](../src/lib/color.ts) | `capitalizeFirst`, `parseLines`, `parseTags` ; `slugify`, `newId` ; `contrastRatio` (WCAG) |
