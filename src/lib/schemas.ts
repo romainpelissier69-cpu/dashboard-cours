@@ -246,11 +246,3 @@ export function formatPath(path: readonly PropertyKey[]): string {
     .map((part, index) => (typeof part === 'number' ? `[${part}]` : `${index === 0 ? '' : '.'}${String(part)}`))
     .join('');
 }
-
-/** Formats zod issues as French messages with their field path, e.g. `fiches[2].courseDate : Date inexistante`. */
-export function formatIssues(error: z.ZodError): string[] {
-  return error.issues.map((issue) => {
-    const path = formatPath(issue.path);
-    return path ? `${path} : ${issue.message}` : issue.message;
-  });
-}
