@@ -3,6 +3,7 @@ import { GraduationCap } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
 import { Toaster } from '../ui/Toaster';
 import { navItems } from './navigation';
+import { UpdateNotice } from './UpdateNotice';
 
 const MAIN_ID = 'contenu';
 
@@ -46,6 +47,7 @@ export function Layout() {
       </aside>
       <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 focus:outline-none md:px-8">
         <div className="mx-auto max-w-5xl">
+          <UpdateNotice />
           <BackupReminder />
           <Outlet />
         </div>
