@@ -18,6 +18,11 @@
     "maxMinutesPerDayWeekend": 180,
     "sessionMinMin": 20,
     "sessionMaxMin": 45,
-    "baseMinutesPerFiche": 30
+    "baseMinutesPerFiche": 30,
+    "dayStartWeekend": "10:00",
+    "breakMin": 10,
+    "afterSportMin": 30,
+    "preferredWindow": { "start": "17:30", "end": "20:30" },
+    "replanMissed": true
   }
 }

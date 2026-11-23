@@ -464,3 +464,98 @@ describe('pinned tasks and slot exceptions', () => {
     expect(planFingerprint(withException)).not.toBe(planFingerprint(data));
   });
 });
+
+describe('planner preferences (P2-M6)', () => {
+  const withSettings = (patch: Partial<typeof DEFAULT_SETTINGS>, overrides: Partial<PlanInput> = {}) =>
+    generatePlan(input({ settings: { ...DEFAULT_SETTINGS, ...patch }, ...overrides }));
+  const tomorrowExam = { deadlines: [makeDeadline({ date: '2026-11-17' })] };
+  const placed = (tasks: RevisionTask[]) => tasks.map((t) => [t.ficheId, t.date, t.start, t.end]);
+
+  it('starts later on weekends', () => {
+    const plan = withSettings({ dayStartWeekend: '10:00' }, { deadlines: [makeDeadline({ date: '2026-11-23' })], fiches: [makeFiche()] });
+    // Pass 3 targets Sunday 22 (J-1): it starts at 10:00, not at the weekday start (07:30).
+    expect(plan.tasks.map((t) => [t.pass, t.date, t.start])).toEqual([
+      [1, '2026-11-16', '07:30'],
+      [2, '2026-11-20', '07:30'],
+      [3, '2026-11-22', '10:00'],
+    ]);
+    for (const task of plan.tasks.filter((t) => isWeekendDate(t.date))) expect(task.start >= '10:00').toBe(true);
+  });
+
+  it('keeps a break between two sessions', () => {
+    const fiches = [makeFiche(), makeFiche({ id: 'fiche-2', status: 'maitrise' })];
+    expect(placed(withSettings({}, { ...tomorrowExam, fiches, now: '18:02' }).tasks)).toEqual([
+      ['fiche-1', TODAY, '18:05', '18:50'],
+      ['fiche-2', TODAY, '18:50', '19:10'],
+    ]);
+    expect(placed(withSettings({ breakMin: 10 }, { ...tomorrowExam, fiches, now: '18:02' }).tasks)).toEqual([
+      ['fiche-1', TODAY, '18:05', '18:50'],
+      ['fiche-2', TODAY, '19:00', '19:20'],
+    ]);
+  });
+
+  it('keeps free time after sport', () => {
+    const busySlots: BusySlot[] = [{ id: 'gym', weekday: 1, start: '18:00', end: '19:00', kind: 'sport', label: 'Gym' }];
+    const base = { ...tomorrowExam, fiches: [makeFiche()], busySlots, now: '18:30' };
+    expect(withSettings({}, base).tasks[0]).toMatchObject({ start: '19:00' });
+    expect(withSettings({ afterSportMin: 30 }, base).tasks[0]).toMatchObject({ start: '19:30' });
+    // Other busy slots (lessons) get no extra time.
+    const lesson = { ...base, busySlots: [{ ...busySlots[0], kind: 'cours' as const }] };
+    expect(withSettings({ afterSportMin: 30 }, lesson).tasks[0]).toMatchObject({ start: '19:00' });
+  });
+
+  it('fills the preferred window first, then the rest of the day', () => {
+    const fiches = [makeFiche(), makeFiche({ id: 'fiche-2' })];
+    expect(placed(withSettings({ preferredWindow: { start: '17:00', end: '17:50' } }, { ...tomorrowExam, fiches }).tasks)).toEqual([
+      ['fiche-2', TODAY, '07:30', '08:15'],
+      ['fiche-1', TODAY, '17:00', '17:45'],
+    ]);
+  });
+
+  describe('missed sessions', () => {
+    const exam = makeDeadline({ date: '2026-11-20' });
+    const missed = task({ id: 'ds-1__fiche-1__p1', date: '2026-11-13', start: '18:00', end: '18:45' });
+
+    it('keeps them in the past by default', () => {
+      const plan = withSettings({}, { deadlines: [exam], fiches: [makeFiche()], existingTasks: [missed] });
+      expect(plan.tasks.map((t) => [t.pass, t.date])).toEqual([
+        [1, '2026-11-13'],
+        [2, '2026-11-17'],
+        [3, '2026-11-19'],
+      ]);
+    });
+
+    it('plans them again when the option is on', () => {
+      const plan = withSettings({ replanMissed: true }, { deadlines: [exam], fiches: [makeFiche()], existingTasks: [missed] });
+      // Nothing was revised yet: the full first pass comes back, on the next possible targets (J-3, J-1).
+      expect(plan.tasks.map((t) => [t.id, t.date])).toEqual([
+        ['ds-1__fiche-1__p1', '2026-11-17'],
+        ['ds-1__fiche-1__p2', '2026-11-19'],
+      ]);
+    });
+
+    it('leaves done, pinned, ongoing and past-deadline sessions alone', () => {
+      const done = { ...missed, done: true };
+      const pinned = { ...missed, pinned: true };
+      for (const kept of [done, pinned]) {
+        const plan = withSettings({ replanMissed: true }, { deadlines: [exam], fiches: [makeFiche()], existingTasks: [kept] });
+        expect(plan.tasks[0]).toEqual(kept);
+      }
+      const ongoing = task({ id: 'ds-1__fiche-1__p1', date: TODAY, start: '10:00', end: '10:45' });
+      const during = withSettings({ replanMissed: true }, { deadlines: [exam], fiches: [makeFiche()], existingTasks: [ongoing], now: '10:30' });
+      expect(during.tasks).toContainEqual(ongoing);
+      const after = withSettings({ replanMissed: true }, { deadlines: [exam], fiches: [makeFiche()], existingTasks: [ongoing], now: '11:00' });
+      expect(after.tasks).not.toContainEqual(ongoing);
+
+      const pastExam = makeDeadline({ date: '2026-11-14' });
+      const history = withSettings({ replanMissed: true }, { deadlines: [pastExam], fiches: [makeFiche()], existingTasks: [missed] });
+      expect(history.tasks).toEqual([missed]);
+    });
+  });
+
+  it('changes the fingerprint only when a preference is used', () => {
+    const data = makeData();
+    expect(planFingerprint({ ...data, settings: { ...data.settings, replanMissed: false } })).toBe(planFingerprint(data));
+    expect(planFingerprint({ ...data, settings: { ...data.settings, breakMin: 10 } })).not.toBe(planFingerprint(data));
+  });
+});

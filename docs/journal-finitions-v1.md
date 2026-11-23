@@ -26,12 +26,24 @@ Chaque ligne = un changement visible ou un correctif, avec son commit. Pour annu
 | 17 | — | Tests ajoutés : examen du jour déjà passé, passage 2026 → 2027 (semaine 53), passage à l'heure d'été 2027 | Passe de tests §3.E | `006cba8` |
 | 18 | La consigne du Projet Claude ne décrivait pas l'emploi du temps | Elle décrit `busySlots` (cours, sport, trajets, semaines paires) et interdit `settings` | Premier remplissage à partir d'une photo d'emploi du temps | `c350276` |
 
+## P2-M6 : préférences du planificateur
+
+Paramètres → Planning de révision → **Préférences (facultatif)**. Rien ne change tant qu'elles sont vides.
+
+- **Début de journée le week-end** : aucune séance avant cette heure le samedi et le dimanche.
+- **Pause entre deux séances** : minutes libres entre deux séances.
+- **Délai après le sport** : minutes libres après chaque créneau de sport.
+- **Plage préférée** : les séances y vont d'abord, puis dans le reste de la journée (le jour visé reste prioritaire).
+- **Reproposer les séances manquées** : une séance passée non cochée est replacée avant son échéance à la régénération.
+
+Données : `SCHEMA_VERSION` 6, sans rien à transformer ; la copie de sécurité est faite au premier lancement (vérifié en local avec la sauvegarde figée). Tests : 8 tests du planificateur, test de migration, test de parcours du formulaire.
+
 ## Choix faits en hésitant (le plus simple et le plus prévisible)
 
 - **Une seule copie avant migration**, remplacée par la suivante, plutôt qu'une copie par version : le stockage ne grossit pas à chaque mise à jour. Si le stockage est plein, l'ancienne copie est d'abord effacée pour faire de la place.
 - **Échéance sans heure** : pas d'heure par défaut inventée (un DS sans heure reste sans heure) ; le formulaire explique la conséquence.
 - **Apostrophes** : l'interface mélange ' et ’. Je ne les ai pas uniformisées : beaucoup de fichiers et de tests touchés pour un gain invisible. À faire avec la refonte (V2).
-- **P2-M6 non commencé** : la V1 est livrée sans lui ; c'est le premier jalon à faire avant la refonte.
+- **P2-M6** : fait à la demande de Romain, dans la même PR (voir ci-dessous).
 
 ## Vérifications faites
 

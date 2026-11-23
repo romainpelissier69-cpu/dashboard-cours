@@ -4,12 +4,12 @@
 > Dernière mise à jour : 2026-11-23 (finitions de la V1, branche `v1-finitions`).
 
 ## État actuel
-1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) après le merge de la PR `v1-finitions`. Versions : V1, V2 = refonte (P2-M7 à M9), V3 = idées (P2-M10 à M13), conception §12.
+1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) après le merge de la PR `v1-finitions`. Versions : V1, V2 = refonte (P2-M7 à M9), V3 = idées (P2-M10 à M13), conception §12.
 2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion. Pas de serveur ; les données restent dans le navigateur.
 3. **Écrans** : Aujourd'hui (avec les devoirs), **Agenda** (jour, semaine, mois, liste ; `/semaine` y mène), Planning, Échéances, Matières (et fiches), Importer, Paramètres (avec le calendrier scolaire).
 4. **Qualité** : 289 tests Vitest (33 fichiers), lint et build verts. Bundle JS d'environ 640 kB (avertissement Vite).
-5. **Données** : `SCHEMA_VERSION` 5 ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
-6. **Prochaine étape** : **P2-M6** (préférences du planificateur, V1.1), puis la refonte (V2). Voir conception §12.
+5. **Données** : `SCHEMA_VERSION` 6 (6 = préférences facultatives du planificateur dans `settings`) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
+6. **Prochaine étape** : la refonte (V2) : **P2-M7** (moodboard et maquettes), voir conception §12.
 
 ## Les 10 règles d'or
 1. **Langues** : réponses et interface en français ; code, fichiers et commits en anglais.
@@ -50,11 +50,12 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M4 | Agenda : événements, vues mois et liste | **fait** |
 | P2-M5 | Agenda : vues semaine et jour, devoirs, bilan du soir ; `/semaine` mène à l'Agenda | **fait** |
 | V1-F | Finitions de la V1 : correctifs, protection des données, téléphone, libellés, guide de premier remplissage | **fait** (PR à merger) |
+| P2-M6 | Préférences du planificateur (week-end, pause, sport, plage préférée) et séances manquées | **fait** (même PR) |
 
-Ensuite : P2-M6 (préférences du planificateur, V1.1), P2-M7 à P2-M9 (refonte, V2), puis en V3 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup).
+Ensuite : P2-M7 à P2-M9 (refonte, V2), puis en V3 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup).
 
 ## Décisions récentes (conception §13 et §14)
-- 2026-11-23 : versions V1 / V2 / V3 ; 29 février → 28 ; import jusqu'à 5 Mo ; copie avant migration ; P2-M6 juste après la V1.
+- 2026-11-23 : versions V1 / V2 / V3 ; 29 février → 28 ; import jusqu'à 5 Mo ; copie avant migration ; P2-M6 fait avec la V1 (préférences facultatives, inactives par défaut).
 - L'**Agenda** (vues jour, semaine, mois, liste) remplace Semaine ; il contient un **bilan du soir** (journal du jour + devoirs analysés localement, ajoutés au calendrier).
 - Composants faits maison ; vacances saisies à la main ; parité par une semaine de référence ; un événement avec horaire bloque la révision par défaut.
 - Idées retenues après l'Agenda : notes et moyennes avec graphiques, formules (KaTeX), mode séance, Parcoursup.

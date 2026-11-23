@@ -51,7 +51,6 @@ export const PASS_SHARE: Record<Pass, number> = { 1: 1, 2: 0.6, 3: 0.4 };
 
 export const STATUS_FACTOR: Record<FicheStatus, number> = { a_revoir: 1.5, moyen: 1, maitrise: 0.5 };
 
-/** Time blocked by a deadline that has a start time but no duration. */
 /** Time blocked for a deadline that has a start time but no duration. */
 export const DEFAULT_DEADLINE_MIN = 60;
 
@@ -91,14 +90,30 @@ export function isLockedTask(task: RevisionTask, today: string, now?: string): b
   );
 }
 
+/**
+ * A session that should have happened (its day is over, or it ended before `now` today) but was not
+ * checked. Pinned sessions are never "missed": they stay where the user put them.
+ */
+export function isMissedTask(task: RevisionTask, today: string, now?: string): boolean {
+  if (task.done || task.pinned === true) return false;
+  return task.date < today || (task.date === today && now !== undefined && task.end <= now);
+}
+
 type BusyInput = Pick<PlanInput, 'busySlots' | 'slotExceptions' | 'holidays' | 'events' | 'manualBlocks' | 'deadlines' | 'settings'>;
 
+type Busy = Interval & { label: string; kind?: BusySlot['kind'] };
+
 /** Busy time of a day for the planner: weekly slots (with exceptions), one-off blocks, timed deadlines. */
-export function busyIntervals(date: string, input: BusyInput): (Interval & { label: string })[] {
-  const busy: (Interval & { label: string })[] = [];
+export function busyIntervals(date: string, input: BusyInput): Busy[] {
+  const busy: Busy[] = [];
   const ctx = { ...input, referenceEvenWeek: input.settings.referenceEvenWeek };
   for (const occurrence of slotOccurrences(date, ctx)) {
-    busy.push({ start: toMinutes(occurrence.start), end: toMinutes(occurrence.end), label: occurrence.label });
+    busy.push({
+      start: toMinutes(occurrence.start),
+      end: toMinutes(occurrence.end),
+      label: occurrence.label,
+      kind: occurrence.slot.kind,
+    });
   }
   for (const block of input.manualBlocks) {
     if (block.date === date)
@@ -140,8 +155,12 @@ export function generatePlan(input: PlanInput): PlanResult {
   const { today, now, settings } = input;
   const subjectById = new Map(input.subjects.map((s) => [s.id, s]));
 
-  // 7. Regeneration: keep done and past tasks, recompute the rest.
-  const locked = input.existingTasks.filter((task) => isLockedTask(task, today, now));
+  // 7. Regeneration: keep done and past tasks, recompute the rest. With `replanMissed`, a missed
+  // session of a deadline still ahead is not kept: its pass is planned again (same id, new time).
+  const upcomingIds = new Set(input.deadlines.filter((d) => isUpcoming(d, today, now)).map((d) => d.id));
+  const replanned = (task: RevisionTask) =>
+    settings.replanMissed === true && isMissedTask(task, today, now) && upcomingIds.has(task.deadlineId);
+  const locked = input.existingTasks.filter((task) => isLockedTask(task, today, now) && !replanned(task));
   const handled = new Map<string, Set<Pass>>();
   for (const task of locked) {
     const key = pairKey(task.deadlineId, task.ficheId);
@@ -196,14 +215,16 @@ export function generatePlan(input: PlanInput): PlanResult {
   candidates.sort((a, b) => a.target.localeCompare(b.target) || b.score - a.score || a.id.localeCompare(b.id));
 
   // 1. Free time of a day: planning window minus weekly slots, one-off blocks and deadlines.
+  // Preferences (P2-M6): later start on weekends, free time kept after sport.
+  const afterSport = settings.afterSportMin ?? 0;
   const freeCache = new Map<string, Interval[]>();
   const baseFree = (date: string): Interval[] => {
     const cached = freeCache.get(date);
     if (cached) return cached;
-    let start = toMinutes(settings.dayStart);
+    let start = toMinutes(isWeekendDate(date) && settings.dayStartWeekend ? settings.dayStartWeekend : settings.dayStart);
     const end = toMinutes(settings.dayEnd);
     if (date === today && now !== undefined) start = Math.max(start, Math.ceil(toMinutes(now) / 5) * 5);
-    const busy = busyIntervals(date, input);
+    const busy = busyIntervals(date, input).map((b) => (b.kind === 'sport' ? { ...b, end: b.end + afterSport } : b));
     const free =
       start < end
         ? subtractIntervals({ start, end }, busy).filter((i) => i.end - i.start >= settings.sessionMinMin)
@@ -212,16 +233,25 @@ export function generatePlan(input: PlanInput): PlanResult {
     return free;
   };
 
-  /** Earliest free slot of `duration` minutes on `date`, optionally within [earliestStart, latestEnd]. */
-  const findSlot = (date: string, duration: number, earliestStart: number, latestEnd: number): Interval | null => {
+  /** Earliest free slot of `duration` minutes on `date` within [earliestStart, latestEnd], with the break around sessions. */
+  const pause = settings.breakMin ?? 0;
+  const findSlotIn = (date: string, duration: number, earliestStart: number, latestEnd: number): Interval | null => {
+    const sessions = (occupied.get(date) ?? []).map((i) => ({ start: i.start - pause, end: i.end + pause }));
     for (const piece of baseFree(date)) {
-      for (const gap of subtractIntervals(piece, occupied.get(date) ?? [])) {
+      for (const gap of subtractIntervals(piece, sessions)) {
         const start = Math.max(gap.start, earliestStart);
         if (Math.min(gap.end, latestEnd) - start >= duration) return { start, end: start + duration };
       }
     }
     return null;
   };
+
+  /** Inside the preferred window first (when there is one), then anywhere in the day. */
+  const preferred = settings.preferredWindow;
+  const findSlot = (date: string, duration: number, earliestStart: number, latestEnd: number): Interval | null =>
+    (preferred
+      ? findSlotIn(date, duration, Math.max(earliestStart, toMinutes(preferred.start)), Math.min(latestEnd, toMinutes(preferred.end)))
+      : null) ?? findSlotIn(date, duration, earliestStart, latestEnd);
 
   // 5. Greedy placement: target day first, then earlier days, never after the deadline.
   const placed: RevisionTask[] = [];
@@ -385,6 +415,17 @@ export function planFingerprint(data: AppData): string {
     );
   }
   if (s.referenceEvenWeek && data.busySlots.some((b) => b.weeks)) relevant.push([s.referenceEvenWeek]);
+  // Planner preferences (P2-M6), only when used so that older plans keep their fingerprint.
+  if (s.dayStartWeekend || s.breakMin || s.afterSportMin || s.preferredWindow || s.replanMissed) {
+    relevant.push([
+      s.dayStartWeekend ?? '',
+      s.breakMin ?? 0,
+      s.afterSportMin ?? 0,
+      s.preferredWindow ? `${s.preferredWindow.start}-${s.preferredWindow.end}` : '',
+      s.replanMissed ? 'replan' : '',
+    ]);
+    if (s.afterSportMin) relevant.push(data.busySlots.filter((b) => b.kind === 'sport').map((b) => b.id).sort());
+  }
   return hashString(JSON.stringify(relevant));
 }
 

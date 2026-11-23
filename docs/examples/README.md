@@ -9,7 +9,7 @@ Un test (`src/features/importer/examples.test.ts`) vérifie qu'ils restent valid
 | `01-matieres-et-prof.json` | Deux matières et un profil de prof |
 | `02-fiches-du-soir.json` | L'import typique du soir : deux fiches en Markdown et un DS avec son périmètre |
 | `03-mise-a-jour.json` | Une fiche existante mise à jour (même `id`), une nouvelle fiche et une composition |
-| `04-emploi-du-temps.json` | Créneaux fixes, indisponibilité ponctuelle et réglages du planning |
+| `04-emploi-du-temps.json` | Créneaux fixes, indisponibilité ponctuelle et réglages du planning (avec les préférences de P2-M6) |
 | `05-agenda-et-vacances.json` | Vacances, créneau une semaine sur deux, trajet « jours de cours seulement », événements de l'agenda (anniversaire, rendez-vous, devoir) |
 | `erreurs-exemple.json` | Un bloc volontairement faux, pour voir les messages d'erreur |
 

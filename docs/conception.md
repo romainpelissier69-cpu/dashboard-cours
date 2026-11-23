@@ -247,6 +247,8 @@ Source : [`src/lib/schemas.ts`](../src/lib/schemas.ts). Tous les objets sont **s
 
 Ajouts de la phase 2 sur les entités existantes : `BusySlot.schoolDaysOnly?` (pas pendant les vacances, ex. trajet) et `BusySlot.weeks?` (`paire` / `impaire`) ; `Settings.referenceEvenWeek?` (un jour d'une semaine paire ; sans lui, une semaine paire fixe (lundi 2026-01-05) sert de référence : même parité que le numéro ISO jusqu'à fin 2026, alternance sans rupture ensuite).
 
+Préférences du planificateur (P2-M6, `SCHEMA_VERSION` 6), toutes facultatives dans `Settings` : `dayStartWeekend?` (début de journée le samedi et le dimanche), `breakMin?` (pause entre deux séances), `afterSportMin?` (temps libre après chaque créneau de sport), `preferredWindow?` (`{ start, end }`, plage où les séances vont d'abord), `replanMissed?` (reproposer les séances manquées). Absentes = comportement d'avant.
+
 Format des valeurs : dates `YYYY-MM-DD` (vérifiées comme vraies dates), heures `HH:mm` sur 24 h, identifiants non vides (160 caractères maximum).
 
 Données dérivées, dans [`data.ts`](../src/store/data.ts) :
@@ -267,7 +269,7 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 - **Séances** : id déterministe `${deadlineId}__${ficheId}__p${pass}`, stable d'une régénération à l'autre.
 
 ### §5.4 Persistance ([`migrations.ts`](../src/store/migrations.ts), [`useAppStore.ts`](../src/store/useAppStore.ts))
-- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **5** : 2 = exceptions et séances épinglées, 3 = vacances et parité, 4 = événements, 5 = journal).
+- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **6** : 2 = exceptions et séances épinglées, 3 = vacances et parité, 4 = événements, 5 = journal, 6 = préférences du planificateur).
 - Sont enregistrées les données (`AppData`) et `planMeta` (`partialize`), jamais les actions.
 - `migrate(persisted, fromVersion)` repart des valeurs par défaut, reprend chaque collection présente, complète `settings`, valide `planMeta` et ignore les clés inconnues.
 - Une sauvegarde est un export JSON au format d'import (§6.2), nommé `dashboard-AAAA-MM-JJ.json`.
@@ -307,6 +309,7 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
    - la plage des échéances qui ont une heure (60 min par défaut si la durée manque).
 
    Aujourd'hui, la fenêtre commence à `now` arrondi aux 5 minutes suivantes. On garde les trous d'au moins `sessionMinMin`.
+   Préférences (P2-M6) : le samedi et le dimanche, la fenêtre commence à `dayStartWeekend` s'il est réglé ; un créneau de sport occupe `afterSportMin` minutes de plus.
 2. **Passes** (`planPasses`) :
    - cibles J-7, J-3 et J-1, gardées si elles ne sont pas passées ; au minimum une passe, aujourd'hui, si l'échéance est aujourd'hui ;
    - les passes déjà traitées (séances conservées, règle 7) sont sautées ;
@@ -316,13 +319,15 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
 5. **Placement glouton** : jour cible d'abord, puis les jours précédents jusqu'à aujourd'hui.
    - Jamais après l'échéance ; le jour même, seulement avant son heure de début.
    - Plafond quotidien (semaine ou week-end), aucun chevauchement.
-   - **Premier créneau libre de la journée** (placement au plus tôt).
+   - **Premier créneau libre de la journée** (placement au plus tôt), d'abord dans `preferredWindow` si elle est réglée, puis dans le reste de la journée.
+   - `breakMin` minutes restent libres avant et après chaque séance déjà placée.
    - Deux tours : d'abord en étalant les passes d'une même fiche sur des jours différents, puis en acceptant le même jour.
    - Une passe n'est jamais placée avant la passe précédente de la même fiche pour la même échéance (ni avant sa fin si c'est le même jour).
 6. **Alertes** : les minutes qui n'ont pas pu être placées, totalisées par échéance (`{ deadlineId, missingMin }`).
 7. **Régénération** :
    - les séances faites, passées, ou commencées avant `now` sont **verrouillées** (`isLockedTask`) : conservées telles quelles, elles occupent leur créneau, comptent dans le plafond, et leur passe n'est pas recréée ;
    - toutes les autres sont recalculées ;
+   - avec `replanMissed`, une séance **manquée** (jour passé, ou finie avant `now`, non faite, non épinglée) d'une échéance encore à venir n'est plus verrouillée : sa passe est replanifiée (même id, nouveau créneau). Les séances manquées d'une échéance passée restent dans l'historique ;
    - les séances futures d'une échéance supprimée disparaissent.
 
 **Fonctions utilitaires exportées** : `taskId`, `buildPlanInput`, `groupByDate`, `daySummary`, `nextSession`, `activeAlerts` (alertes des échéances encore à venir), `deadlinesWithoutFiches`, `planFingerprint`.
@@ -700,8 +705,8 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 |---|---|---|---|
 | 1 | Vacances scolaires non gérées | Pendant les vacances, le planificateur croit qu'il y a cours : il ne propose des révisions que le soir et peut signaler du temps manquant à tort | §10.4, jalon P2-M3 |
 | 2 | Semaines paires / impaires non gérées | Les créneaux alternés ne peuvent être saisis qu'en approximation | §10.4, P2-M3 |
-| 3 | Placement au plus tôt dans la journée, sans pause entre séances | Séances tôt le matin le week-end, enchaînements longs | Réglage `dayStart` en attendant ; §10.4 (préférences) |
-| 4 | Séances manquées non replanifiées | Une séance oubliée n'est pas reproposée | §10.4 |
+| 3 | ~~Placement au plus tôt, sans pause~~ | — | Réglé par P2-M6 : début le week-end, pause, délai après le sport, plage préférée |
+| 4 | ~~Séances manquées non replanifiées~~ | — | Réglé par P2-M6 : option « Reproposer les séances manquées » |
 | 5 | Planning régénéré seulement à la demande | Il peut être périmé (un bandeau le signale) | Choix assumé (§13) ; régénération proposée après chaque import |
 | 6 | Données liées à un navigateur et à un appareil | Perte si le cache est vidé ou si l'on change d'appareil | Export + rappel + `storage.persist()` ; §10.4 (sauvegarde auto, synchronisation) |
 | 7 | Markdown maison limité | Ni formules, ni images, ni listes complexes | §14 Q4 ; idée n° 13 |
@@ -751,7 +756,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M4** — Agenda : événements, vues mois et liste | V1 | Collection `events` (ponctuels et récurrents, catégories, `blocksRevision`) ; écran Agenda (vue mois et vue liste) ; filtres par catégorie ; import et export ; planificateur | 1) Un événement « bloquant » retire son créneau du temps de révision. 2) Un événement annuel (anniversaire) revient chaque année. 3) La vue mois affiche échéances, séances et événements | §14 Q1 et Q2, P2-M1 | **fait** (2026-11-19, `f09bf5c`) |
 | **P2-M5** — Agenda : vues semaine et jour, devoirs, bilan du soir | V1 | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; **bilan du soir** (journal du jour + devoirs analysés localement, aperçu, ajout au calendrier) ; `/semaine` mène à la vue semaine de l'Agenda | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre. 3) « Maths : exercices 12 p. 84 pour jeudi » donne un devoir de maths pour le jeudi suivant | P2-M4 | **fait** (2026-11-19, `515df4c`) |
 | **V1-F** — Finitions de la V1 | V1 | Correctifs (PR n° 1, 29 février), petits correctifs, cohérence des écrans, protection des données (copie avant migration, test figé, stockage), passe de tests complète, guide de premier remplissage | Lint, test, build verts ; vérifications de la mission faites ; `docs/journal-finitions-v1.md` complet ; PR ouverte | P2-M5 | **fait** (2026-11-23, branche `v1-finitions`) |
-| **P2-M6** — Préférences du planificateur et séances manquées | V1.1 | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | à faire : **premier jalon après la V1, avant la refonte** |
+| **P2-M6** — Préférences du planificateur et séances manquées | V1.1 | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | **fait** (2026-11-23, branche `v1-finitions`) |
 | **P2-M7** — Refonte : moodboard et maquettes | V2 | Planche d'inspiration et maquettes de 3 écrans clés (prototype ou images), pas de code de production | Validation explicite de Romain | P2-M5 conseillé | à faire |
 | **P2-M8** — Refonte : tokens v2 et composants `src/ui` v2 | V2 | Nouvelle palette et échelles, verre et élévation, typographie, composants refaits sans changer leur interface | Contrastes testés ; tous les tests verts ; vérification visuelle de chaque écran | P2-M7 | à faire |
 | **P2-M9** — Refonte : écrans | V2 | Bandeau d'accueil, compteurs animés, cartes colorées par type, micro-interactions ; à découper si besoin (un jalon par groupe d'écrans) | Écrans validés par Romain, performances et hors-ligne intacts | P2-M8 | à faire |
@@ -795,7 +800,8 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-23 | Versions : V1 (jusqu'à P2-M5 + finitions), V2 (refonte, sans rien ressaisir), V3 (idées validées) | Livrer une V1 utilisable tout de suite (mission finitions) | En vigueur |
 | 2026-11-23 | Un événement annuel du 29 février tombe le 28 les autres années | Cohérent avec la récurrence mensuelle | En vigueur |
 | 2026-11-23 | Import jusqu'à 5 Mo ; copie brute du stockage avant toute migration ; test figé de la V1 | Une sauvegarde doit toujours pouvoir être restaurée ; aucune mise à jour ne doit perdre de données | En vigueur |
-| 2026-11-23 | P2-M6 reporté juste après la V1 | Ne pas retarder la V1 | En vigueur |
+| 2026-11-23 | P2-M6 fait dans la foulée de la V1, sur la même branche | Demande de Romain | Fait |
+| 2026-11-23 | Préférences du planificateur facultatives et par défaut inactives ; plage préférée essayée jour par jour (le jour cible reste prioritaire) ; séance manquée = jour passé ou finie avant l'heure actuelle | Comportement prévisible ; aucun changement pour qui ne règle rien | En vigueur |
 | 2026-11-19 | Bilan du soir : journal du jour + devoirs analysés localement (sans IA), avec aperçu | Besoin exprimé par Romain ; principe « pas d'IA dans l'app » | En vigueur |
 | 2026-11-19 | Idées retenues et ordre : notes et moyennes avec graphiques, formules KaTeX, mode séance, Parcoursup | Choix de Romain (§14 Q9) | En vigueur |
 | 2026-11-19 | `PROMPT_DEMARRAGE.md` supprimé | Périmé (§14 Q14) | Fait |
@@ -865,3 +871,4 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-19 | Nuit en autonomie : P2-M1 à P2-M5 faits (grille interactive, glisser-déposer et épingles, vacances et parité, Agenda jour / semaine / mois / liste, devoirs, bilan du soir) ; §3.2, §5 et §6 mis à jour ; `SCHEMA_VERSION` 5 ; exemple d'import `05` | Claude |
 | 2026-11-22 | Correctifs : récurrence mensuelle (29 au 31) et parité des semaines sans référence (§5.1, §13) ; tests ajoutés | Claude |
 | 2026-11-23 | Finitions de la V1 (branche `v1-finitions`) : PR n° 1 intégrée, 29 février, rappel à 7 jours, annonce de mise à jour, stockage et copie avant migration, test figé, import 5 Mo, bloc coupé, téléphone (séances, zones tactiles, vue jour), libellés ; versions V1 / V2 / V3 (§12) ; règles permanentes de protection des données (§5.5) ; mise en production (§8.4) ; détail dans [`journal-finitions-v1.md`](journal-finitions-v1.md) | Claude |
+| 2026-11-23 | P2-M6 : préférences du planificateur (début le week-end, pause, délai après le sport, plage préférée, séances manquées), `SCHEMA_VERSION` 6 (§5.1, §5.4, §6.1, §11, §12, §13) | Claude |
