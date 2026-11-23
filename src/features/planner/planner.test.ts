@@ -286,6 +286,33 @@ describe('generatePlan', () => {
     expect(tooLate.alerts).toEqual([{ deadlineId: 'ds-1', missingMin: 45 }]);
   });
 
+  it('ignores an exam of today whose time has already passed', () => {
+    const deadline = makeDeadline({ date: TODAY, startTime: '14:00', durationMin: 60 });
+    const result = generatePlan(input({ now: '15:00', deadlines: [deadline], fiches: [makeFiche()] }));
+    expect(result.tasks).toEqual([]);
+    expect(result.alerts).toEqual([]);
+  });
+
+  it('crosses the new year (2026 has 53 weeks) and the switch to summer time', () => {
+    const newYear = generatePlan(
+      input({ today: '2026-12-26', deadlines: [makeDeadline({ date: '2027-01-04' })], fiches: [makeFiche()] }),
+    );
+    expect(newYear.tasks.map((t) => [t.pass, t.date])).toEqual([
+      [1, '2026-12-28'],
+      [2, '2027-01-01'],
+      [3, '2027-01-03'],
+    ]);
+
+    const summerTime = generatePlan(
+      input({ today: '2027-03-20', deadlines: [makeDeadline({ date: '2027-03-29' })], fiches: [makeFiche()] }),
+    );
+    expect(summerTime.tasks.map((t) => [t.pass, t.date, t.start])).toEqual([
+      [1, '2027-03-22', '07:30'],
+      [2, '2027-03-26', '07:30'],
+      [3, '2027-03-28', '07:30'],
+    ]);
+  });
+
   it('spreads the passes of a fiche over different days when possible', () => {
     const fullDay = (date: string) => ({ id: date, date, start: '07:30', end: '21:30', label: 'Stage' });
     const result = generatePlan(
