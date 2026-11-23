@@ -269,8 +269,18 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 - Sont enregistrées les données (`AppData`) et `planMeta` (`partialize`), jamais les actions.
 - `migrate(persisted, fromVersion)` repart des valeurs par défaut, reprend chaque collection présente, complète `settings`, valide `planMeta` et ignore les clés inconnues.
 - Une sauvegarde est un export JSON au format d'import (§6.2), nommé `dashboard-AAAA-MM-JJ.json`.
+- **Copie avant migration** : dès que la version enregistrée diffère de `SCHEMA_VERSION` (mise à jour, ou retour à une version plus ancienne du code), le contenu brut de la clé est d'abord copié dans `dashboard-cours:backup-before-migration` (`backupBeforeMigration`), avec sa date et ses versions. Une seule copie, remplacée par la suivante. Paramètres → Stockage l'indique et permet de la télécharger ; l'écran Importer sait la relire (forme `{ state, version }` convertie par `migrate`).
+- `navigator.storage.persist()` est demandé au lancement ([`main.tsx`](../src/main.tsx)) ; Paramètres → Stockage affiche s'il est accordé, et l'espace utilisé (alerte à 70 % d'environ 5 Mo).
 
 ### §5.5 Faire évoluer le modèle sans perdre de données
+**Règles permanentes** (V1 → V2 → V3) : les données de Romain vivent dans son navigateur, à l'adresse de production. Tant que l'adresse, la clé et les migrations sont respectées, un déploiement n'y touche pas.
+- Ne **jamais** changer `STORAGE_KEY` (`dashboard-cours:v1`) ni l'adresse de production.
+- Tout changement de forme des données = nouvelle `SCHEMA_VERSION` + étape dans `migrate` + test. Ne **jamais** supprimer une ancienne étape de migration.
+- Un champ ajouté est optionnel ou reçoit une valeur par défaut ; une nouvelle collection démarre vide et se remplit par migration.
+- La refonte graphique (V2) ne touche **ni au store, ni aux schémas, ni à `persist`**.
+- Test figé : [`v1-backup.json`](../src/test/fixtures/v1-backup.json) (« V1, ne pas modifier », toutes les collections et tous les champs facultatifs) passe par `migrate`, par le store (forme `{ state, version }` écrite par Zustand) et par l'import ([`frozenBackup.test.ts`](../src/store/frozenBackup.test.ts)). Il doit rester vert à chaque jalon : s'il casse, on corrige le code, jamais la sauvegarde.
+
+Étapes :
 1. Ajouter le champ au schéma zod. De préférence **optionnel** ; s'il est obligatoire, la migration lui donne une valeur par défaut.
 2. Si la forme persistée change : incrémenter `SCHEMA_VERSION`, ajouter une étape `if (fromVersion < N)` dans `migrate`, et la tester (`store.test.ts`).
 3. Nouvelle collection :
@@ -395,7 +405,7 @@ Les id commencent par `exemple-` pour ne jamais écraser de vraies données. [`e
 ### §7.3 Données, dates et heures
 - Dates en chaîne locale `YYYY-MM-DD`, heures en `HH:mm` ; **jamais** de `Date` sérialisée en UTC. Fuseau Europe/Paris, semaine du lundi au dimanche, format 24 h.
 - Les heures se calculent en minutes ([`time.ts`](../src/lib/time.ts)) et les jours avec les fonctions de [`dates.ts`](../src/lib/dates.ts) (passages à l'heure d'été et d'hiver compris).
-- Toute évolution du modèle suit §5.5 : schéma, migration, import, exemples, tests.
+- Toute évolution du modèle suit §5.5 : schéma, migration, import, exemples, tests. Ses **règles permanentes** (clé de stockage, migrations jamais supprimées, champs optionnels, V2 sans toucher au store, test figé) ne se négocient pas.
 
 ### §7.4 UI, design et accessibilité
 - Couleurs, rayons, ombres et police **uniquement via les tokens** ([`tokens.ts`](../src/ui/tokens.ts), exposés par [`tailwind.config.ts`](../tailwind.config.ts)) : aucune couleur en dur dans les écrans, à part celles des matières choisies par l'utilisateur.
@@ -476,7 +486,14 @@ Plusieurs jalons peuvent s'enchaîner dans une même session (un commit chacun).
 - Les exemples du dépôt utilisent des données fictives (`exemple-…`).
 - Pas de nom d'établissement, d'adresse, d'e-mail ni de numéro dans la documentation.
 
-### §8.4 Modèle de prompt pour lancer un jalon
+### §8.4 Mise en production
+1. Travail sur une **branche** (jamais directement sur `main`), poussée sur GitHub, avec une pull request vers `main`.
+2. Vercel publie un **aperçu** de la branche (lien « Preview » dans la PR). **Chaque aperçu Vercel et chaque `localhost` a son propre stockage, vide** : pour essayer une nouvelle version avec ses données, Romain importe sa dernière sauvegarde dans l'aperçu (et n'y saisit rien d'important).
+3. **Avant chaque merge** : Romain exporte une sauvegarde depuis le site de production (rappelé dans chaque PR).
+4. Romain merge la PR ; Vercel met `main` en ligne en environ une minute. En production, **rien à refaire** : c'est la même adresse, donc le même stockage ; une migration éventuelle se fait toute seule au lancement, après une copie de sécurité (§5.4).
+5. Sur le téléphone, l'application annonce « Nouvelle version disponible » : recharger quand la saisie est finie.
+
+### §8.5 Modèle de prompt pour lancer un jalon
 ```
 Lis docs/conception-resume.md, puis conception §<sections utiles>.
 Fais le jalon P2-M<n> (conception §12).
