@@ -22,7 +22,8 @@ import { upsertById, upsertTeacher } from '../../store/operations';
 
 export const IMPORT_FORMAT = 'dashboard-import';
 export const IMPORT_VERSION = 1;
-export const MAX_IMPORT_BYTES = 1_000_000;
+/** Same order of size as the browser storage (about 5 MB): a full backup must always fit. */
+export const MAX_IMPORT_BYTES = 5_000_000;
 
 export const importPayloadSchema = z
   .strictObject({
@@ -201,7 +202,7 @@ export function formatImportIssues(error: z.ZodError, json: unknown): string[] {
 /** Parses and validates pasted text or a file: size, JSON syntax, strict schema. */
 export function parseImport(text: string): ParseResult {
   if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
-    return { ok: false, errors: ['Bloc trop volumineux (1 Mo maximum).'] };
+    return { ok: false, errors: ['Bloc trop volumineux (5 Mo maximum).'] };
   }
   const source = extractJson(text);
   if (!source) return { ok: false, errors: ['Le bloc est vide.'] };

@@ -71,7 +71,7 @@ describe('parseImport', () => {
   });
 
   it('rejects blocks over 1 MB and empty blocks', () => {
-    expect(errorsOf(' '.repeat(MAX_IMPORT_BYTES + 1))).toEqual(['Bloc trop volumineux (1 Mo maximum).']);
+    expect(errorsOf(' '.repeat(MAX_IMPORT_BYTES + 1))).toEqual(['Bloc trop volumineux (5 Mo maximum).']);
     expect(errorsOf('   ')).toEqual(['Le bloc est vide.']);
   });
 

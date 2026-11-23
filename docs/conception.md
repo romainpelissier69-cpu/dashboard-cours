@@ -322,7 +322,7 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
 **Schéma** (`importPayloadSchema`, strict) : `format: "dashboard-import"`, `version: 1`, `createdAt?`, puis, toutes optionnelles, les listes `subjects`, `teachers`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, `slotExceptions`, `holidays`, `events`, `journal`, ainsi que `settings?` (champs additifs de la phase 2, toujours en `version: 1`, §14 Q11). Les id doivent être uniques dans chaque liste.
 
 **Lecture (`parseImport`)**
-1. Taille maximale de 1 Mo.
+1. Taille maximale de 5 Mo (la taille du stockage du navigateur : une sauvegarde complète doit toujours passer).
 2. **Extraction du bloc** (`extractJson`) : si un bloc de code (``` ```json ```) est présent, on prend son contenu. La balise de fermeture doit être en début de ligne, ce qui ignore les ``` contenus dans une fiche. Sinon, on prend du premier `{` au dernier `}`. Le BOM éventuel est ignoré.
 3. **Erreurs JSON** expliquées en français, avec ligne et colonne ; un bloc coupé donne « JSON incomplet ».
 4. **Erreurs de schéma** lisibles (`describeIssuePath`, `formatImportIssues`), par exemple « Fiche n°2 « Japon » › date du cours : Date inexistante (fiches[1].courseDate) ». Un champ absent donne « Champ obligatoire manquant » (réglage `customError` de zod dans `schemas.ts`).
