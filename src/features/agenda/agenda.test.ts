@@ -82,6 +82,14 @@ describe('eventOccursOn', () => {
     expect(eventOccursOn(birthday, '2027-03-15')).toBe(false);
   });
 
+  it('moves a yearly event of 29 February to the 28th in non-leap years', () => {
+    const leap = event({ date: '2028-02-29', category: 'anniversaire', recurrence: { freq: 'yearly' } });
+    expect(eventOccursOn(leap, '2029-02-28')).toBe(true);
+    expect(eventOccursOn(leap, '2029-03-01')).toBe(false);
+    expect(eventOccursOn(leap, '2032-02-29')).toBe(true);
+    expect(eventOccursOn(leap, '2032-02-28')).toBe(false);
+  });
+
   it('sorts the events of a day: all day first, then by time', () => {
     const events = [event({ id: 'b', start: '18:00' }), event({ id: 'a', title: 'Journée' }), event({ id: 'c', start: '09:00' })];
     expect(eventsOn('2026-11-18', events).map((e) => e.id)).toEqual(['a', 'c', 'b']);

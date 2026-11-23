@@ -50,7 +50,11 @@ export function eventOccursOn(event: CalendarEvent, date: string): boolean {
       // Same day of the month; an event on the 29th to 31st falls on the last day of shorter months.
       return Number(date.slice(8)) === Math.min(Number(event.date.slice(8)), daysInMonth(date));
     case 'yearly':
-      return date.slice(5) === event.date.slice(5);
+      // Same day of the same month; an event on 29 February falls on the 28th in non-leap years.
+      return (
+        date.slice(5, 7) === event.date.slice(5, 7) &&
+        Number(date.slice(8)) === Math.min(Number(event.date.slice(8)), daysInMonth(date))
+      );
   }
 }
 
