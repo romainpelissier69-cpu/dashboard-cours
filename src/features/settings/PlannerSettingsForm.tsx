@@ -16,8 +16,8 @@ const timeFields: { key: EditableKey; label: string }[] = [
 const numberFields: { key: EditableKey; label: string; hint: string }[] = [
   { key: 'maxMinutesPerDayWeek', label: 'Révision max. en semaine', hint: 'minutes par jour' },
   { key: 'maxMinutesPerDayWeekend', label: 'Révision max. le week-end', hint: 'minutes par jour' },
-  { key: 'sessionMinMin', label: 'Session minimale', hint: 'minutes' },
-  { key: 'sessionMaxMin', label: 'Session maximale', hint: 'minutes' },
+  { key: 'sessionMinMin', label: 'Séance minimale', hint: 'minutes' },
+  { key: 'sessionMaxMin', label: 'Séance maximale', hint: 'minutes' },
   { key: 'baseMinutesPerFiche', label: 'Temps de base par fiche', hint: 'minutes pour une première révision' },
 ];
 

@@ -168,8 +168,8 @@ const FIELD_LABELS: Record<string, string> = {
   dayEnd: 'fin de journée',
   maxMinutesPerDayWeek: 'révision max. en semaine',
   maxMinutesPerDayWeekend: 'révision max. le week-end',
-  sessionMinMin: 'session minimale',
-  sessionMaxMin: 'session maximale',
+  sessionMinMin: 'séance minimale',
+  sessionMaxMin: 'séance maximale',
   baseMinutesPerFiche: 'temps de base par fiche',
   lastExportAt: 'dernier export',
 };
