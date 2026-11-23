@@ -52,7 +52,8 @@ export const PASS_SHARE: Record<Pass, number> = { 1: 1, 2: 0.6, 3: 0.4 };
 export const STATUS_FACTOR: Record<FicheStatus, number> = { a_revoir: 1.5, moyen: 1, maitrise: 0.5 };
 
 /** Time blocked by a deadline that has a start time but no duration. */
-const DEFAULT_DEADLINE_MIN = 60;
+/** Time blocked for a deadline that has a start time but no duration. */
+export const DEFAULT_DEADLINE_MIN = 60;
 
 /** Duration of one pass, rounded to 5 minutes and kept within the session bounds. */
 export function passDuration(status: FicheStatus, pass: Pass, settings: Settings): number {
