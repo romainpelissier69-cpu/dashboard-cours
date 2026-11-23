@@ -51,6 +51,12 @@ describe('frozen V1 backup', () => {
     expect(restored).toEqual(frozenData);
     expect(previewImport(restored, parsed.payload).nothingToDo).toBe(true);
   });
+
+  it('can be restored from a raw copy of the storage, through the import screen', () => {
+    const parsed = parseImport(frozenRaw);
+    if (!parsed.ok) throw new Error(parsed.errors.join(' / '));
+    expect(applyImport(createEmptyData(), parsed.payload)).toEqual(frozenData);
+  });
 });
 
 describe('copy before migration', () => {

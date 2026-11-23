@@ -70,7 +70,7 @@ describe('parseImport', () => {
     expect(errorsOf('{ "format": "dashboard-import", "version": 1, "fiches": [')[0]).toMatch(/^JSON incomplet/);
   });
 
-  it('rejects blocks over 1 MB and empty blocks', () => {
+  it('rejects blocks over 5 MB and empty blocks', () => {
     expect(errorsOf(' '.repeat(MAX_IMPORT_BYTES + 1))).toEqual(['Bloc trop volumineux (5 Mo maximum).']);
     expect(errorsOf('   ')).toEqual(['Le bloc est vide.']);
   });

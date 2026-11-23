@@ -1,6 +1,12 @@
-import { AlertTriangle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, Download } from 'lucide-react';
+import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { isStoragePersisted } from '../../lib/backup';
+import { formatLongDate } from '../../lib/dates';
+import { downloadJson } from '../../lib/download';
 import { formatSize, STORAGE_QUOTA, storageEntries, storageUsage } from '../../lib/storage';
+import { readMigrationBackup } from '../../store/migrations';
 import { useAppStore } from '../../store/useAppStore';
 
 export function StorageSection() {
@@ -8,6 +14,29 @@ export function StorageSection() {
   useAppStore((s) => s);
   const usage = storageUsage(storageEntries(localStorage));
   const percent = Math.min(100, Math.round(usage.ratio * 100));
+  const backup = readMigrationBackup(localStorage);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void isStoragePersisted().then((value) => {
+      if (active) setPersisted(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function downloadBackup() {
+    if (!backup) return;
+    let content: unknown = backup.raw;
+    try {
+      content = JSON.parse(backup.raw);
+    } catch {
+      // Keep the text as it is.
+    }
+    downloadJson(`dashboard-copie-avant-mise-a-jour-${backup.savedOn}.json`, content);
+  }
 
   return (
     <Card aria-labelledby="storage-title">
@@ -30,6 +59,14 @@ export function StorageSection() {
       >
         <div className={`h-full ${usage.nearlyFull ? 'bg-warning' : 'bg-primary'}`} style={{ width: `${percent}%` }} />
       </div>
+      {persisted !== null && (
+        <p className="mt-2 text-sm">
+          Protection contre l’effacement automatique : <strong>{persisted ? 'activée' : 'pas encore accordée'}</strong>
+          {!persisted && (
+            <span className="text-muted"> (sur iPhone, installe l’application sur l’écran d’accueil et utilise-la depuis là)</span>
+          )}
+        </p>
+      )}
       {usage.nearlyFull && (
         <p className="mt-3 flex items-start gap-2 rounded-control bg-warning-soft p-3 text-sm text-warning" role="status">
           <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -37,6 +74,23 @@ export function StorageSection() {
             Le stockage est bientôt plein. Exporte une sauvegarde maintenant ; ensuite, raccourcis ou supprime les fiches
             anciennes dont tu n’as plus besoin.
           </span>
+        </p>
+      )}
+
+      <h3 className="mt-5 text-sm font-semibold">Copie de sécurité</h3>
+      {backup ? (
+        <>
+          <p className="mt-1 text-sm text-muted">
+            Faite le {formatLongDate(backup.savedOn)}, juste avant la mise à jour de tes données (version {backup.fromVersion}{' '}
+            vers {backup.toVersion}). Pour la restaurer : télécharge-la, puis Importer → Charger un fichier.
+          </p>
+          <Button variant="secondary" className="mt-2" onClick={downloadBackup}>
+            <Download size={16} aria-hidden="true" /> Télécharger la copie
+          </Button>
+        </>
+      ) : (
+        <p className="mt-1 text-sm text-muted">
+          Aucune pour l’instant. L’application en fait une automatiquement avant chaque mise à jour de tes données.
         </p>
       )}
     </Card>

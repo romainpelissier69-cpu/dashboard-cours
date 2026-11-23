@@ -18,6 +18,7 @@ import {
 } from '../../lib/schemas';
 import { formatShortDate } from '../../lib/dates';
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
+import { migrate } from '../../store/migrations';
 import { upsertById, upsertTeacher } from '../../store/operations';
 
 export const IMPORT_FORMAT = 'dashboard-import';
@@ -199,6 +200,21 @@ export function formatImportIssues(error: z.ZodError, json: unknown): string[] {
   });
 }
 
+/**
+ * A raw copy of the app storage (`{ state, version }`, like the copy taken before a migration)
+ * becomes a full backup in the import format; anything else is returned unchanged.
+ */
+function fromStoredCopy(json: unknown): unknown {
+  if (typeof json !== 'object' || json === null || 'format' in json) return json;
+  const { state, version } = json as { state?: unknown; version?: unknown };
+  if (typeof state !== 'object' || state === null || typeof version !== 'number') return json;
+  const { planMeta: _planMeta, ...data } = migrate(state, version);
+  void _planMeta;
+  const { createdAt: _createdAt, ...payload } = buildExport(data, '');
+  void _createdAt;
+  return payload;
+}
+
 /** Parses and validates pasted text or a file: size, JSON syntax, strict schema. */
 export function parseImport(text: string): ParseResult {
   if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
@@ -212,6 +228,7 @@ export function parseImport(text: string): ParseResult {
   } catch (error) {
     return { ok: false, errors: [describeJsonError(error, source)] };
   }
+  json = fromStoredCopy(json);
   const result = importPayloadSchema.safeParse(json);
   if (!result.success) return { ok: false, errors: formatImportIssues(result.error, json) };
   return { ok: true, payload: result.data };
