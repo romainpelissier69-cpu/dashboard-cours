@@ -27,7 +27,7 @@ export function ManualBlocksSection() {
     <Card aria-labelledby="manual-blocks-title">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h2 id="manual-blocks-title" className="text-lg font-semibold">
+          <h2 id="manual-blocks-title" className="text-heading text-brand">
             Indisponibilités ponctuelles
           </h2>
           <p className="text-xs text-muted">Un rendez-vous, une sortie : le planning les évite.</p>

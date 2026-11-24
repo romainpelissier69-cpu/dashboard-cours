@@ -34,11 +34,24 @@ type Props = {
 const BRAND_FILL = 'linear-gradient(180deg, rgb(var(--c-primary-strong)) 0%, rgb(var(--c-primary)) 100%)';
 const BRAND_FILL_H = 'linear-gradient(90deg, rgb(var(--c-primary)) 0%, rgb(var(--c-primary-strong)) 100%)';
 
-function Tooltip({ datum }: { datum: BarDatum }) {
+/** Where a tooltip sits so it never leaves the chart: from the left edge, centered, or from the right edge. */
+const tooltipAlign = {
+  start: 'left-0',
+  center: 'left-1/2 -translate-x-1/2',
+  end: 'right-0',
+};
+
+function alignOf(index: number, count: number): keyof typeof tooltipAlign {
+  if (count < 3) return 'center';
+  if (index < Math.floor(count / 3)) return 'start';
+  return index >= count - Math.ceil(count / 3) ? 'end' : 'center';
+}
+
+function Tooltip({ datum, align = 'center' }: { datum: BarDatum; align?: keyof typeof tooltipAlign }) {
   return (
     <span
       role="presentation"
-      className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-control border border-border bg-surface-raised px-2 py-1 text-caption text-text opacity-0 shadow-pop transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+      className={`pointer-events-none absolute bottom-full z-10 mb-2 ${tooltipAlign[align]} whitespace-nowrap rounded-control border border-border bg-surface-raised px-2 py-1 text-caption text-text opacity-0 shadow-pop transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100`}
     >
       <span className="font-semibold">{datum.valueLabel ?? datum.value}</span>
       {datum.title && <span className="text-muted"> · {datum.title}</span>}
@@ -76,7 +89,7 @@ export function AnimatedBars({ data, label, max, orientation = 'vertical', repla
             >
               <span className="truncate text-muted">{datum.label}</span>
               <span className="relative h-2.5 rounded-full bg-surface-sunken">
-                <Tooltip datum={datum} />
+                <Tooltip datum={datum} align="start" />
                 <motion.span
                   className="absolute inset-y-0 left-0 rounded-full"
                   style={{ width: `${percent}%`, background: datum.color ?? BRAND_FILL_H }}
@@ -105,7 +118,7 @@ export function AnimatedBars({ data, label, max, orientation = 'vertical', repla
             className="group flex min-w-0 flex-1 flex-col items-center gap-2 rounded-control outline-offset-4"
           >
             <span className="relative flex w-full justify-center" style={{ height }}>
-              <Tooltip datum={datum} />
+              <Tooltip datum={datum} align={alignOf(index, data.length)} />
               <span className="absolute inset-x-0 bottom-0 mx-auto h-full w-full max-w-[2.75rem] rounded-[0.6rem] bg-surface-sunken/70" />
               <motion.span
                 className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[2.75rem] rounded-[0.6rem] transition-opacity group-hover:opacity-90"

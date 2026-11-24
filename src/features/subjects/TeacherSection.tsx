@@ -57,7 +57,7 @@ export function TeacherSection({ subject }: { subject: Subject }) {
   return (
     <Card aria-labelledby="teacher-title">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="teacher-title" className="text-lg font-semibold">
+        <h2 id="teacher-title" className="text-heading text-brand">
           Profil du prof
         </h2>
         {teacher && !editing && (

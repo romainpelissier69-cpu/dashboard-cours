@@ -7,6 +7,13 @@ export const STATUS_LABELS: Record<FicheStatus, string> = {
   maitrise: 'Maîtrisée',
 };
 
+/** Chart color of each status (same meaning as the badges: danger, warning, success). */
+export const STATUS_COLORS: Record<FicheStatus, string> = {
+  a_revoir: 'rgb(var(--c-danger))',
+  moyen: 'rgb(var(--c-warning))',
+  maitrise: 'rgb(var(--c-success))',
+};
+
 export const STATUS_TONES: Record<FicheStatus, BadgeTone> = {
   a_revoir: 'danger',
   moyen: 'warning',

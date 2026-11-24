@@ -65,7 +65,7 @@ export function EveningReview({ date }: { date: string }) {
 
   return (
     <Card aria-labelledby={`${prefix}-title`} id="bilan-du-soir">
-      <h2 id={`${prefix}-title`} className="flex items-center gap-2 text-lg font-semibold">
+      <h2 id={`${prefix}-title`} className="flex items-center gap-2 text-heading text-brand">
         <NotebookPen size={18} className="text-primary" aria-hidden="true" /> Bilan du soir
       </h2>
       <p className="mt-0.5 text-sm text-muted">{formatLongDate(date)} : ce qui s'est passé, et les devoirs donnés.</p>
@@ -115,7 +115,7 @@ export function EveningReview({ date }: { date: string }) {
 
       {rows && (
         <div className="mt-5 border-t border-border pt-4" aria-labelledby={`${prefix}-preview`} role="region">
-          <h3 id={`${prefix}-preview`} className="font-semibold">
+          <h3 id={`${prefix}-preview`} className="font-bold text-brand">
             Aperçu : vérifie avant d'ajouter
           </h3>
           {rows.length === 0 ? (

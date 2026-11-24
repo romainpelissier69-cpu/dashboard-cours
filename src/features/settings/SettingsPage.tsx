@@ -1,4 +1,6 @@
+import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
+import { ThemeSwitch } from '../../ui/ThemeToggle';
 import { SchoolCalendarSection } from '../schedule/SchoolCalendarSection';
 import { BackupSection } from './BackupSection';
 import { PlannerSettingsForm } from './PlannerSettingsForm';
@@ -9,6 +11,17 @@ export function SettingsPage() {
     <>
       <PageHeader title="Paramètres" subtitle="Sauvegarde et stockage de tes données, calendrier scolaire et réglages du planning de révision." />
       <div className="flex flex-col gap-6">
+        <Card aria-labelledby="appearance-title">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 id="appearance-title" className="text-heading text-brand">
+                Apparence
+              </h2>
+              <p className="mt-1 text-sm text-muted">Thème clair ou sombre. Ce choix reste dans ce navigateur et ne fait pas partie des sauvegardes.</p>
+            </div>
+            <ThemeSwitch />
+          </div>
+        </Card>
         <BackupSection />
         <StorageSection />
         <SchoolCalendarSection />

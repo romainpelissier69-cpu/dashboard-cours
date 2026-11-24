@@ -22,11 +22,11 @@ export function MonthView({ anchor, today, holidays, entriesOf, onOpenDay, onOpe
   const weeks = monthWeeks(anchor);
 
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
+    <div className="surface-card overflow-x-auto rounded-card border border-border">
       <div className="grid min-w-[640px] grid-cols-7" role="grid" aria-label="Mois">
         <div role="row" className="contents">
           {WEEKDAYS.map((day) => (
-            <div key={day} role="columnheader" className="border-b border-border px-2 py-1.5 text-center text-xs uppercase text-muted">
+            <div key={day} role="columnheader" className="border-b border-border px-2 py-2 text-center text-overline uppercase text-muted">
               {WEEKDAY_SHORT[day]}
             </div>
           ))}
@@ -43,8 +43,8 @@ export function MonthView({ anchor, today, holidays, entriesOf, onOpenDay, onOpe
                   key={date}
                   role="gridcell"
                   data-date={date}
-                  className={`flex min-h-24 cursor-pointer flex-col gap-0.5 border-b border-l border-border p-1 first:border-l-0 ${
-                    outside ? 'bg-background/60' : ''
+                  className={`flex min-h-24 cursor-pointer flex-col gap-0.5 border-b border-l border-border p-1 transition-colors first:border-l-0 hover:bg-surface-sunken/40 ${
+                    outside ? 'bg-surface-sunken/50' : ''
                   } ${holiday && !outside ? 'bg-accent/25' : ''}`}
                   onClick={(event) => onOpenDay(date, event.currentTarget)}
                 >
@@ -57,8 +57,8 @@ export function MonthView({ anchor, today, holidays, entriesOf, onOpenDay, onOpe
                     aria-label={`${formatLongDate(date)}${entries.length ? `, ${entries.length} élément${entries.length > 1 ? 's' : ''}` : ''}${
                       holiday ? `, ${holiday.label}` : ''
                     }`}
-                    className={`self-start rounded-full px-1.5 text-xs font-semibold tabular-nums hover:bg-background ${
-                      date === today ? 'bg-primary text-primary-foreground hover:bg-primary' : outside ? 'text-muted' : ''
+                    className={`flex h-6 min-w-6 items-center justify-center self-start rounded-full px-1.5 text-xs font-bold tabular-nums hover:bg-surface-sunken ${
+                      date === today ? 'bg-gradient-brand text-primary-foreground' : outside ? 'text-muted' : 'text-brand'
                     }`}
                   >
                     {Number(date.slice(8))}

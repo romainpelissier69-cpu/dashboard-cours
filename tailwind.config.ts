@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss';
 import plugin from 'tailwindcss/plugin';
-import { fonts, fontSizes, radii, shadows, tailwindColors, themeVariables } from './src/ui/tokens';
+import { effects, fonts, fontSizes, radii, shadows, tailwindColors, themeVariables } from './src/ui/tokens';
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -28,7 +28,12 @@ export default {
         ':root': { ...themeVariables('light'), colorScheme: 'light' },
         '[data-theme="dark"]': { ...themeVariables('dark'), colorScheme: 'dark' },
         // Always-dark island (welcome banner): dark colors in both themes, page effects unchanged.
-        '.theme-dark-island': { ...themeVariables('dark', false), colorScheme: 'dark', color: 'rgb(var(--c-text))' },
+        '.theme-dark-island': {
+          ...themeVariables('dark', false),
+          '--gradient-text': effects.dark['gradient-text'],
+          colorScheme: 'dark',
+          color: 'rgb(var(--c-text))',
+        },
       });
     }),
   ],

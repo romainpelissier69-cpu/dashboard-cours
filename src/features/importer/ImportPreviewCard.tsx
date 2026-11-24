@@ -33,7 +33,7 @@ export function ImportPreviewCard({ preview, payload, keepProgress, onKeepProgre
 
   return (
     <Card aria-labelledby="preview-title">
-      <h2 id="preview-title" className="text-lg font-semibold">
+      <h2 id="preview-title" className="text-heading text-brand">
         Aperçu avant import
       </h2>
 

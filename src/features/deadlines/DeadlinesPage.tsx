@@ -5,6 +5,8 @@ import { BookOpen, CalendarClock, ChevronDown, ChevronRight, Plus } from 'lucide
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
+import { DeadlinesArt } from '../../ui/illustrations';
+import { indexedItemVariants } from '../../ui/motion';
 import { PageHeader } from '../../ui/PageHeader';
 import { todayLocal } from '../../lib/dates';
 import type { Deadline } from '../../lib/schemas';
@@ -38,7 +40,7 @@ export function DeadlinesPage() {
           action={
             <Link
               to="/matieres"
-              className="inline-flex items-center gap-1.5 rounded-control bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+              className="fx-press fx-glow inline-flex items-center gap-1.5 rounded-control bg-gradient-brand px-3.5 py-2 text-sm font-semibold text-primary-foreground"
             >
               Aller aux matières
             </Link>
@@ -54,7 +56,7 @@ export function DeadlinesPage() {
     }
   }
 
-  const renderCard = (deadline: Deadline) =>
+  const renderCard = (deadline: Deadline, index: number) =>
     editingId === deadline.id ? (
       <li key={deadline.id}>
         <Card aria-label={`Modifier ${deadline.title}`}>
@@ -71,12 +73,7 @@ export function DeadlinesPage() {
         </Card>
       </li>
     ) : (
-      <motion.li
-        key={deadline.id}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0 }}
-      >
+      <motion.li key={deadline.id} variants={indexedItemVariants} custom={index} initial="hidden" animate="show" exit={{ opacity: 0 }}>
         <DeadlineCard
           deadline={deadline}
           subject={subjectById.get(deadline.subjectId)}
@@ -119,13 +116,14 @@ export function DeadlinesPage() {
       {upcoming.length === 0 && !creating ? (
         <EmptyState
           icon={CalendarClock}
+          art={<DeadlinesArt className="h-28 w-auto" />}
           title="Aucune échéance à venir"
           text="Ajoute tes prochains DS et compositions pour voir le compte à rebours et préparer le planning de révision."
           action={addButton}
         />
       ) : (
         <ul className="flex flex-col gap-3" aria-label="Échéances à venir">
-          <AnimatePresence initial={false}>{upcoming.map(renderCard)}</AnimatePresence>
+          <AnimatePresence>{upcoming.map(renderCard)}</AnimatePresence>
         </ul>
       )}
 

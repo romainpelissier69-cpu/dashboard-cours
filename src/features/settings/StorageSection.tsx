@@ -40,7 +40,7 @@ export function StorageSection() {
 
   return (
     <Card aria-labelledby="storage-title">
-      <h2 id="storage-title" className="text-lg font-semibold">
+      <h2 id="storage-title" className="text-heading text-brand">
         Stockage
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -55,7 +55,7 @@ export function StorageSection() {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="mt-2 h-2 overflow-hidden rounded-full bg-background"
+        className="mt-2 h-2 overflow-hidden rounded-full bg-surface-sunken"
       >
         <div className={`h-full ${usage.nearlyFull ? 'bg-warning' : 'bg-primary'}`} style={{ width: `${percent}%` }} />
       </div>
@@ -77,7 +77,7 @@ export function StorageSection() {
         </p>
       )}
 
-      <h3 className="mt-5 text-sm font-semibold">Copie de sécurité</h3>
+      <h3 className="mt-5 text-sm font-bold text-brand">Copie de sécurité</h3>
       {backup ? (
         <>
           <p className="mt-1 text-sm text-muted">

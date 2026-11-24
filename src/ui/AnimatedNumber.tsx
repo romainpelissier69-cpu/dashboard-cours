@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { animate, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
+import { countAt } from './motion';
 import { motionTokens } from './tokens';
 
 type Props = {
@@ -10,11 +11,10 @@ type Props = {
   className?: string;
 };
 
-const round = (value: number, decimals: number) => Math.round(value * 10 ** decimals) / 10 ** decimals;
-
 /**
  * Number that counts up from 0 when it appears (0.8 s, slowing down), then from its previous value
- * when it changes. Screen readers only get the final value; reduced motion shows it at once.
+ * when it changes. It writes the text directly (one frame at a time, no React render). Screen readers
+ * only get the final value; reduced motion shows it at once.
  */
 export function AnimatedNumber({ value, format = String, decimals = 0, className = '' }: Props) {
   const reduce = useReducedMotion();
@@ -26,20 +26,22 @@ export function AnimatedNumber({ value, format = String, decimals = 0, className
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    if (reduce) {
+    const from = shown.current;
+    if (reduce || from === value || typeof requestAnimationFrame !== 'function') {
       shown.current = value;
       element.textContent = formatRef.current(value);
       return;
     }
-    const controls = animate(shown.current, value, {
-      duration: motionTokens.count,
-      ease: motionTokens.easeOut,
-      onUpdate: (latest) => {
-        shown.current = latest;
-        element.textContent = formatRef.current(round(latest, decimals));
-      },
+    const duration = motionTokens.count * 1000;
+    let start: number | null = null;
+    let frame = requestAnimationFrame(function step(time) {
+      start ??= time;
+      const progress = Math.min(1, (time - start) / duration);
+      shown.current = countAt(from, value, progress, decimals);
+      element.textContent = formatRef.current(shown.current);
+      if (progress < 1) frame = requestAnimationFrame(step);
     });
-    return () => controls.stop();
+    return () => cancelAnimationFrame(frame);
   }, [value, reduce, decimals]);
 
   return (

@@ -27,6 +27,9 @@ import { ChoiceDialog } from '../../ui/ChoiceDialog';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ContextMenu, type MenuItem } from '../../ui/ContextMenu';
 import { FloatingPanel, type Point } from '../../ui/FloatingPanel';
+import { useTheme } from '../../ui/useTheme';
+import { subjectDisplay } from '../../lib/color';
+import type { Theme } from '../../lib/theme';
 import { formatLongDate, formatShortDate, weekdayOf } from '../../lib/dates';
 import { fromMinutes } from '../../lib/time';
 import { useAppStore } from '../../store/useAppStore';
@@ -71,12 +74,12 @@ const DRAG_THRESHOLD_PX = 4;
 const FINE_STEP_MIN = 5;
 
 const kindClasses: Record<DayItemKind, string> = {
-  cours: 'bg-primary-soft/70 text-text border-primary-soft',
-  sport: 'bg-accent/70 text-text border-accent',
-  autre: 'bg-background text-muted border-border',
-  indispo: 'bg-warning-soft text-warning border-warning-soft',
-  echeance: 'bg-danger-soft text-danger border-danger font-semibold',
-  revision: 'bg-surface text-primary border-primary shadow-card',
+  cours: 'bg-primary-soft/80 text-text border-primary/25',
+  sport: 'bg-accent text-text border-accent-strong/35',
+  autre: 'bg-surface-sunken text-muted border-border',
+  indispo: 'bg-warning-soft text-warning border-warning/30',
+  echeance: 'bg-danger-soft text-danger border-danger/60 font-semibold',
+  revision: 'bg-surface-raised text-primary border-primary/70 shadow-card',
   evenement: 'border-transparent',
 };
 
@@ -106,11 +109,12 @@ function itemStyle(item: Entry, rangeStart: number): CSSProperties {
   };
 }
 
-function colorStyle(item: Entry): CSSProperties {
-  if (item.color && item.kind === 'cours') return { backgroundColor: `${item.color}40`, borderColor: item.color };
-  if (item.color && (item.kind === 'revision' || item.kind === 'echeance')) {
-    return { borderLeftColor: item.color, borderLeftWidth: 3 };
-  }
+/** Subject colors (adjusted to the theme): tinted fill for a lesson, colored outline for a session. */
+function colorStyle(item: Entry, theme: Theme): CSSProperties {
+  if (!item.color) return {};
+  const display = subjectDisplay(item.color, theme);
+  if (item.kind === 'cours') return { backgroundColor: display.soft, borderColor: display.color };
+  if (item.kind === 'revision') return { borderColor: display.color };
   return {};
 }
 
@@ -132,6 +136,7 @@ function GridItem({ entry, rangeStart, dimmed, onOpen, onMenu, onDragStart, shou
   const pressTimer = useRef<number | null>(null);
   const tall = (entry.end - entry.start) * PX_PER_MIN >= 30;
   const movable = isMovable(entry);
+  const theme = useTheme();
 
   const cancelPress = () => {
     if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
@@ -185,10 +190,10 @@ function GridItem({ entry, rangeStart, dimmed, onOpen, onMenu, onDragStart, shou
         onPointerUp={cancelPress}
         onPointerLeave={cancelPress}
         onPointerCancel={cancelPress}
-        className={`h-full w-full overflow-hidden rounded border px-1 py-0.5 text-left text-[11px] leading-tight transition hover:z-10 hover:brightness-95 ${
+        className={`h-full w-full overflow-hidden rounded-md border px-1.5 py-0.5 text-left text-[11px] leading-tight transition hover:z-10 hover:brightness-[0.97] ${
           kindClasses[entry.kind]
         } ${entry.category ? LAYER_CLASSES[entry.category] : ''} ${entry.done ? 'opacity-60' : ''} ${entry.overridden ? 'border-dashed' : ''} ${movable ? 'cursor-grab active:cursor-grabbing' : ''}`}
-        style={colorStyle(entry)}
+        style={colorStyle(entry, theme)}
       >
         <span className={`block truncate font-medium ${entry.done ? 'line-through' : ''}`}>{entry.label}</span>
         {tall && <span className="block truncate opacity-80">{entry.detail}</span>}
@@ -201,7 +206,7 @@ function GridItem({ entry, rangeStart, dimmed, onOpen, onMenu, onDragStart, shou
             event.stopPropagation();
             onMenu(entry, anchorBeside(event.currentTarget));
           }}
-          className="absolute right-0.5 top-0.5 hidden rounded bg-surface/90 px-0.5 text-muted hover:text-text focus:block group-hover:block group-focus-within:block"
+          className="absolute right-0.5 top-0.5 hidden rounded bg-surface-raised/90 px-0.5 text-muted hover:text-text focus:block group-hover:block group-focus-within:block"
         >
           <MoreHorizontal size={14} aria-hidden="true" />
         </button>
@@ -490,7 +495,7 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
       <p className="sr-only" role="status" aria-live="polite">
         {ghost ? `Nouvelle place : ${ghostText}` : ''}
       </p>
-      <div className="select-none overflow-x-auto rounded-card border border-border bg-surface shadow-card">
+      <div className="surface-card select-none overflow-x-auto rounded-card border border-border">
         <div ref={gridRef} className={`grid ${dates.length > 1 ? 'min-w-[760px]' : ''}`} style={{ gridTemplateColumns: columns }}>
           <div className="border-b border-border" />
           {days.map(({ date, allDay, allDayEvents, holiday }) => (
@@ -498,10 +503,12 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
               key={date}
               className={`relative border-b border-l border-border px-1.5 py-2 text-center ${date === today ? 'bg-accent/50' : ''}`}
             >
-              <p className={`text-xs uppercase ${date === today ? 'font-semibold text-primary' : 'text-muted'}`}>
+              <p className={`text-overline uppercase ${date === today ? 'text-primary' : 'text-muted'}`}>
                 {WEEKDAY_SHORT[weekdayOf(date)]}
               </p>
-              <p className="text-sm font-semibold">{formatShortDate(date).split(' ').slice(1).join(' ')}</p>
+              <p className={`text-sm font-bold tabular-nums ${date === today ? 'text-primary' : 'text-brand'}`}>
+                {formatShortDate(date).split(' ').slice(1).join(' ')}
+              </p>
               {holiday && (
                 <p className="mt-1 truncate rounded bg-accent px-1 text-[11px] font-medium text-text" title={holiday.label}>
                   Vacances
@@ -554,7 +561,7 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
                 onClick={(event) =>
                   setPanel({ mode: 'create', date, startMinute: DEFAULT_CREATE_MINUTE, anchor: anchorBeside(event.currentTarget) })
                 }
-                className="absolute right-1 top-1 rounded p-0.5 text-muted hover:bg-background hover:text-text"
+                className="absolute right-1 top-1 rounded p-0.5 text-muted hover:bg-surface-sunken hover:text-text"
               >
                 <Plus size={14} aria-hidden="true" />
               </button>

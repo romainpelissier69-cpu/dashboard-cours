@@ -56,7 +56,7 @@ export function AnimatedRing({ value = 0, max = 1, segments, label, size = 120, 
               cy={center}
               r={radius}
               fill="none"
-              stroke={part.stroke}
+              style={{ stroke: part.stroke }}
               strokeWidth={thickness}
               strokeLinecap={gap ? 'butt' : 'round'}
               initial={reduce ? false : { pathLength: 0 }}

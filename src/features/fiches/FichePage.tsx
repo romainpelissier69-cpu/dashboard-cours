@@ -5,6 +5,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
+import { FichesArt, NotFoundArt } from '../../ui/illustrations';
 import { Markdown } from '../../ui/Markdown';
 import { PageHeader } from '../../ui/PageHeader';
 import { formatLongDate, todayLocal } from '../../lib/dates';
@@ -14,9 +15,9 @@ import { FicheEditor } from './FicheEditor';
 import { STATUS_LABELS } from './fiches';
 
 const statusActive: Record<(typeof FICHE_STATUSES)[number], string> = {
-  a_revoir: 'bg-danger-soft text-danger border-danger-soft',
-  moyen: 'bg-warning-soft text-warning border-warning-soft',
-  maitrise: 'bg-success-soft text-success border-success-soft',
+  a_revoir: 'bg-danger-soft text-danger border-danger/40',
+  moyen: 'bg-warning-soft text-warning border-warning/40',
+  maitrise: 'bg-success-soft text-success border-success/40',
 };
 
 export function FichePage() {
@@ -48,6 +49,7 @@ export function FichePage() {
         />
         <EmptyState
           icon={FileText}
+          art={<NotFoundArt className="h-28 w-auto" />}
           title="Cette fiche n'existe pas ou a été supprimée."
           action={
             <Link to="/matieres" className="font-medium text-primary hover:underline">
@@ -119,8 +121,8 @@ export function FichePage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => upsertFiche({ ...fiche, status })}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                  active ? statusActive[status] : 'border-border text-muted hover:text-text'
+                className={`fx-press rounded-full border px-3.5 py-1.5 text-caption font-semibold ${
+                  active ? statusActive[status] : 'border-border text-muted hover:border-border-strong/60 hover:text-text'
                 }`}
               >
                 {STATUS_LABELS[status]}
@@ -151,13 +153,14 @@ export function FichePage() {
         )}
       </Card>
 
-      <Card>
+      <Card className="sm:p-8">
         {fiche.contentMd.trim() ? (
-          <article>
+          <article className="max-w-[72ch]">
             <Markdown source={fiche.contentMd} />
           </article>
         ) : (
           <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted">
+            <FichesArt className="mb-1 h-24 w-auto" />
             <p>Cette fiche est vide.</p>
             <Button onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" /> Rédiger la fiche
