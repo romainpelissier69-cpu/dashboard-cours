@@ -54,10 +54,10 @@ const VIEWS: { id: AgendaView; label: string }[] = [
 
 /** Labels of the navigation buttons for each view. */
 const NAV_LABELS: Record<AgendaView, { previous: string; next: string; current: string }> = {
-  jour: { previous: 'Jour précédent', next: 'Jour suivant', current: "Aujourd'hui" },
+  jour: { previous: 'Jour précédent', next: 'Jour suivant', current: "Aujourd’hui" },
   semaine: { previous: 'Semaine précédente', next: 'Semaine suivante', current: 'Cette semaine' },
   mois: { previous: 'Mois précédent', next: 'Mois suivant', current: 'Ce mois-ci' },
-  liste: { previous: 'Période précédente', next: 'Période suivante', current: "Aujourd'hui" },
+  liste: { previous: 'Période précédente', next: 'Période suivante', current: "Aujourd’hui" },
 };
 
 const GRID_HINT =

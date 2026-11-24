@@ -124,7 +124,7 @@ export function EventForm({ initial, defaults, subjects, onSubmit, onCancel }: P
           </Field>
           <label className="col-span-2 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={blocksRevision} onChange={(e) => setBlocksRevision(e.target.checked)} />
-            Bloque ce temps (pas de révision prévue pendant l'événement)
+            Bloque ce temps (pas de révision prévue pendant l’événement)
           </label>
         </>
       )}
@@ -139,7 +139,7 @@ export function EventForm({ initial, defaults, subjects, onSubmit, onCancel }: P
         </select>
       </Field>
       {freq && (
-        <Field label="Jusqu'au (facultatif)" htmlFor={`${prefix}-until`} error={errors.until}>
+        <Field label="Jusqu’au (facultatif)" htmlFor={`${prefix}-until`} error={errors.until}>
           <input id={`${prefix}-until`} type="date" className={inputClass} value={until} onChange={(e) => setUntil(e.target.value)} />
         </Field>
       )}

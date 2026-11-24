@@ -85,7 +85,7 @@ export function SubjectsPage() {
         <EmptyState
           icon={Plus}
           art={<FichesArt className="h-28 w-auto" />}
-          title="Aucune matière pour l'instant"
+          title="Aucune matière pour l’instant"
           text="Commence par ajouter tes matières avec leur coefficient. Tu pourras ensuite y ranger tes fiches."
           action={addButton}
         />

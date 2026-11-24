@@ -22,7 +22,7 @@ describe('subjects and fiches screens', () => {
 
   it('shows an empty state, then creates a subject', () => {
     renderAt('/matieres');
-    expect(screen.getByText("Aucune matière pour l'instant")).toBeInTheDocument();
+    expect(screen.getByText("Aucune matière pour l’instant")).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: /Nouvelle matière/ })[0]);
     fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Philosophie' } });
@@ -70,7 +70,7 @@ describe('subjects and fiches screens', () => {
     renderAt('/fiches/fiche-1');
 
     fireEvent.click(screen.getByRole('button', { name: 'Maîtrisée' }));
-    fireEvent.click(screen.getByRole('button', { name: /Révisée aujourd'hui/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Révisée aujourd’hui/ }));
 
     const fiche = useAppStore.getState().fiches[0];
     expect(fiche.status).toBe('maitrise');
@@ -84,7 +84,7 @@ describe('subjects and fiches screens', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Créer le profil' }));
     fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Mme Durand' } });
-    fireEvent.change(screen.getByLabelText("Ce qu'il valorise"), { target: { value: 'Plan clair\nExemples précis' } });
+    fireEvent.change(screen.getByLabelText("Ce qu’il valorise"), { target: { value: 'Plan clair\nExemples précis' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(screen.getByText('Mme Durand')).toBeInTheDocument();

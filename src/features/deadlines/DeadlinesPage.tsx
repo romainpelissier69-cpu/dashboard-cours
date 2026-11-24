@@ -35,7 +35,7 @@ export function DeadlinesPage() {
         <PageHeader title="Échéances" />
         <EmptyState
           icon={BookOpen}
-          title="Ajoute d'abord une matière"
+          title="Ajoute d’abord une matière"
           text="Chaque échéance (DS, composition, oral…) est rattachée à une matière."
           action={
             <Link

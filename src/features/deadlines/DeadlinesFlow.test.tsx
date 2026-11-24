@@ -25,7 +25,7 @@ describe('deadlines screen', () => {
 
   it('asks for a subject first', () => {
     renderDeadlines();
-    expect(screen.getByText("Ajoute d'abord une matière")).toBeInTheDocument();
+    expect(screen.getByText("Ajoute d’abord une matière")).toBeInTheDocument();
   });
 
   it('creates a deadline with a restricted scope', () => {
@@ -40,11 +40,11 @@ describe('deadlines screen', () => {
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: addDays(today, 5) } });
     fireEvent.change(screen.getByLabelText('Importance'), { target: { value: '3' } });
     fireEvent.click(screen.getByLabelText('Choisir les fiches'));
-    fireEvent.click(screen.getByRole('button', { name: "Ajouter l'échéance" }));
+    fireEvent.click(screen.getByRole('button', { name: "Ajouter l’échéance" }));
     expect(screen.getByRole('alert')).toHaveTextContent('Coche au moins une fiche');
 
     fireEvent.click(screen.getByRole('checkbox', { name: /Japon/ }));
-    fireEvent.click(screen.getByRole('button', { name: "Ajouter l'échéance" }));
+    fireEvent.click(screen.getByRole('button', { name: "Ajouter l’échéance" }));
 
     const card = screen.getByRole('article', { name: /DS Asie, J-5/ });
     expect(within(card).getByText('Périmètre : 1 fiche sur 2')).toBeInTheDocument();

@@ -28,7 +28,7 @@ export function CreateEditor({ date, startMinute, onClose, initialKind = 'block'
 
   return (
     <>
-      <div role="radiogroup" aria-label="Type d'élément" className="mb-4 grid grid-cols-3 gap-2">
+      <div role="radiogroup" aria-label="Type d’élément" className="mb-4 grid grid-cols-3 gap-2">
         {CHOICES.map((choice) => (
           <button
             key={choice.kind}

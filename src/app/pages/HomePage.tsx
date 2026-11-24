@@ -26,7 +26,7 @@ import { usePlanGenerator } from '../../features/planner/usePlanGenerator';
 import { HomeworkCard } from '../../features/agenda/HomeworkCard';
 
 const UPCOMING_LIMIT = 5;
-const TITLE = "Aujourd'hui";
+const TITLE = "Aujourd’hui";
 
 const countdownColors = {
   neutral: 'text-muted',
@@ -204,7 +204,7 @@ export function HomePage() {
                 </span>
               )}
             </div>
-            {minutes > 0 && <ProgressBar className="mt-3 h-2" value={ratio} label="Révisions faites aujourd'hui" />}
+            {minutes > 0 && <ProgressBar className="mt-3 h-2" value={ratio} label="Révisions faites aujourd’hui" />}
           </div>
 
           {tasks.length > 0 ? (
@@ -226,7 +226,7 @@ export function HomePage() {
               </ul>
               {ratio === 1 && (
                 <p className="flex items-center gap-2 border-t border-border bg-success-soft/40 px-4 py-3 text-sm font-semibold text-success">
-                  <CheckCircle2 size={16} aria-hidden="true" /> Tout est fait pour aujourd'hui, bravo !
+                  <CheckCircle2 size={16} aria-hidden="true" /> Tout est fait pour aujourd’hui, bravo !
                 </p>
               )}
             </>
@@ -235,7 +235,7 @@ export function HomePage() {
               <FreeDayArt className="mb-1 h-24 w-auto" />
               {planMeta ? (
                 <>
-                  <p className="font-semibold text-text">Rien de prévu aujourd'hui.</p>
+                  <p className="font-semibold text-text">Rien de prévu aujourd’hui.</p>
                   {next && (
                     <p>
                       Prochaine séance : {next.date === addDays(today, 1) ? 'demain' : formatShortDate(next.date)} à {next.start}.

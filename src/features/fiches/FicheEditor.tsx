@@ -68,7 +68,7 @@ export function FicheEditor({ fiche, onSave, onCancel }: Props) {
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">Aperçu</p>
           <div className="min-h-40 flex-1 overflow-auto rounded-control border border-border bg-surface-sunken/50 p-3" aria-live="polite">
-            {contentMd.trim() ? <Markdown source={contentMd} /> : <p className="text-sm text-muted">L'aperçu s'affiche ici.</p>}
+            {contentMd.trim() ? <Markdown source={contentMd} /> : <p className="text-sm text-muted">L’aperçu s’affiche ici.</p>}
           </div>
         </div>
       </div>

@@ -50,7 +50,7 @@ export function FichePage() {
         <EmptyState
           icon={FileText}
           art={<NotFoundArt className="h-28 w-auto" />}
-          title="Cette fiche n'existe pas ou a été supprimée."
+          title="Cette fiche n’existe pas ou a été supprimée."
           action={
             <Link to="/matieres" className="font-medium text-primary hover:underline">
               Revenir aux matières
@@ -139,7 +139,7 @@ export function FichePage() {
             onClick={() => upsertFiche({ ...fiche, lastReviewedAt: today })}
             disabled={fiche.lastReviewedAt === today}
           >
-            <CheckCircle2 size={16} aria-hidden="true" /> Révisée aujourd'hui
+            <CheckCircle2 size={16} aria-hidden="true" /> Révisée aujourd’hui
           </Button>
         </div>
         {fiche.tags.length > 0 && (

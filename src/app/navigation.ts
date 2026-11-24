@@ -24,7 +24,7 @@ export type NavItem = {
 
 // Data-driven so future modules can register their own entries.
 export const navItems: NavItem[] = [
-  { to: '/', label: "Aujourd'hui", icon: Home, end: true, inBottomBar: true },
+  { to: '/', label: "Aujourd’hui", icon: Home, end: true, inBottomBar: true },
   { to: '/agenda', label: 'Agenda', icon: CalendarRange, inBottomBar: true },
   { to: '/planning', label: 'Planning', icon: ListChecks, inBottomBar: true },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock, inBottomBar: true },

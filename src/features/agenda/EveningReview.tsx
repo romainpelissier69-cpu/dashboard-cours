@@ -56,7 +56,7 @@ export function EveningReview({ date }: { date: string }) {
   function addToAgenda() {
     const events = kept.map((row) => draftToEvent({ ...row, title: row.title.trim() }, newId(`devoir-${row.title}`)));
     update((d) => upsertEvents(d, events));
-    showToast(`${events.length} devoir${events.length > 1 ? 's' : ''} ajouté${events.length > 1 ? 's' : ''} à l'agenda`, undoAction);
+    showToast(`${events.length} devoir${events.length > 1 ? 's' : ''} ajouté${events.length > 1 ? 's' : ''} à l’agenda`, undoAction);
     setRows(null);
     setHomework('');
   }
@@ -68,7 +68,7 @@ export function EveningReview({ date }: { date: string }) {
       <h2 id={`${prefix}-title`} className="flex items-center gap-2 text-heading text-brand">
         <NotebookPen size={18} className="text-primary" aria-hidden="true" /> Bilan du soir
       </h2>
-      <p className="mt-0.5 text-sm text-muted">{formatLongDate(date)} : ce qui s'est passé, et les devoirs donnés.</p>
+      <p className="mt-0.5 text-sm text-muted">{formatLongDate(date)} : ce qui s’est passé, et les devoirs donnés.</p>
 
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
@@ -78,7 +78,7 @@ export function EveningReview({ date }: { date: string }) {
               className={`${inputClass} min-h-32`}
               value={journal}
               onChange={(e) => setJournal(e.target.value)}
-              placeholder="Ce qui s'est passé, ce que tu as compris, ce qui coince…"
+              placeholder="Ce qui s’est passé, ce que tu as compris, ce qui coince…"
             />
           </Field>
           <div>
@@ -116,7 +116,7 @@ export function EveningReview({ date }: { date: string }) {
       {rows && (
         <div className="mt-5 border-t border-border pt-4" aria-labelledby={`${prefix}-preview`} role="region">
           <h3 id={`${prefix}-preview`} className="font-bold text-brand">
-            Aperçu : vérifie avant d'ajouter
+            Aperçu : vérifie avant d’ajouter
           </h3>
           {rows.length === 0 ? (
             <p className="mt-2 text-sm text-muted">Aucune ligne de devoir.</p>
@@ -173,7 +173,7 @@ export function EveningReview({ date }: { date: string }) {
               <CalendarPlus size={15} aria-hidden="true" /> Ajouter au calendrier ({kept.length})
             </Button>
             <Button variant="secondary" onClick={() => setRows(null)}>
-              Fermer l'aperçu
+              Fermer l’aperçu
             </Button>
           </div>
         </div>

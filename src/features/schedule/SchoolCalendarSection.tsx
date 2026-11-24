@@ -108,7 +108,7 @@ export function SchoolCalendarSection() {
 
       {current && (
         <p className="mb-3 rounded-control bg-accent/60 px-3 py-2 text-sm">
-          En ce moment : <strong>{current.label}</strong>, jusqu'au {formatShortDate(current.end)}.
+          En ce moment : <strong>{current.label}</strong>, jusqu’au {formatShortDate(current.end)}.
         </p>
       )}
 

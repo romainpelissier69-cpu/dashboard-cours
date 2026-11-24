@@ -39,7 +39,7 @@ export function SubjectPage() {
     return (
       <>
         <PageHeader title="Matière introuvable" back={back} />
-        <EmptyState icon={BookOpen} art={<NotFoundArt className="h-28 w-auto" />} title="Cette matière n'existe pas ou a été supprimée." />
+        <EmptyState icon={BookOpen} art={<NotFoundArt className="h-28 w-auto" />} title="Cette matière n’existe pas ou a été supprimée." />
       </>
     );
   }

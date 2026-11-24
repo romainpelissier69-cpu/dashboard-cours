@@ -66,7 +66,7 @@ export function HomeworkCard({ today }: { today: string }) {
       </div>
       <div className="pb-2">
         {group('En retard', late, 'text-danger')}
-        {group("À rendre aujourd'hui", due)}
+        {group("À rendre aujourd’hui", due)}
         {group('Pour demain', tomorrow)}
       </div>
     </Card>

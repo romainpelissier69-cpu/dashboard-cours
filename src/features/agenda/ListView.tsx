@@ -15,7 +15,7 @@ type Props = {
 
 function dayHeading(date: string, today: string): string {
   const long = capitalizeFirst(formatLongDate(date));
-  if (date === today) return `Aujourd'hui · ${long}`;
+  if (date === today) return `Aujourd’hui · ${long}`;
   if (date === addDays(today, 1)) return `Demain · ${long}`;
   return long;
 }

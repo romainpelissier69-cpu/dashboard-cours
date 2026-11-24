@@ -223,5 +223,5 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
     );
   }
 
-  return <p className="text-sm text-muted">Cet élément n'existe plus.</p>;
+  return <p className="text-sm text-muted">Cet élément n’existe plus.</p>;
 }

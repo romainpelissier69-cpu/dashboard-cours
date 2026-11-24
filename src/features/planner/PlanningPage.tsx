@@ -20,7 +20,7 @@ import { usePlanGenerator } from './usePlanGenerator';
 
 function dayTitle(date: string, today: string): string {
   const capitalized = capitalizeFirst(formatLongDate(date));
-  if (date === today) return `Aujourd'hui · ${capitalized}`;
+  if (date === today) return `Aujourd’hui · ${capitalized}`;
   if (date === addDays(today, 1)) return `Demain · ${capitalized}`;
   return capitalized;
 }
@@ -139,9 +139,9 @@ export function PlanningPage() {
       {withoutFiches.length > 0 && (
         <Card className="mb-4" aria-labelledby="no-fiche-title">
           <h2 id="no-fiche-title" className="flex items-center gap-2 font-semibold">
-            <Info size={16} className="text-primary" aria-hidden="true" /> Rien à réviser pour l'instant
+            <Info size={16} className="text-primary" aria-hidden="true" /> Rien à réviser pour l’instant
           </h2>
-          <p className="mt-1 text-sm text-muted">Ces échéances n'ont aucune fiche : ajoute des fiches à leur matière pour planifier des révisions.</p>
+          <p className="mt-1 text-sm text-muted">Ces échéances n’ont aucune fiche : ajoute des fiches à leur matière pour planifier des révisions.</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {withoutFiches.map((deadline) => (
               <li key={deadline.id}>
@@ -213,7 +213,7 @@ export function PlanningPage() {
       )}
 
       <p className="mt-6 text-caption text-muted">
-        Réglages : séances de {s.sessionMinMin} à {s.sessionMaxMin} min entre {s.dayStart} et {s.dayEnd}, jusqu'à{' '}
+        Réglages : séances de {s.sessionMinMin} à {s.sessionMaxMin} min entre {s.dayStart} et {s.dayEnd}, jusqu’à{' '}
         {formatMinutes(s.maxMinutesPerDayWeek)} par jour en semaine et {formatMinutes(s.maxMinutesPerDayWeekend)} le week-end.{' '}
         <Link to="/parametres" className="underline">
           Modifier
