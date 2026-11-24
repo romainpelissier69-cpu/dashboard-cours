@@ -18,11 +18,11 @@ export function BackupReminder() {
   return (
     <div
       role="status"
-      className="mb-6 flex flex-wrap items-center gap-2 rounded-card bg-warning-soft px-4 py-3 text-sm text-warning"
+      className="mb-6 flex flex-wrap items-center gap-2 rounded-card border border-warning/25 bg-warning-soft px-4 py-3 text-sm font-medium text-warning"
     >
       <AlertTriangle size={16} aria-hidden="true" />
       <span>Pense à sauvegarder tes données ({since}).</span>
-      <Link to="/parametres" className="font-semibold underline">
+      <Link to="/parametres" className="font-bold underline underline-offset-2">
         Exporter maintenant
       </Link>
     </div>

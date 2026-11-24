@@ -23,11 +23,11 @@ export function UpdateNotice() {
   return (
     <div
       role="status"
-      className="mb-6 flex flex-wrap items-center gap-2 rounded-card bg-primary-soft px-4 py-3 text-sm text-primary"
+      className="mb-6 flex flex-wrap items-center gap-2 rounded-card border border-primary/20 bg-primary-soft px-4 py-3 text-sm font-medium text-primary"
     >
       <RefreshCw size={16} aria-hidden="true" />
       <span>Nouvelle version disponible. Termine ta saisie, puis recharge pour en profiter.</span>
-      <button type="button" onClick={() => window.location.reload()} className="font-semibold underline">
+      <button type="button" onClick={() => window.location.reload()} className="ml-auto font-bold underline underline-offset-2">
         Recharger
       </button>
     </div>
