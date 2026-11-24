@@ -2,7 +2,7 @@
 
 > Document maître du projet : ce qui existe, comment c'est construit, nos règles et tout ce qui est prévu.
 > Il se lit **par sections** (voir §0). Au début de chaque session, lire d'abord le résumé : [conception-resume.md](conception-resume.md).
-> Dernière mise à jour : 2026-11-18, fin de la phase 1 (jalons M0 à M8, commit `eda99c8`).
+> Dernière mise à jour : 2026-11-24 (plan de la V2 et de la V3). Phase 1 terminée le 2026-11-18 (jalons M0 à M8, commit `eda99c8`).
 
 **Sommaire** : §0 Mode d'emploi · §1 Vision et principes · §2 L'utilisateur · §3 État actuel (phase 1) · §4 Architecture · §5 Modèle de données · §6 Algorithmes et contrats · §7 Règles de code et qualité · §8 Collaboration Romain ↔ Claude · §9 Design system · §10 Phase 2 · §11 Limites connues · §12 Feuille de route · §13 Décisions · §14 Questions ouvertes · §15 Glossaire · §16 Journal
 
@@ -45,7 +45,7 @@
 - **À long terme** : un « tableau de bord de ma vie », avec d'autres modules (sport, projets, argent, temps d'écran, graphiques). L'architecture le prévoit : un dossier `src/features/<module>` par module et une navigation pilotée par des données ([`../src/app/navigation.ts`](../src/app/navigation.ts)).
 
 ### §1.2 Principes
-1. **Local d'abord** : les données restent dans le navigateur (localStorage via Zustand `persist`). Ni compte, ni serveur, ni appel réseau.
+1. **Local d'abord** : les données restent dans le navigateur (localStorage via Zustand `persist`). Ni compte, ni serveur, ni appel réseau **jusqu'à la V3** (stockage en ligne et comptes, §12) ; même alors, l'application restera utilisable hors-ligne à partir de la copie locale.
 2. **Calculs déterministes** : aucune IA dans l'application. Claude intervient à côté, dans un chat, et ses productions arrivent par l'import JSON (§6.3).
 3. **Interface en français** ; code, noms de fichiers et commits en anglais.
 4. **Installable et hors-ligne** (PWA).
@@ -642,25 +642,29 @@ Les propositions de modèle de données ci-dessous sont **à confirmer au début
 
 **Tranché** : Q1 et Q2 (§14). **Reste à décider** : Q3 (.ics).
 
-### §10.3 Refonte graphique premium (après §10.1 et §10.2)
-**But** : une interface vraiment premium et esthétique sur presque tous les écrans.
-- **Référence** (SPEC §8) :
-  - style « verre » sur fond pastel (menthe, blanc cassé, touches de pêche) ;
-  - bandeau d'accueil vert très foncé ;
-  - cartes très arrondies, ombres douces ;
-  - compteurs animés, cartes colorées par type ;
-  - micro-interactions soignées (survol, appui, transitions entre écrans).
-- **Contraintes** :
-  - tout passe par les tokens et `src/ui` (§9.6) ;
-  - contrastes testés ;
-  - fonctionnement hors-ligne (polices auto-hébergées, aucune ressource distante) ;
-  - performances : pas de flou coûteux sur de grandes surfaces, animations limitées à `transform` et `opacity`, attention au poids du bundle ;
-  - respect du « mouvement réduit ».
-- **Démarche** :
-  1. moodboard et maquettes de 3 écrans clés (Aujourd'hui, Semaine ou Agenda, Fiche), validés par Romain ;
-  2. tokens v2 et composants `src/ui` v2 ;
-  3. refonte écran par écran, chaque étape vérifiée dans le navigateur.
-- **À trancher au moment du moodboard** : thème sombre, police dédiée (dépendance), illustrations (§14 Q10).
+### §10.3 Refonte graphique premium (V2)
+**But** : une interface premium, qui ne ressemble pas au style par défaut de Claude Code, avec un thème sombre et un thème clair, des animations soignées et quelques illustrations.
+
+**Décisions de Romain (2026-11-24)**
+- **Deux thèmes**, clair et sombre (noir), choisis **à la main** (bouton). Défaut à la première visite : sombre.
+- **Une police dédiée** auto-hébergée (`@fontsource-variable/…`, dépendance validée, une seule famille).
+- **Quelques illustrations simples** : SVG en ligne, sans image ni ressource distante.
+- **Animations** : survol (pointeur précis uniquement), apparition **en cascade** des blocs et graphiques à l'ouverture d'une page (le premier à 0,1 s, le suivant à 0,2 s…), compteurs et barres qui montent, rejouables au clic.
+- **Une refonte en un bloc** (une ou deux grosses passes en autonomie) : pas de moodboard à faire valider d'abord. Romain juge l'aperçu Vercel, puis demande des retouches dans une seconde passe, sur la même branche et la même PR (il n'y a pas de « V2.1 »). Le prompt de la mission : [`prompts-et-consignes/06-prompt-v2-refonte.md`](prompts-et-consignes/06-prompt-v2-refonte.md).
+
+**Référence de départ** (SPEC §8) : fond pastel menthe / ivoire, vert très foncé, touches de pêche. Elle sert au thème clair ; le thème sombre est un noir profond teinté de vert avec un accent menthe → émeraude → turquoise et une touche pêche. Les valeurs finales sont consignées en §9 par la mission.
+
+**Contraintes**
+- Tout passe par les tokens et `src/ui` (§9.6). Les tokens deviennent des variables CSS (une palette claire, une palette sombre) ; `tokens.ts` reste la source unique.
+- **Le thème est mémorisé hors du store** : clé `dashboard-cours:theme` (`'light'` ou `'dark'`), jamais exportée ni importée. La V2 ne touche ni au store, ni aux schémas, ni à `persist` (§5.5).
+- Les couleurs de matières sont des données : jamais modifiées ; une fonction pure calcule la couleur d'affichage selon le thème.
+- Contrastes testés dans **les deux palettes** ; hors-ligne (police auto-hébergée, aucune ressource distante).
+- Performance : animations limitées à `transform` et `opacity` ; flou (`backdrop-filter`) seulement sur de petites surfaces ; JS initial en hausse de 10 % au plus ; mouvement réduit respecté ; survol réservé aux appareils à pointeur précis.
+- **Responsive dès la V2** : barre de navigation en bas sous la largeur `md`, aucun défilement horizontal de la page à 390 px. Les vues Semaine et Mois de l'Agenda sur téléphone sont repensées en V3.1.
+
+**Composants d'animation réutilisables** (`src/ui`) : cascade (`Stagger`), nombre animé, barres qui montent (rejouables au clic), anneau et barre de progression, effets de survol, transition entre pages. Ils servent ensuite au graphique de notes (P2-M10, V4).
+
+**Démarche** : fondations (tokens, thèmes, police) → composants `src/ui` v2 → coque et navigation → écrans un à un → finition et documentation. Un commit par étape.
 
 ### §10.4 Évolutions techniques déjà repérées
 
@@ -735,18 +739,21 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 
 **Versions** (2026-11-23) : les identifiants de jalons ne changent pas, ils sont rangés par version.
 - **V1** = phase 1 (M0 à M8) + P2-M1 à P2-M5 + correctifs + finitions (V1-F). P2-M6 (V1.1) est livré avec elle, dans la même PR.
-- **V2** = refonte esthétique (P2-M7 à P2-M9), **sans rien à ressaisir** : elle ne touche ni au store, ni aux schémas, ni à `persist` (§5.5).
-- **V3** = idées validées (P2-M10 à P2-M13) et décisions ouvertes (synchronisation §14 Q6, export .ics §14 Q3).
+- **V2** = refonte graphique premium en un bloc (P2-M7 à P2-M9) : thèmes clair et sombre manuels, animations, illustrations, interface déjà adaptée aux petits écrans. **Sans rien à ressaisir** : elle ne touche ni au store, ni aux schémas, ni à `persist` (§5.5).
+- **V3** = stockage en ligne, comptes et synchronisation (P2-M14, P2-M15) : retrouver ses données sur plusieurs ordinateurs et navigateurs (§14 Q6, Q15).
+- **V3.1** = téléphone (P2-M16) : Agenda semaine et mois repensés, installation de l'app, export .ics (§14 Q3), lien avec le calendrier de l'iPhone. Faite **après** la synchronisation, puisque sans elle le téléphone n'aurait pas les données.
+- **V4** = idées validées (P2-M10 à P2-M13), à replacer selon le calendrier Parcoursup (§14 Q16).
 
 **Ordre proposé et pourquoi**
 1. **Planning interactif** (P2-M1, P2-M2) en premier : c'est ta priorité, et ses composants (popover, menu, annulation) servent ensuite à l'Agenda.
 2. **Vacances scolaires** (P2-M3) tout de suite après : petit jalon à fort impact, qui rend le planning juste pendant les prochaines vacances.
 3. **Agenda** (P2-M4, P2-M5) : il réutilise la grille interactive.
 4. **Préférences du planificateur** (P2-M6) : améliore le quotidien.
-5. **Refonte** (P2-M7 à P2-M9) quand les écrans sont stables : on ne redessine pas deux fois, et les nouveaux écrans des idées seront construits directement avec le nouveau style.
-6. **Idées validées** (P2-M10 et suivants), dans l'ordre que tu choisiras.
+5. **Refonte** (P2-M7 à P2-M9, V2) quand les écrans sont stables : on ne redessine pas deux fois, et les nouveaux écrans seront construits directement avec le nouveau style.
+6. **Stockage en ligne et synchronisation** (P2-M14, P2-M15, V3), puis **téléphone** (P2-M16, V3.1).
+7. **Idées validées** (P2-M10 et suivants, V4), dans l'ordre que tu choisiras.
 
-**Ordre des idées choisi par Romain (2026-11-19)** : notes et moyennes avec graphiques, formules, mode séance, puis Parcoursup (P2-M10 à P2-M13). Les vœux Parcoursup se font de janvier à mars : si le calendrier presse, ce jalon peut remonter.
+**Ordre des idées choisi par Romain (2026-11-19)** : notes et moyennes avec graphiques, formules, mode séance, puis Parcoursup (P2-M10 à P2-M13). Les vœux Parcoursup se font de janvier à mars : avec l'ordre V2 → V3 → V4 (2026-11-24), P2-M13 n'arrive qu'après les vœux. Si tu en as besoin pour cette période, il faut le remonter avant la V3 (§14 Q16).
 
 | Jalon | Version | Objectif et périmètre | Critères d'acceptation | Dépend de | Statut |
 |---|---|---|---|---|---|
@@ -757,13 +764,16 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M5** — Agenda : vues semaine et jour, devoirs, bilan du soir | V1 | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; **bilan du soir** (journal du jour + devoirs analysés localement, aperçu, ajout au calendrier) ; `/semaine` mène à la vue semaine de l'Agenda | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre. 3) « Maths : exercices 12 p. 84 pour jeudi » donne un devoir de maths pour le jeudi suivant | P2-M4 | **fait** (2026-11-19, `515df4c`) |
 | **V1-F** — Finitions de la V1 | V1 | Correctifs (PR n° 1, 29 février), petits correctifs, cohérence des écrans, protection des données (copie avant migration, test figé, stockage), passe de tests complète, guide de premier remplissage | Lint, test, build verts ; vérifications de la mission faites ; `docs/journal-finitions-v1.md` complet ; PR ouverte | P2-M5 | **fait** (2026-11-23, branche `v1-finitions`) |
 | **P2-M6** — Préférences du planificateur et séances manquées | V1.1 | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | **fait** (2026-11-23, branche `v1-finitions`) |
-| **P2-M7** — Refonte : moodboard et maquettes | V2 | Planche d'inspiration et maquettes de 3 écrans clés (prototype ou images), pas de code de production | Validation explicite de Romain | P2-M5 conseillé | à faire |
-| **P2-M8** — Refonte : tokens v2 et composants `src/ui` v2 | V2 | Nouvelle palette et échelles, verre et élévation, typographie, composants refaits sans changer leur interface | Contrastes testés ; tous les tests verts ; vérification visuelle de chaque écran | P2-M7 | à faire |
-| **P2-M9** — Refonte : écrans | V2 | Bandeau d'accueil, compteurs animés, cartes colorées par type, micro-interactions ; à découper si besoin (un jalon par groupe d'écrans) | Écrans validés par Romain, performances et hors-ligne intacts | P2-M8 | à faire |
-| **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | V3 | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
-| **P2-M11** — Formules mathématiques (idée 13) | V3 | Rendu KaTeX dans les fiches (dépendance à confirmer au lancement) | À définir au lancement | — | à faire |
-| **P2-M12** — Mode séance (idée 3) | V3 | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
-| **P2-M13** — Parcoursup (idée 1) | V3 | Vœux, dates clés, documents, rappels | À définir | — | à faire |
+| **P2-M7** — Refonte : direction artistique et fondations | V2 | Palettes claire et sombre en variables CSS, thème manuel (clé `dashboard-cours:theme`, script anti-flash), police auto-hébergée, échelle typographique, élévation, rayons, règles de mouvement ; direction consignée en §9. **Plus de moodboard à faire valider** (2026-11-24) | Contrastes testés dans les deux thèmes ; lint, tests (301) et build verts ; `frozenBackup.test.ts` vert ; aucun changement du store | P2-M6 | à faire |
+| **P2-M8** — Refonte : composants `src/ui` v2 et animations | V2 | Composants refaits sans changer leur interface ; `Stagger`, `AnimatedNumber`, `AnimatedBars` (rejouable au clic), anneau et barres de progression, effets de survol, transition entre pages ; coque : navigation latérale et barre du bas | Tests des composants à logique ; mouvement réduit respecté ; survol réservé aux pointeurs précis ; JS initial +10 % au plus | P2-M7 | à faire |
+| **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | à faire |
+| **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | V4 | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
+| **P2-M11** — Formules mathématiques (idée 13) | V4 | Rendu KaTeX dans les fiches (dépendance à confirmer au lancement) | À définir au lancement | — | à faire |
+| **P2-M12** — Mode séance (idée 3) | V4 | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
+| **P2-M13** — Parcoursup (idée 1) | V4 | Vœux, dates clés, documents, rappels | À définir | — | à faire |
+| **P2-M14** — Stockage en ligne et comptes (cadrage puis construction) | V3 | Choix du service (§14 Q15), connexion sans mot de passe, un espace par utilisateur, règles de sécurité, données personnelles protégées ; **première synchronisation sans écraser les données locales** | Un compte vide retrouve les données envoyées depuis un autre navigateur ; accès refusé à un autre utilisateur (test) ; données locales intactes ; plan de cadrage validé avant de coder | P2-M9 conseillé | à cadrer |
+| **P2-M15** — Synchronisation multi-navigateurs | V3 | Le navigateur reste la source d'usage (hors-ligne) ; envoi et réception du document `AppData` versionné ; détection et résolution des conflits (jamais d'écrasement silencieux) ; copie de sécurité avant chaque synchronisation | Deux navigateurs modifient chacun une fiche : aucune perte, conflit présenté clairement ; hors-ligne puis reconnexion ; `frozenBackup.test.ts` vert | P2-M14 | à faire |
+| **P2-M16** — Téléphone | V3.1 | Agenda semaine et mois repensés pour le téléphone, installation sur l'écran d'accueil, export .ics et lien avec le calendrier iPhone (§14 Q3) | Aucun défilement horizontal ; gestes tactiles fiables ; vu sur un vrai iPhone | P2-M15 | à faire |
 
 Petits jalons techniques à placer quand c'est utile : découpage du bundle, sauvegarde automatique. (Annonce de mise à jour et nettoyage de §11 n° 14 : faits en V1-F.)
 
@@ -802,6 +812,11 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-23 | Import jusqu'à 5 Mo ; copie brute du stockage avant toute migration ; test figé de la V1 | Une sauvegarde doit toujours pouvoir être restaurée ; aucune mise à jour ne doit perdre de données | En vigueur |
 | 2026-11-23 | P2-M6 fait dans la foulée de la V1, sur la même branche | Demande de Romain | Fait |
 | 2026-11-23 | Préférences du planificateur facultatives et par défaut inactives ; plage préférée essayée jour par jour (le jour cible reste prioritaire) ; séance manquée = jour passé ou finie avant l'heure actuelle | Comportement prévisible ; aucun changement pour qui ne règle rien | En vigueur |
+| 2026-11-24 | Refonte V2 faite **en un bloc**, sans moodboard validé d'avance ; retouches dans une seconde passe sur la même PR (pas de V2.1) | Romain veut une V2 rapide et juge sur l'aperçu | En vigueur |
+| 2026-11-24 | Thèmes clair et sombre au choix **manuel** ; préférence dans la clé `dashboard-cours:theme`, hors du store, non exportée | La V2 ne touche pas aux données (§5.5) | En vigueur |
+| 2026-11-24 | Police dédiée auto-hébergée (`@fontsource-variable`), illustrations SVG en ligne ; Playwright en `devDependency` autorisé pour les captures de vérification | Choix de Romain ; aucune dépendance au bundle sauf la police | En vigueur |
+| 2026-11-24 | Interface responsive dès la V2 (barre du bas sous `md`) ; Agenda semaine et mois sur téléphone en V3.1 | On ne dessine pas deux fois | En vigueur |
+| 2026-11-24 | V3 = stockage en ligne, comptes et synchronisation ; V3.1 = téléphone ; V4 = idées (notes, formules, séance, Parcoursup) | Romain veut ses données sur plusieurs ordinateurs avant le téléphone ; remplace « Sans serveur pour l'instant » (Q6) | En vigueur |
 | 2026-11-19 | Bilan du soir : journal du jour + devoirs analysés localement (sans IA), avec aperçu | Besoin exprimé par Romain ; principe « pas d'IA dans l'app » | En vigueur |
 | 2026-11-19 | Idées retenues et ordre : notes et moyennes avec graphiques, formules KaTeX, mode séance, Parcoursup | Choix de Romain (§14 Q9) | En vigueur |
 | 2026-11-19 | `PROMPT_DEMARRAGE.md` supprimé | Périmé (§14 Q14) | Fait |
@@ -817,15 +832,17 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | Q3 | Faut-il un export vers le calendrier du téléphone (.ics) ? | **Oui**, en petit jalon après l'Agenda (fichier généré localement) | après P2-M5 |
 | Q4 | Garder le moteur Markdown maison ou passer à react-markdown ? Afficher des formules ? | Garder le moteur maison, mais **ajouter les formules (KaTeX)** rapidement : très utile pour les fiches de maths et de physique. C'est une dépendance à valider | idée 13 |
 | Q5 | Popover, menus et glisser-déposer : faits maison ou bibliothèque ? | Maison pour le popover, le menu et les messages ; bibliothèque (dnd-kit par exemple) seulement si le glisser-déposer maison est fragile au tactile ou au clavier | P2-M1, P2-M2 |
-| Q6 | Synchroniser PC et téléphone ? Avec ou sans serveur ? | Sans serveur pour l'instant (transfert par fichier ou QR code) ; décider avant l'idée 11 | idée 11 |
+| Q6 | Synchroniser PC et téléphone ? Avec ou sans serveur ? | **Tranché le 2026-11-24** : avec un serveur, en V3 (comptes, stockage en ligne, copie locale conservée) ; le téléphone suit en V3.1. Détails en Q15 | P2-M14 |
 | Q7 | Vacances : saisie manuelle ou calendrier officiel ? | Saisie manuelle des périodes (et import JSON), pas d'appel réseau | P2-M3 |
 | Q8 | Comment définir la parité des semaines ? | Par une semaine paire de référence, dans les réglages | P2-M3 |
 | Q9 | Quelles idées de §10.5 garder, et dans quel ordre ? | Parcoursup en premier (calendrier), puis formules (13), mode séance + auto-évaluation (3 et 4), notes et moyennes (2) | P2-M10+ |
-| Q10 | Refonte : thème sombre ? police dédiée ? | À trancher avec le moodboard ; une police auto-hébergée est une dépendance (@fontsource) à valider | P2-M7 |
+| Q10 | Refonte : thème sombre ? police dédiée ? | **Tranché le 2026-11-24** : thèmes clair et sombre au choix manuel, police dédiée auto-hébergée, quelques illustrations simples (§10.3) | — |
 | Q11 | Faire évoluer le format d'import en v1 (champs additifs) ou passer en v2 ? | Champs optionnels ajoutés en v1 ; `version: 2` avec conversion dès qu'un changement est incompatible (quiz, nouvelles structures) | P2-M2, P2-M4 |
 | Q12 | De vraies notifications push ? | Non (il faudrait un serveur) ; des rappels locaux suffisent | idée 9 |
 | Q13 | Annoncer les nouvelles versions de l'application ? | Oui, avec un bouton Recharger, sans rechargement automatique | petit jalon |
 | Q14 | ~~Que faire de `PROMPT_DEMARRAGE.md` ?~~ | **Tranché le 2026-11-19** : supprimé | — |
+| Q15 | Quel service pour le stockage en ligne et les comptes (V3) ? | **Supabase** (comptes par lien magique, base Postgres, règles de sécurité par ligne, formule gratuite suffisante) : le plus court chemin pour un seul développeur ; alternative : Firebase. À cadrer en début de P2-M14 : modèle de synchronisation (un document `AppData` versionné par utilisateur, conflits présentés à Romain), vie privée, coût, sauvegarde | P2-M14 |
+| Q16 | Parcoursup (P2-M13) doit-il passer avant la V3 ? | Les vœux se font de janvier à mars 2027. Si l'outil doit servir pour cette période, le remonter avant la V3 ; sinon il n'arrivera qu'en V4, après les vœux | ordre des versions |
 
 **Tranchées le 2026-11-19** (réponses de Romain, ou recommandation de Claude quand Romain s'y est fié) :
 - **Q1** : oui, l'Agenda remplace Semaine, avec des vues jour, semaine, mois (et liste).
@@ -872,3 +889,4 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-22 | Correctifs : récurrence mensuelle (29 au 31) et parité des semaines sans référence (§5.1, §13) ; tests ajoutés | Claude |
 | 2026-11-23 | Finitions de la V1 (branche `v1-finitions`) : PR n° 1 intégrée, 29 février, rappel à 7 jours, annonce de mise à jour, stockage et copie avant migration, test figé, import 5 Mo, bloc coupé, téléphone (séances, zones tactiles, vue jour), libellés ; versions V1 / V2 / V3 (§12) ; règles permanentes de protection des données (§5.5) ; mise en production (§8.4) ; détail dans [`journal-finitions-v1.md`](journal-finitions-v1.md) | Claude |
 | 2026-11-23 | P2-M6 : préférences du planificateur (début le week-end, pause, délai après le sport, plage préférée, séances manquées), `SCHEMA_VERSION` 6 (§5.1, §5.4, §6.1, §11, §12, §13) | Claude |
+| 2026-11-24 | Plan de la V2 (refonte en un bloc, thèmes clair et sombre manuels, animations, illustrations, police) et de la suite : V3 = stockage et comptes, V3.1 = téléphone, V4 = idées ; §1, §10.3, §12, §13, §14 (Q6, Q10, Q15, Q16) ; prompt de la mission : `prompts-et-consignes/06-prompt-v2-refonte.md` | Claude |

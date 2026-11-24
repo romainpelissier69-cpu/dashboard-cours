@@ -10,6 +10,7 @@ Site : https://dashboard-cours.vercel.app
 | [`03-transferer-ses-donnees.md`](03-transferer-ses-donnees.md) | Passer tes données du PC au téléphone (ou l'inverse) et faire une sauvegarde |
 | [`04-coder-depuis-le-telephone.md`](04-coder-depuis-le-telephone.md) | Continuer le code du dashboard depuis le téléphone, PC éteint (sessions cloud) |
 | [`05-premier-remplissage.md`](05-premier-remplissage.md) | **Une seule fois** : l'ordre pour remplir tes vraies données, et le prompt pour ton emploi du temps |
+| [`06-prompt-v2-refonte.md`](06-prompt-v2-refonte.md) | **Une seule fois** : le prompt à coller dans Claude Code pour lancer la refonte V2 |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
 

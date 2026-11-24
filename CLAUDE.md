@@ -19,6 +19,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - Tout changement de forme des données = nouvelle `SCHEMA_VERSION` + étape dans `migrate` + test. Ne jamais supprimer une ancienne étape.
 - Un champ ajouté est optionnel ou reçoit une valeur par défaut ; une collection ajoutée démarre vide.
 - La refonte graphique (V2) ne touche ni au store, ni aux schémas, ni à `persist`.
+- Le thème (clair / sombre) vit dans sa propre clé `dashboard-cours:theme`, hors du store et hors des exports. Ce n'est pas un changement de `STORAGE_KEY`.
 - `src/test/fixtures/v1-backup.json` est figé (« V1, ne pas modifier ») : `frozenBackup.test.ts` doit rester vert. S'il casse, corrige le code, jamais la sauvegarde.
 
 ## Stack (décidée, ne pas changer)
