@@ -19,7 +19,7 @@ Branche de session partie de `v2-plan` (le plan V2 n’était pas encore mergé 
 | 4 | Écrans : bandeau d’accueil et compteurs, graphiques (fiches par statut, fiches par matière, heures par jour rejouables, avancement), comptes à rebours et jauge de préparation, Agenda, Importer, Paramètres (Apparence), états vides illustrés | `279545d` |
 | 5 | Finition : apostrophes typographiques dans les libellés, infobulles qui restent dans l’écran, vérifications (hors-ligne, mouvement réduit, performance, non-régression des données) | `efcb22a` |
 | 6 | Documentation : conception §4.1, §4.2, §7.4, §9, §10.3, §11, §12, §16, résumé, `CLAUDE.md`, ce journal | `806ca7c` |
-| 7 | **Demande de Romain en cours de mission** : identité bleu → violet → rouge (au lieu de menthe → turquoise et pêche), fond noir teinté indigo, bandeau, graphiques, favicon et icônes de la PWA ; contrastes du dégradé et du bandeau testés | (commit « blue, violet and red ») |
+| 7 | **Demande de Romain en cours de mission** : identité bleu → violet → rouge (au lieu de menthe → turquoise et pêche), fond noir teinté indigo, bandeau, graphiques, favicon et icônes de la PWA ; contrastes du dégradé et du bandeau testés | `ae4d0c5` |
 
 ## Mesures
 | | Avant | Après |
