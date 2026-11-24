@@ -665,7 +665,7 @@ Les propositions de modèle de données ci-dessous sont **à confirmer au début
 ### §10.3 Refonte graphique premium (V2)
 **But** : une interface premium, qui ne ressemble pas au style par défaut de Claude Code, avec un thème sombre et un thème clair, des animations soignées et quelques illustrations.
 
-**État (2026-11-24)** : livrée dans la PR n° 4 (branche `claude/fervent-noether-nw45ep`), en attente du retour de Romain sur l'aperçu Vercel ; les retouches se feront dans la même PR. Choix et liste de contrôle : [`journal-v2.md`](journal-v2.md).
+**État (2026-11-24)** : livrée dans la PR n° 4 (branche `claude/fervent-noether-nw45ep`), validée par Romain sur l'aperçu (« on garde tout », aucune retouche) : thème sombre par défaut, bandeau toujours sombre, barre du bas à cinq entrées. Choix et liste de contrôle : [`journal-v2.md`](journal-v2.md).
 
 **Décisions de Romain (2026-11-24)**
 - **Deux thèmes**, clair et sombre (noir), choisis **à la main** (bouton). Défaut à la première visite : sombre.
@@ -788,7 +788,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M6** — Préférences du planificateur et séances manquées | V1.1 | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | **fait** (2026-11-23, branche `v1-finitions`) |
 | **P2-M7** — Refonte : direction artistique et fondations | V2 | Palettes claire et sombre en variables CSS, thème manuel (clé `dashboard-cours:theme`, script anti-flash), police auto-hébergée, échelle typographique, élévation, rayons, règles de mouvement ; direction consignée en §9. **Plus de moodboard à faire valider** (2026-11-24) | Contrastes testés dans les deux thèmes ; lint, tests (301) et build verts ; `frozenBackup.test.ts` vert ; aucun changement du store | P2-M6 | **fait** (2026-11-24, `6657078`, PR n° 4) |
 | **P2-M8** — Refonte : composants `src/ui` v2 et animations | V2 | Composants refaits sans changer leur interface ; `Stagger`, `AnimatedNumber`, `AnimatedBars` (rejouable au clic), anneau et barres de progression, effets de survol, transition entre pages ; coque : navigation latérale et barre du bas | Tests des composants à logique ; mouvement réduit respecté ; survol réservé aux pointeurs précis ; JS initial +10 % au plus | P2-M7 | **fait** (2026-11-24, `f4eef62`, `158ae83`) |
-| **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | **fait, à valider par Romain** (2026-11-24, `279545d`, `efcb22a`) |
+| **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | **fait, validé par Romain** (2026-11-24, `279545d`, `efcb22a`, `ae4d0c5`) |
 | **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | V4 | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
 | **P2-M11** — Formules mathématiques (idée 13) | V4 | Rendu KaTeX dans les fiches (dépendance à confirmer au lancement) | À définir au lancement | — | à faire |
 | **P2-M12** — Mode séance (idée 3) | V4 | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
@@ -843,6 +843,7 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-19 | Idées retenues et ordre : notes et moyennes avec graphiques, formules KaTeX, mode séance, Parcoursup | Choix de Romain (§14 Q9) | En vigueur |
 | 2026-11-19 | `PROMPT_DEMARRAGE.md` supprimé | Périmé (§14 Q14) | Fait |
 | 2026-11-24 | Identité V2 bleu → violet → rouge, avec le rouge de la marque (framboise) distinct du rouge d'urgence (vermillon) | Goût de Romain (bleu et rouge ensemble, un peu de violet pour adoucir) ; le rouge signale déjà l'urgence dans l'app | En vigueur |
+| 2026-11-24 | V2 validée telle quelle : thème sombre par défaut, bandeau d'accueil toujours sombre, barre du bas à cinq entrées + « Plus » | Aperçu Vercel regardé par Romain, aucune retouche demandée | En vigueur |
 
 ---
 

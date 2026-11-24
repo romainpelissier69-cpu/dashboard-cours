@@ -66,10 +66,10 @@ Nouveaux tests : `theme.test.ts`, `color.test.ts` (couleurs des matières par th
 | Branche | `v2-refonte` demandée par la mission → branche de la session cloud, `claude/fervent-noether-nw45ep` (seule branche où la session peut pousser) ; la PR n° 4 tient lieu de `v2-refonte` | — |
 | Apostrophes | ’ dans tous les libellés affichés ; **pas** dans le format d’import ni dans les libellés d’erreur d’import (« ce qu'il valorise »), ni dans l’analyse des devoirs | `efcb22a` |
 
-## À décider par Romain
-1. Thème **sombre par défaut** à la première visite : on garde ? (Ton choix est déjà mémorisé dès que tu cliques sur le bouton.)
-2. **Bandeau d’accueil toujours sombre** (indigo avec halos bleu et rouge), même en thème clair : on garde, ou version claire ?
-3. Barre du bas sur téléphone : les 5 entrées (Aujourd’hui, Agenda, Planning, Échéances, Matières) te conviennent-elles, Importer et Paramètres restant sous « Plus » ?
+## Décisions de Romain (2026-11-24, après l’aperçu : « on garde tout », aucune retouche)
+1. Thème **sombre par défaut** à la première visite : gardé.
+2. **Bandeau d’accueil toujours sombre**, même en thème clair : gardé.
+3. Barre du bas sur téléphone (Aujourd’hui, Agenda, Planning, Échéances, Matières, puis « Plus » pour Importer et Paramètres) : gardée.
 
 ## Liste de contrôle pour Romain (aperçu Vercel de la PR n° 4)
 1. **Aujourd’hui** : salutation selon l’heure, trois compteurs qui montent depuis 0, puis les blocs qui arrivent en cascade.
