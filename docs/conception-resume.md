@@ -1,16 +1,16 @@
 # Résumé de conception — à lire au début de chaque session
 
 > Résumé de [conception.md](conception.md), qui fait foi en cas de doute. Il est mis à jour à la fin de chaque jalon.
-> Dernière mise à jour : 2026-11-24 (V2 validée par Romain, PR n° 4 prête à merger).
+> Dernière mise à jour : 2026-11-25 (V2 en production ; parité par numéro de semaine).
 
 ## État actuel
 1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) depuis le merge de la PR `v1-finitions` (n° 2). Versions : V1, V2 = refonte graphique premium (P2-M7 à M9), V3 = stockage en ligne, comptes et synchronisation (P2-M14, M15), V3.1 = téléphone (P2-M16), V4 = idées (P2-M10 à M13), conception §12.
 2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion + police Manrope auto-hébergée (V2). Pas de serveur ; les données restent dans le navigateur.
 3. **Écrans** : Aujourd'hui (avec les devoirs), **Agenda** (jour, semaine, mois, liste ; `/semaine` y mène), Planning, Échéances, Matières (et fiches), Importer, Paramètres (avec le calendrier scolaire).
-4. **Qualité** : 410 tests Vitest (40 fichiers), lint et build verts. JS initial 679 kB (213 kB gzip), +5,9 % avec la V2 (budget +10 %).
-5. **Données** : `SCHEMA_VERSION` 6 (6 = préférences facultatives du planificateur dans `settings`) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
-6. **V2 (refonte graphique)** : faite dans la **PR n° 4** (branche `claude/fervent-noether-nw45ep`), validée par Romain, pas encore mergée : thèmes clair et sombre au choix (clé `dashboard-cours:theme`, **sombre par défaut**), identité **bleu → violet → rouge** (demande de Romain ; rouge de la marque distinct du rouge d'urgence), police Manrope, composants d'animation (`Stagger`, `AnimatedNumber`, `AnimatedBars`, `AnimatedRing`, `ProgressBar`, `Pop`), bandeau d'accueil, graphiques sur les données existantes, illustrations SVG, barre du bas sur téléphone. Aucun changement du store. Détail et liste de contrôle : [journal-v2.md](journal-v2.md).
-7. **Prochaine étape** : merger la PR n° 4 après la sauvegarde de Romain (V2 validée sans retouche), puis V3 (P2-M14, P2-M15).
+4. **Qualité** : 419 tests Vitest (40 fichiers), lint et build verts. JS initial 680 kB (213 kB gzip), +6 % avec la V2 (budget +10 %).
+5. **Données** : `SCHEMA_VERSION` 7 (6 = préférences facultatives du planificateur, 7 = `settings.parityByWeekNumber` facultatif : parité qui suit le numéro de semaine) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
+6. **V2 (refonte graphique)** : **en production** depuis le merge de la PR n° 4 (2026-11-24), validée par Romain sans retouche : thèmes clair et sombre au choix (clé `dashboard-cours:theme`, **sombre par défaut**), identité **bleu → violet → rouge** (demande de Romain ; rouge de la marque distinct du rouge d'urgence), police Manrope, composants d'animation (`Stagger`, `AnimatedNumber`, `AnimatedBars`, `AnimatedRing`, `ProgressBar`, `Pop`), bandeau d'accueil, graphiques sur les données existantes, illustrations SVG, barre du bas sur téléphone. Aucun changement du store. Détail et liste de contrôle : [journal-v2.md](journal-v2.md).
+7. **Prochaine étape** : V3 (P2-M14, P2-M15 : stockage en ligne, comptes, synchronisation).
 
 ## Les 10 règles d'or
 1. **Langues** : réponses et interface en français ; code, fichiers et commits en anglais.
@@ -55,11 +55,12 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M5 | Agenda : vues semaine et jour, devoirs, bilan du soir ; `/semaine` mène à l'Agenda | **fait** |
 | V1-F | Finitions de la V1 : correctifs, protection des données, téléphone, libellés, guide de premier remplissage | **fait** (PR n° 2, mergée le 2026-11-23) |
 | P2-M6 | Préférences du planificateur (week-end, pause, sport, plage préférée) et séances manquées | **fait** (même PR) |
-| P2-M7 à P2-M9 | V2 : fondations (thèmes, police), composants et animations, coque, écrans | **fait, validé** (PR n° 4) |
+| P2-M7 à P2-M9 | V2 : fondations (thèmes, police), composants et animations, coque, écrans | **fait** (PR n° 4, mergée le 2026-11-24) |
 
 Ensuite : P2-M14 et P2-M15 (stockage en ligne, comptes, synchronisation, V3) ; P2-M16 (téléphone, V3.1) ; puis en V4 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup, à remonter si besoin pour les vœux de janvier à mars : Q16).
 
 ## Décisions récentes (conception §13 et §14)
+- 2026-11-25 : parité des semaines « Suivre le numéro de semaine » (facultatif, version de données 7) pour les lycées qui repartent en « paire » au Nouvel An.
 - 2026-11-24 : identité V2 bleu → violet → rouge (goût de Romain), rouge de la marque distinct du rouge d'urgence.
 - 2026-11-24 : V2 en un bloc (clair + sombre manuel, police dédiée, illustrations, animations) ; le thème vit dans la clé `dashboard-cours:theme`, hors du store ; V3 = serveur et comptes, V3.1 = téléphone, V4 = idées.
 - 2026-11-23 : versions V1 / V2 / V3 ; 29 février → 28 ; import jusqu'à 5 Mo ; copie avant migration ; P2-M6 fait avec la V1 (préférences facultatives, inactives par défaut).

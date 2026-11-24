@@ -123,6 +123,8 @@ export const settingsSchema = z
     lastExportAt: dateSchema.optional(),
     /** A day of a week known to be even; without it, the week of 2026-01-05 is the even reference. */
     referenceEvenWeek: dateSchema.optional(),
+    /** Parity follows the ISO week number (aligned on `referenceEvenWeek`) instead of alternating every week. */
+    parityByWeekNumber: z.boolean().optional(),
     // Planner preferences (P2-M6). All optional: without them, the planner behaves as before.
     /** Start of the planning window on Saturday and Sunday (`dayStart` when absent). */
     dayStartWeekend: timeSchema.optional(),

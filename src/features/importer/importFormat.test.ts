@@ -223,6 +223,12 @@ describe('previewImport', () => {
     });
     expect(changed.settingsReplaced).toBe(true);
   });
+
+  it('accepts the week-number parity setting in a backup (version 7)', () => {
+    const settings = { ...DEFAULT_SETTINGS, referenceEvenWeek: '2026-11-30', parityByWeekNumber: true };
+    const result = parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, settings }));
+    expect(result.ok && result.payload.settings).toEqual(settings);
+  });
 });
 
 describe('checkReferences', () => {

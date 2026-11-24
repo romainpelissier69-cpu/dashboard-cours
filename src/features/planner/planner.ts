@@ -106,7 +106,11 @@ type Busy = Interval & { label: string; kind?: BusySlot['kind'] };
 /** Busy time of a day for the planner: weekly slots (with exceptions), one-off blocks, timed deadlines. */
 export function busyIntervals(date: string, input: BusyInput): Busy[] {
   const busy: Busy[] = [];
-  const ctx = { ...input, referenceEvenWeek: input.settings.referenceEvenWeek };
+  const ctx = {
+    ...input,
+    referenceEvenWeek: input.settings.referenceEvenWeek,
+    parityByWeekNumber: input.settings.parityByWeekNumber,
+  };
   for (const occurrence of slotOccurrences(date, ctx)) {
     busy.push({
       start: toMinutes(occurrence.start),
@@ -415,6 +419,8 @@ export function planFingerprint(data: AppData): string {
     );
   }
   if (s.referenceEvenWeek && data.busySlots.some((b) => b.weeks)) relevant.push([s.referenceEvenWeek]);
+  // Added in version 7, only when used so that older plans keep their fingerprint.
+  if (s.parityByWeekNumber && data.busySlots.some((b) => b.weeks)) relevant.push(['parity-by-week-number']);
   // Planner preferences (P2-M6), only when used so that older plans keep their fingerprint.
   if (s.dayStartWeekend || s.breakMin || s.afterSportMin || s.preferredWindow || s.replanMissed) {
     relevant.push([

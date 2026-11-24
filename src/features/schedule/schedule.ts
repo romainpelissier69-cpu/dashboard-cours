@@ -79,6 +79,8 @@ export type OccurrenceContext = {
   holidays?: Holiday[];
   /** See `Settings.referenceEvenWeek`. */
   referenceEvenWeek?: string;
+  /** See `Settings.parityByWeekNumber`. */
+  parityByWeekNumber?: boolean;
 };
 
 export const WEEK_PARITY_LABELS: Record<NonNullable<BusySlot['weeks']>, string> = {
@@ -118,7 +120,7 @@ export function slotOccurrences(date: string, ctx: OccurrenceContext): SlotOccur
   );
   const result: SlotOccurrence[] = [];
   const onHoliday = holidayOn(date, ctx.holidays) !== undefined;
-  const parity = weekParity(date, ctx.referenceEvenWeek);
+  const parity = weekParity(date, ctx.referenceEvenWeek, ctx.parityByWeekNumber);
   for (const slot of ctx.busySlots) {
     if (slot.weekday !== weekday) continue;
     if (onHoliday && isSchoolDaySlot(slot)) continue;

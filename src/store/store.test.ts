@@ -30,7 +30,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(6);
+    expect(SCHEMA_VERSION).toBe(7);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -60,6 +60,13 @@ describe('migrate', () => {
       ...preferences,
       preferredWindow: { start: '17:30', end: '20:00' },
     });
+  });
+
+  it('migrates version 6 settings to version 7 without adding or losing anything', () => {
+    const settings = { ...DEFAULT_SETTINGS, referenceEvenWeek: '2026-11-30', breakMin: 10 };
+    expect(migrate({ settings }, 6).settings).toEqual(settings);
+    expect(migrate({ settings }, 6).settings).not.toHaveProperty('parityByWeekNumber');
+    expect(migrate({ settings: { ...settings, parityByWeekNumber: true } }, 7).settings).toEqual({ ...settings, parityByWeekNumber: true });
   });
 });
 

@@ -256,6 +256,7 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
       slotExceptions: s.slotExceptions,
       holidays: s.holidays,
       referenceEvenWeek: s.settings.referenceEvenWeek,
+      parityByWeekNumber: s.settings.parityByWeekNumber,
       events: s.events,
       manualBlocks: s.manualBlocks,
       deadlines: s.deadlines,

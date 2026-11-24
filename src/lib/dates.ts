@@ -1,4 +1,4 @@
-import { addDays as addDaysToDate, differenceInCalendarDays, format, isWeekend } from 'date-fns';
+import { addDays as addDaysToDate, differenceInCalendarDays, format, getISOWeek, isWeekend } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import type { Weekday } from './schemas';
 
@@ -49,14 +49,33 @@ export type WeekParity = 'paire' | 'impaire';
 const DEFAULT_EVEN_WEEK = '2026-01-05';
 
 /**
- * Whether the week of `value` is even or odd: counted from the week of `referenceEvenWeek` when
- * given (that week is even), otherwise from a fixed even week. Counting from a fixed week keeps
- * the alternation unbroken at year boundaries (ISO week numbers do not: 2026 has 53 weeks, so
- * weeks 53 and 1 would both be odd); it matches the ISO parity from 2021 to the end of 2026.
+ * Whether the week of `value` is even or odd.
+ * - By default, counted week after week from the week of `referenceEvenWeek` when given (that week is
+ *   even), otherwise from a fixed even week. This keeps the alternation unbroken at year boundaries;
+ *   it matches the ISO parity from 2021 to the end of 2026.
+ * - With `byWeekNumber`, it follows the ISO week number instead, aligned on the reference week (weeks
+ *   whose number has the same parity as the reference are even). A 53-week year then gives the same
+ *   parity twice in a row at New Year (week 53, then week 1), as some schools count.
  */
-export function weekParity(value: string, referenceEvenWeek: string = DEFAULT_EVEN_WEEK): WeekParity {
+export function weekParity(value: string, referenceEvenWeek: string = DEFAULT_EVEN_WEEK, byWeekNumber = false): WeekParity {
+  if (byWeekNumber) {
+    const sameParity = getISOWeek(parseLocalDate(value)) % 2 === getISOWeek(parseLocalDate(referenceEvenWeek)) % 2;
+    return sameParity ? 'paire' : 'impaire';
+  }
   const index = daysBetween(startOfWeek(referenceEvenWeek), startOfWeek(value)) / 7;
   return Math.abs(index) % 2 === 0 ? 'paire' : 'impaire';
+}
+
+/**
+ * Reference week (a Monday) that makes the week of `date` even or odd as `wanted`: the week itself,
+ * or a neighbouring week. Neighbours can share the same parity with `byWeekNumber` (weeks 53 and 1).
+ */
+export function referenceForParity(date: string, wanted: WeekParity, byWeekNumber = false): string {
+  for (const offset of [0, 7, -7, 14, -14]) {
+    const reference = startOfWeek(addDays(date, offset));
+    if (weekParity(date, reference, byWeekNumber) === wanted) return reference;
+  }
+  return startOfWeek(date);
 }
 
 /** Number of days in the month of `value` (`YYYY-MM-DD`). */
