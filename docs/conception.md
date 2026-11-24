@@ -512,29 +512,34 @@ Termine par lint, test, build, la mise à jour de la doc et un commit[, puis pou
 
 ## §9 Design system
 
-### §9.1 Tokens ([`tokens.ts`](../src/ui/tokens.ts))
-Palette de la SPEC §8 : vert foncé, menthe, pêche, fond blanc cassé.
+### §9.1 Direction artistique et tokens ([`tokens.ts`](../src/ui/tokens.ts)) — V2
+**Identité** : « noir de serre » et « ivoire de menthe ». Un noir profond teinté de vert (jamais un gris neutre ni un bleu nuit), un accent lumineux menthe → émeraude → turquoise en dégradé, une touche pêche chaude ; en clair, un ivoire menthe très pâle, des surfaces en verre léger (reflet vertical, sans flou) et le vert très foncé de la marque pour les titres et le bandeau. Pas de violet générique, pas de bordure colorée collée au bord d'une carte, pas d'emoji.
 
-| Token | Valeur | Usage |
-|---|---|---|
-| `background` | `#f4f7f5` | fond de page |
-| `surface` | `#ffffff` | cartes, champs |
-| `border` | `#dde6e1` | bordures |
-| `text` | `#13241f` | texte principal |
-| `muted` | `#56665f` | texte secondaire |
-| `brand` | `#0f2a24` | titres, logo, couleur du manifest |
-| `primary` | `#1d5e4a` | boutons, liens, éléments actifs |
-| `primary-soft` | `#bfe8d4` | menthe : fonds actifs, badges, cours dans la grille |
-| `primary-foreground` | `#ffffff` | texte sur `primary` |
-| `accent` | `#f8c9b0` | pêche : jour courant, sport dans la grille |
-| `danger` / `danger-soft` | `#b42318` / `#fde4e1` | erreurs, urgence (J-3 ou moins), « à revoir » |
-| `warning` / `warning-soft` | `#8a4b0f` / `#fdf0d5` | avertissements, J-7 ou moins, « moyen » |
-| `success` / `success-soft` | `#1d6b45` / `#d9f2e3` | réussite, « maîtrisée » |
+**Thèmes** : clair et sombre, choisis à la main (bouton dans la navigation et dans Paramètres). **Défaut à la première visite : sombre** (`DEFAULT_THEME` dans [`theme.ts`](../src/lib/theme.ts), une ligne). Mémorisé dans `dashboard-cours:theme`, hors du store et des exports. Un script en ligne (généré depuis `theme.ts` par `vite.config.ts`) pose `data-theme`, `color-scheme` et `theme-color` avant le premier affichage.
 
-- Rayons : `card` 1rem, `control` 0,625rem.
-- Ombre `card` : double ombre douce teintée de vert.
-- Police : pile système (`Segoe UI`, `system-ui`…).
-- Les couleurs des matières viennent de `SUBJECT_COLORS` (8 pastels) ou du choix de l'utilisateur.
+**Mécanique** : chaque couleur est une variable CSS `--c-<nom>` en canaux RGB (`15 31 26`), définie sur `:root` (clair) et `[data-theme="dark"]` par `tailwind.config.ts` à partir de `lightColors` et `darkColors`. Les classes Tailwind gardent leurs opacités (`bg-danger-soft/40`). Dégradés et ombres sont aussi des variables (`--gradient-brand`, `--gradient-hero`, `--gradient-page`, `--shadow-card`, `--shadow-pop`, `--shadow-glow`).
+
+| Token | Clair | Sombre | Usage |
+|---|---|---|---|
+| `background` | `#f1f5ef` | `#040907` | fond de page (+ deux halos statiques `--gradient-page`) |
+| `surface-sunken` | `#e8efe8` | `#070e0c` | champs, en-têtes de tableau, survol de ligne |
+| `surface` | `#fcfdfb` | `#0a1311` | cartes |
+| `surface-raised` | `#ffffff` | `#111d19` | menus, fenêtres, popovers |
+| `border` / `border-strong` | `#dbe4dc` / `#7f9188` | `#17251f` / `#5e746a` | filets décoratifs / contour des champs (3:1) |
+| `text` / `muted` | `#0f1f1a` / `#4f6159` | `#e5eee9` / `#8b9f97` | texte principal / secondaire |
+| `brand` | `#0a2620` | `#ecfaf2` | titres, logo |
+| `primary` / `primary-strong` | `#11684f` / `#0b7d74` | `#4fe0a8` / `#2dd4bf` | liens, actifs, dégradé de marque |
+| `primary-soft` / `primary-foreground` | `#d0f0e0` / `#ffffff` | `#0d2a21` / `#03130d` | fonds actifs / texte sur `primary` |
+| `accent` / `accent-strong` | `#fbd9c5` / `#a3461d` | `#2f1c14` / `#ffb58e` | pêche : fond doux (jour courant, sport) / texte et reflets |
+| `danger`, `warning`, `success` (+ `-soft`) | `#b42318`, `#8a4b0f`, `#17663f` | `#ff8b7b`, `#f2bf66`, `#62dc98` | urgence, avertissement, réussite |
+| `event-*` (+ `-soft`) | inchangés | pastels clairs sur fonds sombres | catégories de l'Agenda |
+| `scrim`, `subject-fallback` | `#0a2620`, `#b8c7bf` | `#000000`, `#5d7168` | voile des fenêtres, matière inconnue |
+
+- **Couleurs des matières** : ce sont des données (hex libres), jamais modifiées. `subjectDisplay(hex, thème)` ([`color.ts`](../src/lib/color.ts)) calcule la couleur affichée (éclaircie en sombre si elle est trop foncée, assombrie en clair si elle est presque blanche), son texte lisible et une teinte douce.
+- **Police** : **Manrope** variable (200 à 800), auto-hébergée (`@fontsource-variable/manrope`, fichier latin seul, 25 ko, en précache). Grotesque géométrique aux ouvertures larges, très lisible en petit, chiffres tabulaires (`tnum`) pour tous les nombres. `œ` et `’` inclus.
+- **Échelle typographique** : `text-display` 36 px (bandeau), `text-title` 28 px (titres de page), `text-heading` 17 px (titres de carte), `text-sm` 14 px (texte), `text-caption` 12 px, `text-overline` 11 px en capitales espacées.
+- **Formes** : rayons `card` 1,25 rem, `control` 0,75 rem, `pill` ; filets d'un pixel peu contrastés ; ombres douces en clair, profondes et noires en sombre, avec un reflet d'un pixel en haut des surfaces.
+- **Contrastes** : [`tokens.test.ts`](../src/ui/tokens.test.ts) teste chaque paire texte / fond dans les deux palettes (4,5:1) et les éléments d'interface (3:1).
 
 ### §9.2 Composants de [`src/ui`](../src/ui)
 
@@ -561,14 +566,12 @@ Palette de la SPEC §8 : vert foncé, menthe, pêche, fond blanc cassé.
   - séances en contour `primary`, barrées une fois faites ;
   - jour courant en pêche clair.
 
-### §9.4 Animations
-framer-motion, toujours légères :
-- fondu des cartes (0,25 s) ;
-- apparition décalée des listes ;
-- « pop » du compte à rebours ;
-- barre de progression.
-
-`MotionConfig reducedMotion="user"` dans [`App.tsx`](../src/app/App.tsx) coupe les déplacements si le système le demande.
+### §9.4 Mouvement
+Durées et courbes dans `motionTokens` ([`tokens.ts`](../src/ui/tokens.ts)) : rapide 0,15 s (pression), base 0,25 s (survol, transition de page < 0,25 s), entrée 0,35 s, compteurs 0,8 s, barres 0,7 s ; courbe de sortie `cubic-bezier(0.22, 1, 0.36, 1)`.
+- **Cascade** : à l'arrivée sur une page, les blocs apparaissent l'un après l'autre (fondu + montée de 8 px), pas de 0,08 s à partir de 0,05 s, plafonné à 0,7 s : au-delà, les éléments suivants arrivent ensemble. Jouée à l'arrivée sur la page, jamais à chaque changement de données.
+- **Compteurs et barres** : les nombres comptent depuis 0, les barres montent depuis leur ligne de base, les anneaux se remplissent ; rejouables au clic (clé de relecture).
+- **Survol** (pointeur précis seulement, `@media (hover: hover)` et `future.hoverOnlyWhenSupported` de Tailwind) : carte qui se soulève de 2 px avec un reflet qui suit le curseur, bouton qui se presse (0,98), pastille de navigation qui glisse, icônes qui bougent légèrement.
+- **Règles** : seulement `transform` et `opacity` (et `stroke-dashoffset`, `clip-path`) ; `backdrop-filter` uniquement sur de petites surfaces fixes (barres de navigation, fenêtres) ; mouvement réduit = aucun déplacement ni compteur, états finaux directs (`MotionConfig reducedMotion="user"` dans [`App.tsx`](../src/app/App.tsx) et règles CSS).
 
 ### §9.5 Accessibilité
 Voir §7.4. Repères concrets : le style `:focus-visible` global est dans [`index.css`](../src/index.css), le bouton d'évitement dans [`Layout.tsx`](../src/app/Layout.tsx) et le test des contrastes dans [`tokens.test.ts`](../src/ui/tokens.test.ts).
