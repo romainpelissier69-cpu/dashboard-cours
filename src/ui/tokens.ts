@@ -130,11 +130,11 @@ export function hexToChannels(hex: string): string {
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
 
-/** All CSS custom properties of a theme. */
-export function themeVariables(theme: ThemeName): Record<string, string> {
+/** All CSS custom properties of a theme (colors only when `withEffects` is false). */
+export function themeVariables(theme: ThemeName, withEffects = true): Record<string, string> {
   const vars: Record<string, string> = {};
   for (const [name, hex] of Object.entries(palettes[theme])) vars[`--c-${name}`] = hexToChannels(hex);
-  for (const [name, value] of Object.entries(effects[theme])) vars[`--${name}`] = value;
+  if (withEffects) for (const [name, value] of Object.entries(effects[theme])) vars[`--${name}`] = value;
   return vars;
 }
 

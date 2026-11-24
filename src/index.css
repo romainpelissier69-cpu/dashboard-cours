@@ -140,6 +140,16 @@
     transform: scale(0.98);
   }
 
+  /* Toasts sit above the bottom navigation on small screens. */
+  .toast-offset {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 5.75rem);
+  }
+  @media (min-width: 768px) {
+    .toast-offset {
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    }
+  }
+
   /* Bottom navigation height plus the iOS home indicator. */
   .pb-bottom-nav {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));

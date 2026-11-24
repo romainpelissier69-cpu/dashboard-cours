@@ -27,6 +27,8 @@ export default {
       addBase({
         ':root': { ...themeVariables('light'), colorScheme: 'light' },
         '[data-theme="dark"]': { ...themeVariables('dark'), colorScheme: 'dark' },
+        // Always-dark island (welcome banner): dark colors in both themes, page effects unchanged.
+        '.theme-dark-island': { ...themeVariables('dark', false), colorScheme: 'dark', color: 'rgb(var(--c-text))' },
       });
     }),
   ],

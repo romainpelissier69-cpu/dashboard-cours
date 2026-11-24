@@ -1,20 +1,24 @@
 import { motion, type HTMLMotionProps } from 'framer-motion';
+import { itemVariants } from './motion';
 import { cardBaseClass, cardToneClasses, type CardTone } from './styles';
 
 type Props = HTMLMotionProps<'section'> & {
   /** No inner padding, for cards made of full-width rows. */
   flush?: boolean;
   tone?: CardTone;
+  /** Clickable card: rises slightly on hover. */
+  interactive?: boolean;
 };
 
-/** Rounded card that fades in when it appears (SPEC §8). */
-export function Card({ className = '', flush = false, tone = 'default', ...rest }: Props) {
+/**
+ * Card of the design system. It joins the cascade of its page (`Stagger` in the layout), shows a glow
+ * that follows the pointer on hover, and rises when `interactive`.
+ */
+export function Card({ className = '', flush = false, tone = 'default', interactive = false, ...rest }: Props) {
   return (
     <motion.section
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className={`${cardBaseClass} ${cardToneClasses[tone]} ${flush ? 'overflow-hidden' : 'p-5'} ${className}`}
+      variants={itemVariants}
+      className={`${cardBaseClass} ${cardToneClasses[tone]} fx-spotlight ${interactive ? 'fx-lift' : ''} ${flush ? 'overflow-hidden' : 'p-5'} ${className}`}
       {...rest}
     />
   );
