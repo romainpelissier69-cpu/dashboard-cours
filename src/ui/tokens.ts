@@ -5,24 +5,25 @@
 // Text/background pairs are checked for contrast in both palettes in tokens.test.ts.
 
 export const lightColors = {
-  // Surfaces, from the page to the most raised layer.
-  background: '#f1f5ef',
-  'surface-sunken': '#e8efe8',
-  surface: '#fcfdfb',
+  // Surfaces, from the page to the most raised layer (cool white with a lavender hint).
+  background: '#f4f5fa',
+  'surface-sunken': '#eceef6',
+  surface: '#fdfdff',
   'surface-raised': '#ffffff',
-  border: '#dbe4dc',
-  'border-strong': '#7f9188',
-  text: '#0f1f1a',
-  muted: '#4f6159',
-  // Very dark green of the brand: titles, logo, welcome banner.
-  brand: '#0a2620',
-  primary: '#11684f',
-  'primary-strong': '#0b7d74',
-  'primary-soft': '#d0f0e0',
+  border: '#dfe2ee',
+  'border-strong': '#80869e',
+  text: '#11131f',
+  muted: '#555b73',
+  // Very dark indigo of the brand: titles, logo, welcome banner.
+  brand: '#141a3d',
+  // Blue → violet → red identity (Romain, 2026-11-24): blue for actions, violet as the bridge.
+  primary: '#3048c9',
+  'primary-strong': '#6a3fd1',
+  'primary-soft': '#e3e8ff',
   'primary-foreground': '#ffffff',
-  // Warm second accent (peach): soft fill and strong tone for text or highlights.
-  accent: '#fbd9c5',
-  'accent-strong': '#a3461d',
+  // Red of the brand (raspberry): soft fill and strong tone. Kept apart from `danger` (vermilion).
+  accent: '#ffe0e6',
+  'accent-strong': '#c42350',
   danger: '#b42318',
   'danger-soft': '#fde5e1',
   warning: '#8a4b0f',
@@ -30,8 +31,8 @@ export const lightColors = {
   success: '#17663f',
   'success-soft': '#d6f1e0',
   // Backdrop behind dialogs (used with an opacity) and fallback color of an unknown subject.
-  scrim: '#0a2620',
-  'subject-fallback': '#b8c7bf',
+  scrim: '#141a3d',
+  'subject-fallback': '#b9bdd0',
   // Agenda categories (text on its soft background).
   'event-perso': '#5b3a8c',
   'event-perso-soft': '#ece4f7',
@@ -43,31 +44,31 @@ export const lightColors = {
   'event-anniversaire-soft': '#fbe3ee',
   'event-devoir': '#3730a3',
   'event-devoir-soft': '#e3e3fb',
-  'event-autre': '#4b5a54',
-  'event-autre-soft': '#e6ede9',
+  'event-autre': '#4d5368',
+  'event-autre-soft': '#e8eaf2',
 } as const;
 
 export type ColorName = keyof typeof lightColors;
 export type Palette = Record<ColorName, string>;
 
 export const darkColors: Palette = {
-  // Deep black tinted green; each elevation is one step lighter.
-  background: '#040907',
-  'surface-sunken': '#070e0c',
-  surface: '#0a1311',
-  'surface-raised': '#111d19',
-  border: '#17251f',
-  'border-strong': '#5e746a',
-  text: '#e5eee9',
-  muted: '#8b9f97',
-  brand: '#ecfaf2',
-  // Mint → emerald → turquoise accent.
-  primary: '#4fe0a8',
-  'primary-strong': '#2dd4bf',
-  'primary-soft': '#0d2a21',
-  'primary-foreground': '#03130d',
-  accent: '#2f1c14',
-  'accent-strong': '#ffb58e',
+  // Deep black with an indigo hint; each elevation is one step lighter.
+  background: '#07080e',
+  'surface-sunken': '#0a0b13',
+  surface: '#0e1019',
+  'surface-raised': '#151826',
+  border: '#1c2031',
+  'border-strong': '#646b88',
+  text: '#e9ebf5',
+  muted: '#9298b0',
+  brand: '#f2f3fc',
+  // Luminous blue → violet → red.
+  primary: '#8ea6ff',
+  'primary-strong': '#b896ff',
+  'primary-soft': '#151d3d',
+  'primary-foreground': '#080a18',
+  accent: '#351421',
+  'accent-strong': '#ff7d9b',
   danger: '#ff8b7b',
   'danger-soft': '#33120e',
   warning: '#f2bf66',
@@ -75,7 +76,7 @@ export const darkColors: Palette = {
   success: '#62dc98',
   'success-soft': '#0c2718',
   scrim: '#000000',
-  'subject-fallback': '#5d7168',
+  'subject-fallback': '#646a84',
   'event-perso': '#cdb6f5',
   'event-perso-soft': '#231933',
   'event-rdv': '#a0c6f6',
@@ -86,8 +87,8 @@ export const darkColors: Palette = {
   'event-anniversaire-soft': '#341326',
   'event-devoir': '#b7b9fb',
   'event-devoir-soft': '#1b1b42',
-  'event-autre': '#adbfb7',
-  'event-autre-soft': '#15201c',
+  'event-autre': '#b3b8cc',
+  'event-autre-soft': '#171a26',
 };
 
 export const palettes = { light: lightColors as Palette, dark: darkColors } as const;
@@ -96,30 +97,50 @@ export type ThemeName = keyof typeof palettes;
 /** Back-compatible alias: the light palette. */
 export const colors = lightColors;
 
+/**
+ * Stops of the brand gradient (blue → violet → red), per theme. Buttons write `primary-foreground` on
+ * them, so each stop is checked for contrast in tokens.test.ts.
+ */
+export const brandStops: Record<ThemeName, [string, string, string]> = {
+  light: ['#2f4fd8', '#6a3fd6', '#c8234e'],
+  dark: ['#7d97ff', '#a98bff', '#ff7b98'],
+};
+
+const brandGradient = (theme: ThemeName, angle = 120) => {
+  const [blue, violet, red] = brandStops[theme];
+  return `linear-gradient(${angle}deg, ${blue} 0%, ${violet} 55%, ${red} 100%)`;
+};
+
+/**
+ * Welcome banner (always dark, `.theme-dark-island`): its secondary text is lighter than the dark
+ * `muted`, so it stays readable on the brightest spot of the red halo (`hero.brightest`).
+ */
+export const hero = { muted: '#b8bdd3', base: '#141a3d', brightest: '#6b2150' } as const;
+
 /** Effects that cannot be expressed as one color: gradients and shadows, per theme. */
 export const effects: Record<ThemeName, Record<string, string>> = {
   light: {
-    'gradient-brand': 'linear-gradient(135deg, #0f5e48 0%, #11765a 45%, #0b7d74 100%)',
-    'gradient-text': 'linear-gradient(120deg, #0a2620 0%, #11684f 55%, #0b7d74 100%)',
+    'gradient-brand': brandGradient('light'),
+    'gradient-text': 'linear-gradient(120deg, #141a3d 0%, #3048c9 50%, #c42350 100%)',
     'gradient-hero':
-      'radial-gradient(120% 140% at 0% 0%, #1a5a47 0%, rgba(26, 90, 71, 0) 55%), radial-gradient(90% 120% at 100% 100%, #0c5c5a 0%, rgba(12, 92, 90, 0) 60%), linear-gradient(135deg, #0a2620 0%, #0c3029 100%)',
+      'radial-gradient(80% 120% at 100% 0%, rgba(59, 91, 255, 0.5) 0%, rgba(59, 91, 255, 0) 60%), radial-gradient(70% 110% at 100% 100%, rgba(224, 51, 94, 0.4) 0%, rgba(224, 51, 94, 0) 60%), radial-gradient(70% 90% at 0% 100%, rgba(140, 90, 255, 0.25) 0%, rgba(140, 90, 255, 0) 70%), linear-gradient(135deg, #141a3d 0%, #1d1645 100%)',
     'gradient-page':
-      'radial-gradient(60rem 30rem at 85% -10%, rgba(45, 212, 191, 0.10), transparent 70%), radial-gradient(50rem 28rem at -10% 0%, rgba(251, 217, 197, 0.45), transparent 70%)',
-    'shadow-card': '0 1px 2px rgba(10, 38, 32, 0.05), 0 10px 30px -14px rgba(10, 38, 32, 0.18)',
-    'shadow-pop': '0 2px 6px rgba(10, 38, 32, 0.08), 0 24px 48px -16px rgba(10, 38, 32, 0.32)',
-    'shadow-glow': '0 10px 28px -10px rgba(17, 104, 79, 0.55)',
+      'radial-gradient(60rem 30rem at 85% -10%, rgba(59, 91, 255, 0.10), transparent 70%), radial-gradient(50rem 28rem at -10% 0%, rgba(224, 51, 94, 0.08), transparent 70%)',
+    'shadow-card': '0 1px 2px rgba(20, 26, 61, 0.05), 0 10px 30px -14px rgba(20, 26, 61, 0.18)',
+    'shadow-pop': '0 2px 6px rgba(20, 26, 61, 0.08), 0 24px 48px -16px rgba(20, 26, 61, 0.32)',
+    'shadow-glow': '0 10px 28px -10px rgba(106, 63, 214, 0.55)',
     'highlight': 'rgba(255, 255, 255, 0.9)',
   },
   dark: {
-    'gradient-brand': 'linear-gradient(135deg, #8af2c9 0%, #3fdc9f 45%, #2dd4bf 100%)',
-    'gradient-text': 'linear-gradient(120deg, #ecfaf2 0%, #8af2c9 55%, #2dd4bf 100%)',
+    'gradient-brand': brandGradient('dark'),
+    'gradient-text': 'linear-gradient(120deg, #f2f3fc 0%, #a9bbff 45%, #c9a8ff 75%, #ff8fa8 100%)',
     'gradient-hero':
-      'radial-gradient(110% 140% at 0% 0%, rgba(63, 220, 159, 0.30) 0%, rgba(63, 220, 159, 0) 55%), radial-gradient(90% 120% at 100% 100%, rgba(45, 212, 191, 0.22) 0%, rgba(45, 212, 191, 0) 60%), radial-gradient(60% 80% at 85% 0%, rgba(255, 181, 142, 0.16) 0%, rgba(255, 181, 142, 0) 70%), linear-gradient(135deg, #07140f 0%, #0a1714 100%)',
+      'radial-gradient(80% 120% at 100% 0%, rgba(79, 110, 255, 0.36) 0%, rgba(79, 110, 255, 0) 60%), radial-gradient(70% 110% at 100% 100%, rgba(255, 77, 115, 0.28) 0%, rgba(255, 77, 115, 0) 60%), radial-gradient(70% 90% at 0% 100%, rgba(150, 100, 255, 0.2) 0%, rgba(150, 100, 255, 0) 70%), linear-gradient(135deg, #0b0c18 0%, #110d1d 100%)',
     'gradient-page':
-      'radial-gradient(60rem 30rem at 85% -10%, rgba(45, 212, 191, 0.08), transparent 70%), radial-gradient(50rem 28rem at -10% 0%, rgba(63, 220, 159, 0.06), transparent 70%)',
+      'radial-gradient(60rem 30rem at 85% -10%, rgba(79, 110, 255, 0.09), transparent 70%), radial-gradient(50rem 28rem at -10% 0%, rgba(255, 77, 115, 0.06), transparent 70%)',
     'shadow-card': 'inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 32px -18px rgba(0, 0, 0, 0.9)',
     'shadow-pop': 'inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 28px 60px -18px rgba(0, 0, 0, 0.95)',
-    'shadow-glow': '0 10px 30px -10px rgba(63, 220, 159, 0.45)',
+    'shadow-glow': '0 10px 30px -10px rgba(140, 110, 255, 0.5)',
     'highlight': 'rgba(255, 255, 255, 0.05)',
   },
 };

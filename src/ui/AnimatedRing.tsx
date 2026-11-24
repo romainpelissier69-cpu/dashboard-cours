@@ -45,7 +45,8 @@ export function AnimatedRing({ value = 0, max = 1, segments, label, size = 120, 
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" style={{ stopColor: 'rgb(var(--c-primary))' }} />
-            <stop offset="100%" style={{ stopColor: 'rgb(var(--c-primary-strong))' }} />
+            <stop offset="60%" style={{ stopColor: 'rgb(var(--c-primary-strong))' }} />
+            <stop offset="100%" style={{ stopColor: 'rgb(var(--c-accent-strong))' }} />
           </linearGradient>
         </defs>
         <circle cx={center} cy={center} r={radius} fill="none" strokeWidth={thickness} className="stroke-surface-sunken" />

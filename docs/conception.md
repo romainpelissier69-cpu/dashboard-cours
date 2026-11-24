@@ -515,7 +515,7 @@ Termine par lint, test, build, la mise à jour de la doc et un commit[, puis pou
 ## §9 Design system
 
 ### §9.1 Direction artistique et tokens ([`tokens.ts`](../src/ui/tokens.ts)) — V2
-**Identité** : « noir de serre » et « ivoire de menthe ». Un noir profond teinté de vert (jamais un gris neutre ni un bleu nuit), un accent lumineux menthe → émeraude → turquoise en dégradé, une touche pêche chaude ; en clair, un ivoire menthe très pâle, des surfaces en verre léger (reflet vertical, sans flou) et le vert très foncé de la marque pour les titres et le bandeau. Pas de violet générique, pas de bordure colorée collée au bord d'une carte, pas d'emoji.
+**Identité** (décision de Romain du 2026-11-24, pendant la mission : « j'aime les tons bleu et rouge, ne pas les dissocier, un peu de violet pour ne pas faire trop brut ») : un dégradé **bleu → violet → rouge** (`brandStops`) pour la marque (logo, boutons principaux, barres et anneaux, bandeau d'accueil). En sombre, un noir profond à peine teinté d'indigo ; en clair, un blanc froid légèrement lavande, des surfaces en verre léger (reflet vertical, sans flou) et un indigo très foncé pour les titres et le bandeau. Le **rouge de la marque** (framboise, `accent-strong`) reste distinct du **rouge d'urgence** (vermillon, `danger`) : le premier vit dans les dégradés et les reflets, le second signale seul J-3, « À revoir » et les erreurs. Pas de bordure colorée collée au bord d'une carte, pas d'emoji.
 
 **Thèmes** : clair et sombre, choisis à la main (bouton dans la navigation et dans Paramètres). **Défaut à la première visite : sombre** (`DEFAULT_THEME` dans [`theme.ts`](../src/lib/theme.ts), une ligne). Mémorisé dans `dashboard-cours:theme`, hors du store et des exports. Un script en ligne (généré depuis `theme.ts` par `vite.config.ts`) pose `data-theme`, `color-scheme` et `theme-color` avant le premier affichage.
 
@@ -523,19 +523,21 @@ Termine par lint, test, build, la mise à jour de la doc et un commit[, puis pou
 
 | Token | Clair | Sombre | Usage |
 |---|---|---|---|
-| `background` | `#f1f5ef` | `#040907` | fond de page (+ deux halos statiques `--gradient-page`) |
-| `surface-sunken` | `#e8efe8` | `#070e0c` | champs, en-têtes de tableau, survol de ligne |
-| `surface` | `#fcfdfb` | `#0a1311` | cartes |
-| `surface-raised` | `#ffffff` | `#111d19` | menus, fenêtres, popovers |
-| `border` / `border-strong` | `#dbe4dc` / `#7f9188` | `#17251f` / `#5e746a` | filets décoratifs / contour des champs (3:1) |
-| `text` / `muted` | `#0f1f1a` / `#4f6159` | `#e5eee9` / `#8b9f97` | texte principal / secondaire |
-| `brand` | `#0a2620` | `#ecfaf2` | titres, logo |
-| `primary` / `primary-strong` | `#11684f` / `#0b7d74` | `#4fe0a8` / `#2dd4bf` | liens, actifs, dégradé de marque |
-| `primary-soft` / `primary-foreground` | `#d0f0e0` / `#ffffff` | `#0d2a21` / `#03130d` | fonds actifs / texte sur `primary` |
-| `accent` / `accent-strong` | `#fbd9c5` / `#a3461d` | `#2f1c14` / `#ffb58e` | pêche : fond doux (jour courant, sport) / texte et reflets |
-| `danger`, `warning`, `success` (+ `-soft`) | `#b42318`, `#8a4b0f`, `#17663f` | `#ff8b7b`, `#f2bf66`, `#62dc98` | urgence, avertissement, réussite |
-| `event-*` (+ `-soft`) | inchangés | pastels clairs sur fonds sombres | catégories de l'Agenda |
-| `scrim`, `subject-fallback` | `#0a2620`, `#b8c7bf` | `#000000`, `#5d7168` | voile des fenêtres, matière inconnue |
+| `background` | `#f4f5fa` | `#07080e` | fond de page (+ deux halos statiques bleu et rouge, `--gradient-page`) |
+| `surface-sunken` | `#eceef6` | `#0a0b13` | champs, en-têtes de tableau, survol de ligne |
+| `surface` | `#fdfdff` | `#0e1019` | cartes |
+| `surface-raised` | `#ffffff` | `#151826` | menus, fenêtres, popovers |
+| `border` / `border-strong` | `#dfe2ee` / `#80869e` | `#1c2031` / `#646b88` | filets décoratifs / contour des champs (3:1) |
+| `text` / `muted` | `#11131f` / `#555b73` | `#e9ebf5` / `#9298b0` | texte principal / secondaire |
+| `brand` | `#141a3d` | `#f2f3fc` | titres, logo |
+| `primary` / `primary-strong` | `#3048c9` (bleu) / `#6a3fd1` (violet) | `#8ea6ff` / `#b896ff` | liens, actifs, dégradé |
+| `primary-soft` / `primary-foreground` | `#e3e8ff` / `#ffffff` | `#151d3d` / `#080a18` | fonds actifs / texte sur le dégradé |
+| `accent` / `accent-strong` | `#ffe0e6` / `#c42350` | `#351421` / `#ff7d9b` | rouge de la marque : fond doux (jour courant, sport) / texte et reflets |
+| `danger`, `warning`, `success` (+ `-soft`) | `#b42318`, `#8a4b0f`, `#17663f` | `#ff8b7b`, `#f2bf66`, `#62dc98` | urgence (vermillon), avertissement, réussite |
+| `event-*` (+ `-soft`) | inchangés (« autre » en gris froid) | pastels clairs sur fonds sombres | catégories de l'Agenda |
+| `scrim`, `subject-fallback` | `#141a3d`, `#b9bdd0` | `#000000`, `#646a84` | voile des fenêtres, matière inconnue |
+| `brandStops` | `#2f4fd8` → `#6a3fd6` → `#c8234e` | `#7d97ff` → `#a98bff` → `#ff7b98` | dégradé de marque (texte des boutons testé sur chaque étape) |
+| `hero` | — | `muted` `#b8bdd3` | bandeau toujours sombre : texte secondaire lisible sur le halo rouge |
 
 - **Couleurs des matières** : ce sont des données (hex libres), jamais modifiées. `subjectDisplay(hex, thème)` ([`color.ts`](../src/lib/color.ts)) calcule la couleur affichée (éclaircie en sombre si elle est trop foncée, assombrie en clair si elle est presque blanche), son texte lisible et une teinte douce.
 - **Police** : **Manrope** variable (200 à 800), auto-hébergée (`@fontsource-variable/manrope`, fichier latin seul, 25 ko, en précache). Grotesque géométrique aux ouvertures larges, très lisible en petit, chiffres tabulaires (`tnum`) pour tous les nombres. `œ` et `’` inclus.
@@ -571,7 +573,7 @@ Les interfaces de la V1 sont conservées (les écrans ont suivi sans changement 
 ### §9.3 Couleurs fonctionnelles
 - **Statuts des fiches** : à revoir en `danger`, moyen en `warning`, maîtrisée en `success`.
 - **Compte à rebours** : `danger` à 3 jours ou moins, `warning` à 7 jours ou moins, `primary` au-delà, `muted` si l'échéance est passée.
-- **Graphiques** : mêmes couleurs que les badges (statuts des fiches : `danger`, `warning`, `success`) ; barres de révision et anneaux en dégradé de marque.
+- **Graphiques** : mêmes couleurs que les badges (statuts des fiches : `danger`, `warning`, `success`) ; barres de révision, anneaux et barres de progression en dégradé de marque (bleu à la base, violet, pointe rouge).
 - **Grille Semaine** :
   - cours en menthe (ou teinte de la couleur de la matière, via `subjectDisplay`) ;
   - sport en pêche ;
@@ -595,7 +597,8 @@ Voir §7.4. Repères concrets : le style `:focus-visible` global est dans [`inde
 ### §9.6 Coque et responsive (V2)
 - **Ordinateur** (`md` et plus) : barre latérale (logo en dégradé, pastille active qui glisse d'un item à l'autre, bouton de thème en bas).
 - **Téléphone** (moins de `md`) : petit en-tête (logo, thème) et **barre de navigation en bas** : Aujourd'hui, Agenda, Planning, Échéances, Matières et « Plus » (Importer, Paramètres, thème), cibles de 56 px, marges iOS (`env(safe-area-inset-*)`), flou d'arrière-plan sur cette seule petite surface. Aucun défilement horizontal de page à 390 px ; les vues Semaine et Mois de l'Agenda défilent dans leur cadre (V3.1).
-- **Bandeau d'accueil** : îlot toujours sombre (`.theme-dark-island`, variables de la palette sombre) sur `--gradient-hero`, dans les deux thèmes.
+- **Bandeau d'accueil** : îlot toujours sombre (`.theme-dark-island`, variables de la palette sombre) sur `--gradient-hero` (indigo, halo bleu en haut à droite, rouge en bas à droite, violet en bas à gauche : le texte reste sur la partie sombre), dans les deux thèmes.
+- **Icônes** : `favicon.svg` et les PNG de la PWA (`npm run icons`) reprennent l'indigo et trois barres bleu, violet, rouge.
 
 ---
 
@@ -839,6 +842,7 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-19 | Bilan du soir : journal du jour + devoirs analysés localement (sans IA), avec aperçu | Besoin exprimé par Romain ; principe « pas d'IA dans l'app » | En vigueur |
 | 2026-11-19 | Idées retenues et ordre : notes et moyennes avec graphiques, formules KaTeX, mode séance, Parcoursup | Choix de Romain (§14 Q9) | En vigueur |
 | 2026-11-19 | `PROMPT_DEMARRAGE.md` supprimé | Périmé (§14 Q14) | Fait |
+| 2026-11-24 | Identité V2 bleu → violet → rouge, avec le rouge de la marque (framboise) distinct du rouge d'urgence (vermillon) | Goût de Romain (bleu et rouge ensemble, un peu de violet pour adoucir) ; le rouge signale déjà l'urgence dans l'app | En vigueur |
 
 ---
 
@@ -910,3 +914,4 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-23 | P2-M6 : préférences du planificateur (début le week-end, pause, délai après le sport, plage préférée, séances manquées), `SCHEMA_VERSION` 6 (§5.1, §5.4, §6.1, §11, §12, §13) | Claude |
 | 2026-11-24 | Plan de la V2 (refonte en un bloc, thèmes clair et sombre manuels, animations, illustrations, police) et de la suite : V3 = stockage et comptes, V3.1 = téléphone, V4 = idées ; §1, §10.3, §12, §13, §14 (Q6, Q10, Q15, Q16) ; prompt de la mission : `prompts-et-consignes/06-prompt-v2-refonte.md` | Claude |
 | 2026-11-24 | V2 livrée en PR n° 4 (P2-M7 à P2-M9) : palettes claire et sombre en variables CSS, thème manuel (`dashboard-cours:theme`, sombre par défaut), police Manrope, composants `src/ui` refaits, composants d'animation, coque avec barre du bas, bandeau d'accueil, graphiques et illustrations ; §4.1, §4.2, §7.4, §9, §11, §12 ; détail dans [`journal-v2.md`](journal-v2.md). Police choisie : Manrope, grotesque géométrique très lisible en petit, avec chiffres tabulaires, qui n'est ni Inter ni la police système | Claude |
+| 2026-11-24 | V2, demande de Romain en cours de mission : identité bleu → violet → rouge (au lieu de menthe et pêche), fond noir teinté indigo, icônes refaites ; rouge de la marque séparé du rouge d'urgence (§9.1, §13) | Claude |

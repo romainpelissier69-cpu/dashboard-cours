@@ -18,14 +18,15 @@ Branche de session partie de `v2-plan` (le plan V2 n’était pas encore mergé 
 | 3 | Coque : barre latérale avec pastille qui glisse, barre du bas sur téléphone (+ « Plus »), bouton de thème, transition entre pages et cascade | `158ae83` |
 | 4 | Écrans : bandeau d’accueil et compteurs, graphiques (fiches par statut, fiches par matière, heures par jour rejouables, avancement), comptes à rebours et jauge de préparation, Agenda, Importer, Paramètres (Apparence), états vides illustrés | `279545d` |
 | 5 | Finition : apostrophes typographiques dans les libellés, infobulles qui restent dans l’écran, vérifications (hors-ligne, mouvement réduit, performance, non-régression des données) | `efcb22a` |
-| 6 | Documentation : conception §4.1, §4.2, §7.4, §9, §10.3, §11, §12, §16, résumé, `CLAUDE.md`, ce journal | (commit de documentation) |
+| 6 | Documentation : conception §4.1, §4.2, §7.4, §9, §10.3, §11, §12, §16, résumé, `CLAUDE.md`, ce journal | `806ca7c` |
+| 7 | **Demande de Romain en cours de mission** : identité bleu → violet → rouge (au lieu de menthe → turquoise et pêche), fond noir teinté indigo, bandeau, graphiques, favicon et icônes de la PWA ; contrastes du dégradé et du bandeau testés | (commit « blue, violet and red ») |
 
 ## Mesures
 | | Avant | Après |
 |---|---|---|
-| Tests | 301 (34 fichiers) | **398** (40 fichiers) |
-| JS initial | 641,30 kB / 200,86 kB gzip | **678,44 kB / 212,52 kB gzip** (+5,8 % / +5,8 %) |
-| CSS | 23,06 kB / 5,28 kB gzip | 43,4 kB / 9,1 kB gzip (deux palettes) |
+| Tests | 301 (34 fichiers) | **410** (40 fichiers) |
+| JS initial | 641,30 kB / 200,86 kB gzip | **678,82 kB / 212,67 kB gzip** (+5,8 % / +5,9 %) |
+| CSS | 23,06 kB / 5,28 kB gzip | 43,8 kB / 9,1 kB gzip (deux palettes) |
 | Police | — | 24,8 kB (woff2 latin, en précache) |
 | Précache PWA | 16 entrées, 663 Ko | 17 entrées, 744 Ko |
 
@@ -51,7 +52,9 @@ Nouveaux tests : `theme.test.ts`, `color.test.ts` (couleurs des matières par th
 | Choix | Avant → après | Commit |
 |---|---|---|
 | Police | pile système → **Manrope** (grotesque géométrique très lisible en petit, chiffres tabulaires, ni Inter ni police système) | `6657078` |
-| Palette | une seule palette claire → « noir de serre » (sombre teinté vert, menthe → émeraude → turquoise, touche pêche) et « ivoire de menthe » (clair) ; valeurs en conception §9.1 | `6657078` |
+| Palette | une seule palette claire (vert, menthe, pêche) → **bleu → violet → rouge** à ta demande : noir teinté indigo (sombre), blanc froid lavande (clair) ; valeurs en conception §9.1 | `6657078`, puis l’étape 7 |
+| Rouge de la marque | — → framboise (`accent-strong`), **séparé du rouge d’urgence** (vermillon, `danger`), pour que l’interface ne ressemble pas à une alerte permanente | étape 7 |
+| Icône de l’app | vert foncé, barres menthe et pêche → indigo, barres bleu, violet, rouge (favicon et PNG régénérés par `npm run icons`) | étape 7 |
 | Thème par défaut | — → **sombre** à la première visite (une ligne : `DEFAULT_THEME` dans `src/lib/themeConfig.ts`) | `6657078` |
 | Couleur de la barre du navigateur | vert foncé → couleur de fond du thème (barre fondue dans la page) | `6657078` |
 | Bandeau d’accueil | — → îlot **toujours sombre**, aussi en thème clair | `279545d` |
@@ -65,7 +68,7 @@ Nouveaux tests : `theme.test.ts`, `color.test.ts` (couleurs des matières par th
 
 ## À décider par Romain
 1. Thème **sombre par défaut** à la première visite : on garde ? (Ton choix est déjà mémorisé dès que tu cliques sur le bouton.)
-2. **Bandeau d’accueil toujours sombre**, même en thème clair : on garde, ou version claire ?
+2. **Bandeau d’accueil toujours sombre** (indigo avec halos bleu et rouge), même en thème clair : on garde, ou version claire ?
 3. Barre du bas sur téléphone : les 5 entrées (Aujourd’hui, Agenda, Planning, Échéances, Matières) te conviennent-elles, Importer et Paramètres restant sous « Plus » ?
 
 ## Liste de contrôle pour Romain (aperçu Vercel de la PR n° 4)
@@ -74,6 +77,7 @@ Nouveaux tests : `theme.test.ts`, `color.test.ts` (couleurs des matières par th
 3. **Survol à la souris** : cartes qui se soulèvent avec un reflet qui suit le curseur, boutons qui se pressent, pastille de navigation qui glisse.
 4. **Planning** : barres d’heures par jour qui montent ; « Rejouer » et les flèches de semaine relancent l’animation ; anneau des séances faites ; infobulle au survol (ou au clavier avec Tab).
 5. **Matières** : anneau des fiches par statut, barres par matière ; dans une matière, l’anneau « Avancement ».
+   **Couleurs** : le bleu, le violet et le rouge vont-ils bien ensemble partout (bandeau, boutons, barres du Planning) ? Le rouge d’urgence (J-2, « À revoir ») reste-t-il bien reconnaissable à côté du rouge de la marque ?
 6. **Échéances** : compte à rebours qui « poppe », jauge « x/y maîtrisées ».
 7. **Agenda** : jour, semaine, mois, liste dans les deux thèmes ; glisser-déposer, menu clic droit, fenêtres et toasts toujours lisibles.
 8. **Fiches** : titres, listes, citations, tableaux et code lisibles en clair et en sombre.

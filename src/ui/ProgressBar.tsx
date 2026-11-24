@@ -11,7 +11,7 @@ type Props = {
 };
 
 const fills = {
-  primary: 'bg-gradient-to-r from-primary to-primary-strong',
+  primary: 'bg-gradient-to-r from-primary via-primary-strong to-accent-strong',
   warning: 'bg-warning',
   success: 'bg-success',
   danger: 'bg-danger',

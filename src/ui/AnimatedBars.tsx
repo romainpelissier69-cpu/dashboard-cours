@@ -31,8 +31,11 @@ type Props = {
   className?: string;
 };
 
-const BRAND_FILL = 'linear-gradient(180deg, rgb(var(--c-primary-strong)) 0%, rgb(var(--c-primary)) 100%)';
-const BRAND_FILL_H = 'linear-gradient(90deg, rgb(var(--c-primary)) 0%, rgb(var(--c-primary-strong)) 100%)';
+// Brand gradient: blue at the base, violet, then a touch of red at the top (or the end).
+const BRAND_FILL =
+  'linear-gradient(0deg, rgb(var(--c-primary)) 0%, rgb(var(--c-primary-strong)) 70%, rgb(var(--c-accent-strong)) 100%)';
+const BRAND_FILL_H =
+  'linear-gradient(90deg, rgb(var(--c-primary)) 0%, rgb(var(--c-primary-strong)) 70%, rgb(var(--c-accent-strong)) 100%)';
 
 /** Where a tooltip sits so it never leaves the chart: from the left edge, centered, or from the right edge. */
 const tooltipAlign = {

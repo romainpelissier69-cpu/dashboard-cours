@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss';
 import plugin from 'tailwindcss/plugin';
-import { effects, fonts, fontSizes, radii, shadows, tailwindColors, themeVariables } from './src/ui/tokens';
+import { effects, fonts, fontSizes, hero, hexToChannels, radii, shadows, tailwindColors, themeVariables } from './src/ui/tokens';
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -31,6 +31,7 @@ export default {
         '.theme-dark-island': {
           ...themeVariables('dark', false),
           '--gradient-text': effects.dark['gradient-text'],
+          '--c-muted': hexToChannels(hero.muted),
           colorScheme: 'dark',
           color: 'rgb(var(--c-text))',
         },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../lib/color';
-import { chromeColors, darkColors, hexToChannels, lightColors, palettes, tailwindColors, themeVariables, type ColorName } from './tokens';
+import { brandStops, chromeColors, hero, darkColors, hexToChannels, lightColors, palettes, tailwindColors, themeVariables, type ColorName } from './tokens';
 
 // Every text color used on each background in the UI (WCAG AA for normal text: 4.5:1), in both themes.
 const textPairs: [ColorName, ColorName][] = [
@@ -63,8 +63,28 @@ describe.each(['light', 'dark'] as const)('%s palette', (theme) => {
     expect(vars['--shadow-card']).toBeTruthy();
   });
 
+  it.each([0, 1, 2])('button text is readable on brand gradient stop %i (blue, violet, red)', (index) => {
+    expect(contrastRatio(palette['primary-foreground'], brandStops[theme][index])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the brand red apart from the danger red', () => {
+    expect(palette['accent-strong']).not.toBe(palette.danger);
+  });
+
   it('uses its background as the browser chrome color', () => {
     expect(chromeColors[theme]).toBe(palette.background);
+  });
+});
+
+describe('welcome banner (always dark)', () => {
+  it.each(['text', 'brand', 'primary'] as const)('dark %s is readable on the banner', (name) => {
+    expect(contrastRatio(darkColors[name], hero.base)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(darkColors[name], hero.brightest)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('secondary text is readable even on the brightest spot of the halos', () => {
+    expect(contrastRatio(hero.muted, hero.base)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(hero.muted, hero.brightest)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
