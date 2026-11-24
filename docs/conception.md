@@ -2,7 +2,7 @@
 
 > Document maître du projet : ce qui existe, comment c'est construit, nos règles et tout ce qui est prévu.
 > Il se lit **par sections** (voir §0). Au début de chaque session, lire d'abord le résumé : [conception-resume.md](conception-resume.md).
-> Dernière mise à jour : 2026-11-24 (plan de la V2 et de la V3). Phase 1 terminée le 2026-11-18 (jalons M0 à M8, commit `eda99c8`).
+> Dernière mise à jour : 2026-11-24 (V2 : refonte graphique livrée en PR, à valider par Romain). Phase 1 terminée le 2026-11-18 (jalons M0 à M8, commit `eda99c8`).
 
 **Sommaire** : §0 Mode d'emploi · §1 Vision et principes · §2 L'utilisateur · §3 État actuel (phase 1) · §4 Architecture · §5 Modèle de données · §6 Algorithmes et contrats · §7 Règles de code et qualité · §8 Collaboration Romain ↔ Claude · §9 Design system · §10 Phase 2 · §11 Limites connues · §12 Feuille de route · §13 Décisions · §14 Questions ouvertes · §15 Glossaire · §16 Journal
 
@@ -145,6 +145,7 @@ Voir §11.
 | Validation | zod ^4.6.7 (locale française) |
 | Dates | date-fns ^4.4.0 (locale `fr`) |
 | Animations | framer-motion ^14.14.0 |
+| Police | @fontsource-variable/manrope ^5.3.0 (fichier latin seul, auto-hébergé, V2) |
 | Icônes | lucide-react ^1.75.0 |
 | PWA | vite-plugin-pwa ^1.3.0 (Workbox) |
 | Tests | Vitest ^3.2.7, jsdom ^26.1.0, Testing Library (react ^16, dom ^10, jest-dom ^6) |
@@ -155,9 +156,9 @@ Voir §11.
 ```
 src/
   main.tsx              point d'entrée ; demande le stockage persistant
-  index.css             Tailwind + styles de base (fond, police, focus visible)
+  index.css             police Manrope (latin), Tailwind, styles de base (fond à halos, focus, sélection) et effets (.surface-card, .fx-*)
   app/                  coquille de l'application
-    App.tsx             MotionConfig (mouvement réduit) + HashRouter
+    App.tsx             MotionConfig (mouvement réduit) + HashRouter + reflet qui suit le pointeur (ui/spotlight.ts)
     AppRoutes.tsx       table des routes
     Layout.tsx          barre latérale, « Aller au contenu », rappel de sauvegarde
     navigation.ts       entrées du menu (données)
@@ -422,7 +423,8 @@ Les id commencent par `exemple-` pour ne jamais écraser de vraies données. [`e
 - **Accessibilité** :
   - chaque champ a un libellé (`Field`), chaque bouton icône un `aria-label` ;
   - focus visible ;
-  - contrastes d'au moins 4,5:1, vérifiés par [`tokens.test.ts`](../src/ui/tokens.test.ts) : ajouter la paire de couleurs au test quand on en crée une ;
+  - contrastes d'au moins 4,5:1 (3:1 pour les éléments d'interface), vérifiés **dans les deux thèmes** par [`tokens.test.ts`](../src/ui/tokens.test.ts) : ajouter la paire de couleurs au test quand on en crée une ;
+  - tout nouvel écran se relit en clair et en sombre ; une couleur de matière s'affiche toujours via `subjectDisplay` ;
   - régions nommées (`aria-labelledby`) ;
   - pas d'action disponible seulement à la souris ;
   - respect de « mouvement réduit ».
@@ -542,28 +544,42 @@ Termine par lint, test, build, la mise à jour de la doc et un commit[, puis pou
 - **Contrastes** : [`tokens.test.ts`](../src/ui/tokens.test.ts) teste chaque paire texte / fond dans les deux palettes (4,5:1) et les éléments d'interface (3:1).
 
 ### §9.2 Composants de [`src/ui`](../src/ui)
+Les interfaces de la V1 sont conservées (les écrans ont suivi sans changement d'API) ; quelques propriétés facultatives ont été ajoutées.
 
 | Composant | Rôle et règles d'usage |
 |---|---|
-| `Button` | variantes `primary`, `secondary`, `danger`, `ghost` ; `type="button"` par défaut ; icône + texte, ou `aria-label` si l'icône est seule |
-| `Card` | carte animée (fondu à l'apparition) ; `tone` (`default`, `danger`, `warning`, `success`) pour la couleur ; `flush` sans marge intérieure pour les listes en lignes ; nommer la région avec `aria-labelledby` |
-| `Badge` | petite étiquette ; tons `neutral`, `primary`, `success`, `warning`, `danger` |
-| `Field` | libellé + champ + aide ou erreur (`role="alert"`) ; tous les champs de formulaire passent par lui |
-| `EmptyState` | icône, titre, texte, action : obligatoire pour toute liste vide |
-| `PageHeader` | titre `h1`, sous-titre, actions, lien retour ; règle aussi le titre de l'onglet (`document.title`) |
-| `Markdown` | seul rendu autorisé pour le contenu des fiches et des notes |
-| `styles.ts` | `inputClass` (champs), `cardClass` et `cardToneClasses` |
+| `Button` | variantes `primary` (dégradé de marque, halo au survol), `secondary`, `danger`, `ghost` ; se presse (0,98) ; `type="button"` par défaut ; icône + texte, ou `aria-label` si l'icône est seule |
+| `Card` | carte « verre » (`.surface-card`) qui rejoint la cascade de sa page, avec un reflet qui suit le pointeur ; `tone`, `flush`, `interactive` (se soulève de 2 px) ; nommer la région avec `aria-labelledby` |
+| `Badge` | étiquette en pilule ; tons `neutral`, `primary`, `success`, `warning`, `danger` |
+| `Field` | libellé + champ + aide ou erreur (`role="alert"`) ; tous les champs passent par lui ; `inputClass` pour le champ |
+| `EmptyState` | icône **ou illustration** (`art`), titre, texte, action : obligatoire pour toute liste vide |
+| `PageHeader` | titre `h1` (`text-title`), sous-titre, actions, lien retour ; règle `document.title` |
+| `Markdown` | seul rendu autorisé pour les fiches et les notes (titres en couleur de marque, citations, tableaux et code sur `surface-sunken`) |
+| `ConfirmDialog`, `ChoiceDialog` (+ `DialogFrame`) | fenêtres sur voile `scrim`, qui « poppent » ; en bas de l'écran sur téléphone |
+| `ContextMenu`, `FloatingPanel`, `Toaster` | couches flottantes sur `surface-raised` avec `shadow-pop` ; le toast passe au-dessus de la barre du bas |
+| `ThemeToggle`, `ThemeSwitch` | bouton unique (`aria-pressed` = sombre) dans la navigation ; choix « Clair / Sombre » dans Paramètres |
+| `Stagger`, `StaggerItem` | cascade d'apparition (§9.4) ; `Layout` enveloppe chaque écran dans un `Stagger` remonté à chaque changement de page |
+| `AnimatedNumber` | compte depuis 0 (0,8 s) ; lecteurs d'écran : valeur finale seulement |
+| `AnimatedBars` | barres verticales ou horizontales qui montent en cascade ; infobulle au survol et au focus clavier ; `max` (ex. note sur 20), `color` par barre, `replayKey` pour rejouer : c'est la base du graphique de notes (P2-M10) |
+| `AnimatedRing` | anneau de progression, simple (dégradé) ou en segments (fiches par statut) |
+| `ProgressBar` | barre qui se remplit (clip-path), `role="progressbar"` |
+| `Pop` | texte qui « poppe » (comptes à rebours) |
+| `illustrations.tsx` | `FichesArt`, `DeadlinesArt`, `FreeDayArt`, `NoResultsArt`, `ImportArt`, `NotFoundArt`, `HeroArt` : SVG dessinés à la main, peints avec les tokens, `aria-hidden` |
+| `motion.ts` | `staggerDelay`, `countAt`, `barRatios`, `shares` (purs, testés) et variantes framer-motion |
+| `styles.ts` | `inputClass`, `cardClass`, `cardToneClasses`, `cardBaseClass`, `popClass` |
 
 ### §9.3 Couleurs fonctionnelles
 - **Statuts des fiches** : à revoir en `danger`, moyen en `warning`, maîtrisée en `success`.
 - **Compte à rebours** : `danger` à 3 jours ou moins, `warning` à 7 jours ou moins, `primary` au-delà, `muted` si l'échéance est passée.
+- **Graphiques** : mêmes couleurs que les badges (statuts des fiches : `danger`, `warning`, `success`) ; barres de révision et anneaux en dégradé de marque.
 - **Grille Semaine** :
-  - cours en menthe (ou couleur de la matière) ;
+  - cours en menthe (ou teinte de la couleur de la matière, via `subjectDisplay`) ;
   - sport en pêche ;
   - autres créneaux en neutre ;
   - indisponibilités en `warning` ;
   - échéances en `danger` ;
-  - séances en contour `primary`, barrées une fois faites ;
+  - séances en contour `primary` (ou couleur de la matière), barrées une fois faites ;
+  - dans les listes, une pastille de couleur marque la matière (plus de barre colorée sur le bord).
   - jour courant en pêche clair.
 
 ### §9.4 Mouvement
@@ -576,12 +592,10 @@ Durées et courbes dans `motionTokens` ([`tokens.ts`](../src/ui/tokens.ts)) : ra
 ### §9.5 Accessibilité
 Voir §7.4. Repères concrets : le style `:focus-visible` global est dans [`index.css`](../src/index.css), le bouton d'évitement dans [`Layout.tsx`](../src/app/Layout.tsx) et le test des contrastes dans [`tokens.test.ts`](../src/ui/tokens.test.ts).
 
-### §9.6 Ce qui changera avec la refonte
-La refonte (§10.3) remplacera les valeurs des tokens et l'apparence des composants de `src/ui`, sans changer leur interface, pour que les écrans suivent automatiquement. Elle ajoutera probablement :
-- des tokens d'élévation et de verre (flou, transparence) ;
-- une échelle typographique ;
-- éventuellement un thème sombre ;
-- de nouveaux composants (bandeau d'accueil, compteurs animés).
+### §9.6 Coque et responsive (V2)
+- **Ordinateur** (`md` et plus) : barre latérale (logo en dégradé, pastille active qui glisse d'un item à l'autre, bouton de thème en bas).
+- **Téléphone** (moins de `md`) : petit en-tête (logo, thème) et **barre de navigation en bas** : Aujourd'hui, Agenda, Planning, Échéances, Matières et « Plus » (Importer, Paramètres, thème), cibles de 56 px, marges iOS (`env(safe-area-inset-*)`), flou d'arrière-plan sur cette seule petite surface. Aucun défilement horizontal de page à 390 px ; les vues Semaine et Mois de l'Agenda défilent dans leur cadre (V3.1).
+- **Bandeau d'accueil** : îlot toujours sombre (`.theme-dark-island`, variables de la palette sombre) sur `--gradient-hero`, dans les deux thèmes.
 
 ---
 
@@ -647,6 +661,8 @@ Les propositions de modèle de données ci-dessous sont **à confirmer au début
 
 ### §10.3 Refonte graphique premium (V2)
 **But** : une interface premium, qui ne ressemble pas au style par défaut de Claude Code, avec un thème sombre et un thème clair, des animations soignées et quelques illustrations.
+
+**État (2026-11-24)** : livrée dans la PR n° 4 (branche `claude/fervent-noether-nw45ep`), en attente du retour de Romain sur l'aperçu Vercel ; les retouches se feront dans la même PR. Choix et liste de contrôle : [`journal-v2.md`](journal-v2.md).
 
 **Décisions de Romain (2026-11-24)**
 - **Deux thèmes**, clair et sombre (noir), choisis **à la main** (bouton). Défaut à la première visite : sombre.
@@ -720,9 +736,9 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 | 8 | Créneaux gérés seulement par des formulaires sous la grille | Peu pratique | §10.1 |
 | 9 | Échéance sans heure | Le planificateur ne bloque aucune plage ce jour-là ; elle apparaît seulement dans l'en-tête du jour | Le formulaire l'explique depuis V1-F (« bloque ce créneau », « 60 min si vide ») ; aucune séance n'est placée le jour J, sauf pour une échéance du jour |
 | 10 | ~~Mise à jour PWA silencieuse~~ | — | Réglé le 2026-11-23 : bandeau « Nouvelle version disponible » + Recharger ([`UpdateNotice.tsx`](../src/app/UpdateNotice.tsx)) |
-| 11 | Écrans pensés pour le PC | Sur téléphone, l'Agenda s'ouvre en vue jour (V1-F), mais les vues semaine et mois défilent horizontalement | §10.5 idée 11, refonte (V2) |
-| 12 | Pas de tests de bout en bout ni de tests visuels | Les régressions visuelles ne sont vues qu'à la main | Playwright (dépendance à valider) au moment de la refonte |
-| 13 | Bundle JS unique d'environ 640 kB | Premier chargement plus lourd (Vite affiche un avertissement) | §10.4 (découpage par écran) |
+| 11 | Agenda semaine et mois sur téléphone | Depuis la V2, la navigation et les écrans sont adaptés au téléphone (barre du bas, 390 px sans débordement), mais les vues semaine et mois de l'Agenda défilent encore dans leur cadre | V3.1 (P2-M16) |
+| 12 | Pas de tests de bout en bout ni de tests visuels automatiques | Les régressions visuelles sont vues par des captures Playwright lancées à la main (V2 : navigateur préinstallé de la session cloud, aucun ajout à `package.json`) | Ajouter un script de captures au dépôt si le besoin revient |
+| 13 | Bundle JS unique d'environ 680 kB (212 kB gzip) depuis la V2 | Premier chargement plus lourd (Vite affiche un avertissement) | Découpage par écran (`React.lazy`) écarté en V2 : il obligeait à réécrire une soixantaine de tests de parcours synchrones ; à faire avec la V3 |
 | 14 | ~~`formatIssues` inutilisé~~ | — | Réglé le 2026-11-23 : supprimé |
 | 15 | ~~`PROMPT_DEMARRAGE.md` périmé~~ | — | Réglé le 2026-11-19 : fichier supprimé |
 | 16 | Écarts avec la SPEC | — | Voir la liste ci-dessous |
@@ -732,7 +748,7 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 - **SPEC §6.2** : quand moins de trois passes sont possibles, elles sont renumérotées (la première garde 100 % de la durée), point que la SPEC ne précisait pas.
 - **SPEC §6 (placement)** : le code ajoute l'ordre des passes et le traitement de l'heure actuelle (`now`).
 - **SPEC §7** : le format accepte aussi `revisionTasks`, pour des sauvegardes complètes.
-- **SPEC §8** : la palette est appliquée, mais le bandeau d'accueil vert foncé n'existe pas encore (prévu par la refonte).
+- **SPEC §8** : la palette sert au thème clair ; le bandeau d'accueil vert foncé existe depuis la V2, avec un thème sombre en plus.
 - **CLAUDE.md** évoque `rehype-raw`, donc react-markdown, mais le rendu est fait par un moteur maison (§13).
 
 ---
@@ -767,9 +783,9 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M5** — Agenda : vues semaine et jour, devoirs, bilan du soir | V1 | Vues semaine et jour basées sur la grille interactive ; devoirs à rendre (cochables) ; **bilan du soir** (journal du jour + devoirs analysés localement, aperçu, ajout au calendrier) ; `/semaine` mène à la vue semaine de l'Agenda | 1) Mêmes gestes qu'en P2-M1 et P2-M2 dans l'agenda. 2) Un devoir apparaît dans Aujourd'hui le jour où il est à rendre. 3) « Maths : exercices 12 p. 84 pour jeudi » donne un devoir de maths pour le jeudi suivant | P2-M4 | **fait** (2026-11-19, `515df4c`) |
 | **V1-F** — Finitions de la V1 | V1 | Correctifs (PR n° 1, 29 février), petits correctifs, cohérence des écrans, protection des données (copie avant migration, test figé, stockage), passe de tests complète, guide de premier remplissage | Lint, test, build verts ; vérifications de la mission faites ; `docs/journal-finitions-v1.md` complet ; PR ouverte | P2-M5 | **fait** (2026-11-23, branche `v1-finitions`) |
 | **P2-M6** — Préférences du planificateur et séances manquées | V1.1 | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | **fait** (2026-11-23, branche `v1-finitions`) |
-| **P2-M7** — Refonte : direction artistique et fondations | V2 | Palettes claire et sombre en variables CSS, thème manuel (clé `dashboard-cours:theme`, script anti-flash), police auto-hébergée, échelle typographique, élévation, rayons, règles de mouvement ; direction consignée en §9. **Plus de moodboard à faire valider** (2026-11-24) | Contrastes testés dans les deux thèmes ; lint, tests (301) et build verts ; `frozenBackup.test.ts` vert ; aucun changement du store | P2-M6 | à faire |
-| **P2-M8** — Refonte : composants `src/ui` v2 et animations | V2 | Composants refaits sans changer leur interface ; `Stagger`, `AnimatedNumber`, `AnimatedBars` (rejouable au clic), anneau et barres de progression, effets de survol, transition entre pages ; coque : navigation latérale et barre du bas | Tests des composants à logique ; mouvement réduit respecté ; survol réservé aux pointeurs précis ; JS initial +10 % au plus | P2-M7 | à faire |
-| **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | à faire |
+| **P2-M7** — Refonte : direction artistique et fondations | V2 | Palettes claire et sombre en variables CSS, thème manuel (clé `dashboard-cours:theme`, script anti-flash), police auto-hébergée, échelle typographique, élévation, rayons, règles de mouvement ; direction consignée en §9. **Plus de moodboard à faire valider** (2026-11-24) | Contrastes testés dans les deux thèmes ; lint, tests (301) et build verts ; `frozenBackup.test.ts` vert ; aucun changement du store | P2-M6 | **fait** (2026-11-24, `6657078`, PR n° 4) |
+| **P2-M8** — Refonte : composants `src/ui` v2 et animations | V2 | Composants refaits sans changer leur interface ; `Stagger`, `AnimatedNumber`, `AnimatedBars` (rejouable au clic), anneau et barres de progression, effets de survol, transition entre pages ; coque : navigation latérale et barre du bas | Tests des composants à logique ; mouvement réduit respecté ; survol réservé aux pointeurs précis ; JS initial +10 % au plus | P2-M7 | **fait** (2026-11-24, `f4eef62`, `158ae83`) |
+| **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | **fait, à valider par Romain** (2026-11-24, `279545d`, `efcb22a`) |
 | **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | V4 | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
 | **P2-M11** — Formules mathématiques (idée 13) | V4 | Rendu KaTeX dans les fiches (dépendance à confirmer au lancement) | À définir au lancement | — | à faire |
 | **P2-M12** — Mode séance (idée 3) | V4 | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
@@ -893,3 +909,4 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-23 | Finitions de la V1 (branche `v1-finitions`) : PR n° 1 intégrée, 29 février, rappel à 7 jours, annonce de mise à jour, stockage et copie avant migration, test figé, import 5 Mo, bloc coupé, téléphone (séances, zones tactiles, vue jour), libellés ; versions V1 / V2 / V3 (§12) ; règles permanentes de protection des données (§5.5) ; mise en production (§8.4) ; détail dans [`journal-finitions-v1.md`](journal-finitions-v1.md) | Claude |
 | 2026-11-23 | P2-M6 : préférences du planificateur (début le week-end, pause, délai après le sport, plage préférée, séances manquées), `SCHEMA_VERSION` 6 (§5.1, §5.4, §6.1, §11, §12, §13) | Claude |
 | 2026-11-24 | Plan de la V2 (refonte en un bloc, thèmes clair et sombre manuels, animations, illustrations, police) et de la suite : V3 = stockage et comptes, V3.1 = téléphone, V4 = idées ; §1, §10.3, §12, §13, §14 (Q6, Q10, Q15, Q16) ; prompt de la mission : `prompts-et-consignes/06-prompt-v2-refonte.md` | Claude |
+| 2026-11-24 | V2 livrée en PR n° 4 (P2-M7 à P2-M9) : palettes claire et sombre en variables CSS, thème manuel (`dashboard-cours:theme`, sombre par défaut), police Manrope, composants `src/ui` refaits, composants d'animation, coque avec barre du bas, bandeau d'accueil, graphiques et illustrations ; §4.1, §4.2, §7.4, §9, §11, §12 ; détail dans [`journal-v2.md`](journal-v2.md). Police choisie : Manrope, grotesque géométrique très lisible en petit, avec chiffres tabulaires, qui n'est ni Inter ni la police système | Claude |

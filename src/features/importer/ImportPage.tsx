@@ -107,14 +107,18 @@ export function ImportPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Card className="relative overflow-hidden">
-            <ImportArt className="pointer-events-none absolute -right-3 -top-3 hidden h-24 w-auto opacity-80 sm:block" />
-            <label htmlFor="import-text" className="text-heading text-brand">
-              Bloc à importer
-            </label>
-            <p className="mt-1 max-w-[30rem] text-sm text-muted">
-              Tu peux coller la réponse du chat telle quelle : le bloc <code>```json</code> est repéré automatiquement.
-            </p>
+          <Card>
+            <div className="flex items-start gap-4">
+              <div className="min-w-0 flex-1">
+                <label htmlFor="import-text" className="text-heading text-brand">
+                  Bloc à importer
+                </label>
+                <p className="mt-1 text-sm text-muted">
+                  Tu peux coller la réponse du chat telle quelle : le bloc <code>```json</code> est repéré automatiquement.
+                </p>
+              </div>
+              <ImportArt className="-my-2 hidden h-20 w-auto shrink-0 sm:block" />
+            </div>
             <textarea
               id="import-text"
               rows={12}

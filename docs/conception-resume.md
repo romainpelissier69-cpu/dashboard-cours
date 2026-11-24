@@ -1,15 +1,16 @@
 # Résumé de conception — à lire au début de chaque session
 
 > Résumé de [conception.md](conception.md), qui fait foi en cas de doute. Il est mis à jour à la fin de chaque jalon.
-> Dernière mise à jour : 2026-11-24 (plan de la V2 et de la V3).
+> Dernière mise à jour : 2026-11-24 (V2 livrée en PR n° 4, à valider par Romain).
 
 ## État actuel
 1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) depuis le merge de la PR `v1-finitions` (n° 2). Versions : V1, V2 = refonte graphique premium (P2-M7 à M9), V3 = stockage en ligne, comptes et synchronisation (P2-M14, M15), V3.1 = téléphone (P2-M16), V4 = idées (P2-M10 à M13), conception §12.
-2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion. Pas de serveur ; les données restent dans le navigateur.
+2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion + police Manrope auto-hébergée (V2). Pas de serveur ; les données restent dans le navigateur.
 3. **Écrans** : Aujourd'hui (avec les devoirs), **Agenda** (jour, semaine, mois, liste ; `/semaine` y mène), Planning, Échéances, Matières (et fiches), Importer, Paramètres (avec le calendrier scolaire).
-4. **Qualité** : 301 tests Vitest (34 fichiers), lint et build verts. Bundle JS d'environ 640 kB (avertissement Vite).
+4. **Qualité** : 398 tests Vitest (40 fichiers), lint et build verts. JS initial 678 kB (212 kB gzip), +5,8 % avec la V2 (budget +10 %).
 5. **Données** : `SCHEMA_VERSION` 6 (6 = préférences facultatives du planificateur dans `settings`) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
-6. **Prochaine étape** : la refonte **V2 en un bloc** (P2-M7 à P2-M9, sans moodboard) : thèmes clair et sombre manuels, police dédiée, animations (cascade, compteurs, barres qui montent), illustrations simples, barre de navigation du bas sur téléphone. Mission : `docs/prompts-et-consignes/06-prompt-v2-refonte.md` ; conception §10.3 et §12.
+6. **V2 (refonte graphique)** : faite dans la **PR n° 4** (branche `claude/fervent-noether-nw45ep`), pas encore mergée : thèmes clair et sombre au choix (clé `dashboard-cours:theme`, **sombre par défaut**), police Manrope, composants d'animation (`Stagger`, `AnimatedNumber`, `AnimatedBars`, `AnimatedRing`, `ProgressBar`, `Pop`), bandeau d'accueil, graphiques sur les données existantes, illustrations SVG, barre du bas sur téléphone. Aucun changement du store. Détail et liste de contrôle : [journal-v2.md](journal-v2.md).
+7. **Prochaine étape** : retouches de la V2 demandées par Romain après l'aperçu Vercel (même PR), puis V3 (P2-M14, P2-M15).
 
 ## Les 10 règles d'or
 1. **Langues** : réponses et interface en français ; code, fichiers et commits en anglais.
@@ -27,14 +28,17 @@
 
 ## Carte du code
 ```
-src/app/          App (MotionConfig + HashRouter), AppRoutes, Layout (barre latérale), navigation.ts, pages/HomePage
+src/app/          App (MotionConfig + HashRouter + reflet), AppRoutes, Layout (barre latérale, barre du bas, cascade), navigation.ts, pages/HomePage (bandeau)
 src/features/     agenda (agenda.ts, homework.ts = bilan du soir, vues) · deadlines · fiches
                   · importer (importFormat, chatContext) · planner (planner.ts) · schedule (schedule.ts, WeekGrid
                   interactive, gridActions) · settings · subjects   → logique pure <domaine>.ts + écrans
-src/lib/          schemas (zod), dates, time, markdown, backup, ids, text, color, download, clipboard
+src/lib/          schemas (zod), dates, time, markdown, backup, ids, text, color (+ subjectDisplay), stats (chiffres des graphiques),
+                  theme / themeConfig (thème clair-sombre, script anti-flash), download, clipboard
 src/store/        data (AppData, PlanMeta), operations (pures), migrations (clé dashboard-cours:v1, v5), useAppStore (+ undo)
-src/ui/           tokens, styles, Button, Card (tone, flush), Badge, Field, EmptyState, PageHeader, Markdown,
-                  FloatingPanel, ContextMenu, ConfirmDialog, ChoiceDialog, Toaster / toast, useDismiss
+src/ui/           tokens (2 palettes, effets, mouvement), styles, Button, Card (tone, flush, interactive), Badge, Field,
+                  EmptyState (art), PageHeader, Markdown, FloatingPanel, ContextMenu, ConfirmDialog, ChoiceDialog,
+                  DialogFrame, Toaster / toast, useDismiss, useTheme, ThemeToggle, motion, Stagger, AnimatedNumber,
+                  AnimatedBars, AnimatedRing, ProgressBar, Pop, spotlight, illustrations
 src/test/         setup (correctif localStorage), fixtures, resetStore
 docs/             conception.md (maître), conception-resume.md, SPEC.md (historique v1), examples/, prompts-et-consignes/ (guide d'utilisation)
 scripts/          generate-icons.mjs (icônes PWA)
@@ -51,8 +55,9 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M5 | Agenda : vues semaine et jour, devoirs, bilan du soir ; `/semaine` mène à l'Agenda | **fait** |
 | V1-F | Finitions de la V1 : correctifs, protection des données, téléphone, libellés, guide de premier remplissage | **fait** (PR n° 2, mergée le 2026-11-23) |
 | P2-M6 | Préférences du planificateur (week-end, pause, sport, plage préférée) et séances manquées | **fait** (même PR) |
+| P2-M7 à P2-M9 | V2 : fondations (thèmes, police), composants et animations, coque, écrans | **fait, à valider** (PR n° 4) |
 
-Ensuite : P2-M7 à P2-M9 (refonte, V2) ; P2-M14 et P2-M15 (stockage en ligne, comptes, synchronisation, V3) ; P2-M16 (téléphone, V3.1) ; puis en V4 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup, à remonter si besoin pour les vœux de janvier à mars : Q16).
+Ensuite : retouches de la V2 (même PR) ; P2-M14 et P2-M15 (stockage en ligne, comptes, synchronisation, V3) ; P2-M16 (téléphone, V3.1) ; puis en V4 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup, à remonter si besoin pour les vœux de janvier à mars : Q16).
 
 ## Décisions récentes (conception §13 et §14)
 - 2026-11-24 : V2 en un bloc (clair + sombre manuel, police dédiée, illustrations, animations) ; le thème vit dans la clé `dashboard-cours:theme`, hors du store ; V3 = serveur et comptes, V3.1 = téléphone, V4 = idées.

@@ -23,7 +23,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - `src/test/fixtures/v1-backup.json` est figé (« V1, ne pas modifier ») : `frozenBackup.test.ts` doit rester vert. S'il casse, corrige le code, jamais la sauvegarde.
 
 ## Stack (décidée, ne pas changer)
-React 18 + TypeScript + Vite · Tailwind CSS · framer-motion · lucide-react · Zustand (avec `persist`) · react-router en `HashRouter` · date-fns (locale `fr`) · zod · vite-plugin-pwa · Vitest.
+React 18 + TypeScript + Vite · Tailwind CSS · framer-motion · lucide-react · Zustand (avec `persist`) · react-router en `HashRouter` · date-fns (locale `fr`) · zod · vite-plugin-pwa · Vitest · police Manrope (`@fontsource-variable/manrope`, fichier latin seul).
 Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent dans le navigateur (localStorage via Zustand persist).
 
 ## Conventions
@@ -31,6 +31,7 @@ Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent d
 - La logique de calcul (planner, dates, scores) vit dans `src/lib` ou `src/features/planner` en fonctions PURES, testées avec Vitest. Les composants React n'ont pas de logique métier.
 - Dates stockées en chaîne locale `YYYY-MM-DD` et heures en `HH:mm` (jamais de `Date` sérialisée en UTC) pour éviter les bugs de fuseau. Fuseau Europe/Paris, semaine commençant le lundi, format 24 h.
 - Tous les tokens de design (couleurs, rayons, ombres) sont dans `tailwind.config` et `src/ui/tokens.ts`, afin de pouvoir refaire l'esthétique plus tard sans toucher aux écrans.
+- Deux thèmes (V2) : chaque couleur existe en clair et en sombre (`lightColors`, `darkColors`, variables CSS `--c-<nom>`) ; un écran se relit dans les deux. Couleur de matière affichée via `subjectDisplay` (`src/lib/color.ts`), jamais en dur. Animations : composants de `src/ui` (`Stagger`, `AnimatedNumber`, `AnimatedBars`…), `transform` et `opacity` seulement, survol réservé aux pointeurs précis.
 - Markdown des fiches : rendu sans HTML brut (pas de `rehype-raw`).
 
 ## Commandes
