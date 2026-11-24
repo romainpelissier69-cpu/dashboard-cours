@@ -57,7 +57,7 @@ export function TeacherSection({ subject }: { subject: Subject }) {
   return (
     <Card aria-labelledby="teacher-title">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="teacher-title" className="text-lg font-semibold">
+        <h2 id="teacher-title" className="text-heading text-brand">
           Profil du prof
         </h2>
         {teacher && !editing && (
@@ -77,7 +77,7 @@ export function TeacherSection({ subject }: { subject: Subject }) {
           <Field label="Nom" htmlFor="teacher-name" error={error ?? undefined}>
             <input id="teacher-name" className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Ce qu'il valorise" htmlFor="teacher-expectations" hint="Un point par ligne">
+          <Field label="Ce qu’il valorise" htmlFor="teacher-expectations" hint="Un point par ligne">
             <textarea
               id="teacher-expectations"
               rows={4}
@@ -86,7 +86,7 @@ export function TeacherSection({ subject }: { subject: Subject }) {
               onChange={(e) => setExpectations(e.target.value)}
             />
           </Field>
-          <Field label="Ce qu'il sanctionne" htmlFor="teacher-pitfalls" hint="Un point par ligne">
+          <Field label="Ce qu’il sanctionne" htmlFor="teacher-pitfalls" hint="Un point par ligne">
             <textarea
               id="teacher-pitfalls"
               rows={4}
@@ -117,8 +117,8 @@ export function TeacherSection({ subject }: { subject: Subject }) {
             <p className="font-semibold">{teacher.name}</p>
             <p className="text-xs text-muted">Mis à jour le {formatLongDate(teacher.updatedAt)}</p>
           </div>
-          <TeacherList title="Ce qu'il valorise" items={teacher.expectations} />
-          <TeacherList title="Ce qu'il sanctionne" items={teacher.pitfalls} />
+          <TeacherList title="Ce qu’il valorise" items={teacher.expectations} />
+          <TeacherList title="Ce qu’il sanctionne" items={teacher.pitfalls} />
           {teacher.methodNotes.trim() && (
             <div>
               <p className="mb-1 font-medium">Notes de méthode</p>
@@ -145,7 +145,7 @@ function TeacherList({ title, items }: { title: string; items: string[] }) {
     <div>
       <p className="mb-1 font-medium">{title}</p>
       {items.length === 0 ? (
-        <p className="text-muted">Rien de noté pour l'instant.</p>
+        <p className="text-muted">Rien de noté pour l’instant.</p>
       ) : (
         <ul className="list-disc pl-5">
           {items.map((item, index) => (

@@ -91,7 +91,7 @@ export function SchoolCalendarSection() {
     <Card aria-labelledby="school-calendar-title">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h2 id="school-calendar-title" className="text-lg font-semibold">
+          <h2 id="school-calendar-title" className="text-heading text-brand">
             Calendrier scolaire
           </h2>
           <p className="text-xs text-muted">
@@ -108,7 +108,7 @@ export function SchoolCalendarSection() {
 
       {current && (
         <p className="mb-3 rounded-control bg-accent/60 px-3 py-2 text-sm">
-          En ce moment : <strong>{current.label}</strong>, jusqu'au {formatShortDate(current.end)}.
+          En ce moment : <strong>{current.label}</strong>, jusqu’au {formatShortDate(current.end)}.
         </p>
       )}
 
@@ -151,7 +151,7 @@ export function SchoolCalendarSection() {
       )}
 
       <div className="mt-5 border-t border-border pt-4">
-        <h3 className="font-semibold">Semaines paires et impaires</h3>
+        <h3 className="font-bold text-brand">Semaines paires et impaires</h3>
         <p className="mt-1 text-sm text-muted">
           Cette semaine est une semaine <strong className="text-text">{parity}</strong>
           {reference ? ' (selon ta semaine de référence).' : ' (calcul par défaut).'} Si ton lycée compte autrement,

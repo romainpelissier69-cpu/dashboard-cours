@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { clampToViewport } from '../lib/position';
 import { useDismiss } from './useDismiss';
 
@@ -26,21 +27,29 @@ export function FloatingPanel({ anchor, title, onClose, children, width = 380 }:
   }, [anchor.x, anchor.y, width]);
 
   return createPortal(
-    <div
+    <motion.div
       ref={ref}
       role="dialog"
       aria-label={title}
-      className="fixed z-40 max-h-[85vh] overflow-y-auto rounded-card border border-border bg-surface p-4 shadow-card"
+      className="fixed z-40 max-h-[85vh] overflow-y-auto rounded-card border border-border bg-surface-raised p-4 shadow-pop"
       style={{ left: position.left, top: position.top, width: `min(${width}px, calc(100vw - 16px))` }}
+      initial={{ opacity: 0, y: 6, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 36 }}
     >
       <div className="mb-3 flex items-start justify-between gap-2">
-        <h2 className="font-semibold text-brand">{title}</h2>
-        <button type="button" onClick={onClose} aria-label="Fermer" className="rounded-control p-1 text-muted hover:bg-background">
+        <h2 className="text-heading text-brand">{title}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fermer"
+          className="fx-press -m-1 rounded-control p-1.5 text-muted hover:bg-surface-sunken hover:text-text"
+        >
           <X size={16} aria-hidden="true" />
         </button>
       </div>
       <div data-panel-body>{children}</div>
-    </div>,
+    </motion.div>,
     document.body,
   );
 }

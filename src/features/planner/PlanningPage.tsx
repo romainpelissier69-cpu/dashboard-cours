@@ -14,11 +14,13 @@ import { formatMinutes } from '../../lib/time';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { activeAlerts, deadlinesWithoutFiches, groupByDate, pinnedConflicts, planFingerprint } from './planner';
 import { TaskRow } from './TaskRow';
+import { WeekChart } from './WeekChart';
+import { FreeDayArt } from '../../ui/illustrations';
 import { usePlanGenerator } from './usePlanGenerator';
 
 function dayTitle(date: string, today: string): string {
   const capitalized = capitalizeFirst(formatLongDate(date));
-  if (date === today) return `Aujourd'hui · ${capitalized}`;
+  if (date === today) return `Aujourd’hui · ${capitalized}`;
   if (date === addDays(today, 1)) return `Demain · ${capitalized}`;
   return capitalized;
 }
@@ -75,14 +77,17 @@ export function PlanningPage() {
       />
 
       {planMeta && (
-        <p className="-mt-3 mb-4 text-xs text-muted">
+        <p className="-mt-3 mb-5 text-caption text-muted">
           Généré le {formatDateTime(planMeta.generatedAt)}
           {upcomingMinutes > 0 && ` · ${formatMinutes(upcomingMinutes)} de révision à venir`}
         </p>
       )}
 
       {stale && (
-        <div role="status" className="mb-4 flex items-start gap-2 rounded-card bg-warning-soft px-4 py-3 text-sm text-warning">
+        <div
+          role="status"
+          className="mb-4 flex items-start gap-2 rounded-card border border-warning/25 bg-warning-soft px-4 py-3 text-sm font-medium text-warning"
+        >
           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>Tes échéances, fiches, créneaux ou réglages ont changé : régénère le planning pour en tenir compte.</span>
         </div>
@@ -134,9 +139,9 @@ export function PlanningPage() {
       {withoutFiches.length > 0 && (
         <Card className="mb-4" aria-labelledby="no-fiche-title">
           <h2 id="no-fiche-title" className="flex items-center gap-2 font-semibold">
-            <Info size={16} className="text-primary" aria-hidden="true" /> Rien à réviser pour l'instant
+            <Info size={16} className="text-primary" aria-hidden="true" /> Rien à réviser pour l’instant
           </h2>
-          <p className="mt-1 text-sm text-muted">Ces échéances n'ont aucune fiche : ajoute des fiches à leur matière pour planifier des révisions.</p>
+          <p className="mt-1 text-sm text-muted">Ces échéances n’ont aucune fiche : ajoute des fiches à leur matière pour planifier des révisions.</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {withoutFiches.map((deadline) => (
               <li key={deadline.id}>
@@ -149,9 +154,16 @@ export function PlanningPage() {
         </Card>
       )}
 
+      {data.revisionTasks.length > 0 && <WeekChart tasks={data.revisionTasks} today={today} />}
+
       {upcomingDays.length === 0 ? (
         planMeta ? (
-          <EmptyState icon={ListChecks} title="Aucune séance à venir" text="Ajoute des échéances et des fiches, puis régénère le planning." />
+          <EmptyState
+            icon={ListChecks}
+            art={<FreeDayArt className="h-28 w-auto" />}
+            title="Aucune séance à venir"
+            text="Ajoute des échéances et des fiches, puis régénère le planning."
+          />
         ) : (
           <EmptyState
             icon={ListChecks}
@@ -164,9 +176,11 @@ export function PlanningPage() {
         <div className="flex flex-col gap-4">
           {upcomingDays.map((day) => (
             <Card key={day.date} flush aria-label={dayTitle(day.date, today)}>
-              <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                <h2 className={`font-semibold ${day.date === today ? 'text-primary' : ''}`}>{dayTitle(day.date, today)}</h2>
-                <span className="text-xs text-muted">{formatMinutes(day.minutes)}</span>
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <h2 className={`text-heading ${day.date === today ? 'text-primary' : 'text-brand'}`}>{dayTitle(day.date, today)}</h2>
+                <span className="rounded-full bg-surface-sunken px-2 py-0.5 text-caption font-semibold tabular-nums text-muted">
+                  {formatMinutes(day.minutes)}
+                </span>
               </div>
               <ul className="divide-y divide-border">{day.tasks.map(renderTask)}</ul>
             </Card>
@@ -189,7 +203,7 @@ export function PlanningPage() {
             <div className="flex flex-col gap-3">
               {pastDays.map((day) => (
                 <Card key={day.date} flush className="opacity-80" aria-label={dayTitle(day.date, today)}>
-                  <h3 className="border-b border-border px-4 py-2 text-sm font-semibold">{dayTitle(day.date, today)}</h3>
+                  <h3 className="border-b border-border px-4 py-2.5 text-sm font-semibold text-brand">{dayTitle(day.date, today)}</h3>
                   <ul className="divide-y divide-border">{day.tasks.map(renderTask)}</ul>
                 </Card>
               ))}
@@ -198,8 +212,8 @@ export function PlanningPage() {
         </section>
       )}
 
-      <p className="mt-6 text-xs text-muted">
-        Réglages : séances de {s.sessionMinMin} à {s.sessionMaxMin} min entre {s.dayStart} et {s.dayEnd}, jusqu'à{' '}
+      <p className="mt-6 text-caption text-muted">
+        Réglages : séances de {s.sessionMinMin} à {s.sessionMaxMin} min entre {s.dayStart} et {s.dayEnd}, jusqu’à{' '}
         {formatMinutes(s.maxMinutesPerDayWeek)} par jour en semaine et {formatMinutes(s.maxMinutesPerDayWeekend)} le week-end.{' '}
         <Link to="/parametres" className="underline">
           Modifier

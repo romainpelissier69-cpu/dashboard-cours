@@ -5,6 +5,7 @@ import { Check, CheckCircle2, Copy, FileUp, RefreshCw } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
+import { ImportArt } from '../../ui/illustrations';
 import { inputClass } from '../../ui/styles';
 import { copyText } from '../../lib/clipboard';
 import { todayLocal } from '../../lib/dates';
@@ -107,12 +108,17 @@ export function ImportPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-6">
           <Card>
-            <label htmlFor="import-text" className="text-lg font-semibold">
-              Bloc à importer
-            </label>
-            <p className="mt-1 text-sm text-muted">
-              Tu peux coller la réponse du chat telle quelle : le bloc <code>```json</code> est repéré automatiquement.
-            </p>
+            <div className="flex items-start gap-4">
+              <div className="min-w-0 flex-1">
+                <label htmlFor="import-text" className="text-heading text-brand">
+                  Bloc à importer
+                </label>
+                <p className="mt-1 text-sm text-muted">
+                  Tu peux coller la réponse du chat telle quelle : le bloc <code>```json</code> est repéré automatiquement.
+                </p>
+              </div>
+              <ImportArt className="-my-2 hidden h-20 w-auto shrink-0 sm:block" />
+            </div>
             <textarea
               id="import-text"
               rows={12}
@@ -123,7 +129,7 @@ export function ImportPage() {
               placeholder={'{\n  "format": "dashboard-import",\n  "version": 1,\n  "fiches": [ … ]\n}'}
             />
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-background focus-within:ring-2 focus-within:ring-primary-soft">
+              <label className="fx-press inline-flex cursor-pointer items-center gap-1.5 rounded-control border border-border bg-surface-raised px-3.5 py-2 text-sm font-semibold hover:bg-surface-sunken focus-within:ring-4 focus-within:ring-primary/20">
                 <FileUp size={16} aria-hidden="true" /> Charger un fichier
                 <input type="file" accept="application/json,.json,.txt" className="sr-only" onChange={handleFile} />
               </label>

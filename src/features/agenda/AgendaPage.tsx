@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import { motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -53,10 +54,10 @@ const VIEWS: { id: AgendaView; label: string }[] = [
 
 /** Labels of the navigation buttons for each view. */
 const NAV_LABELS: Record<AgendaView, { previous: string; next: string; current: string }> = {
-  jour: { previous: 'Jour précédent', next: 'Jour suivant', current: "Aujourd'hui" },
+  jour: { previous: 'Jour précédent', next: 'Jour suivant', current: "Aujourd’hui" },
   semaine: { previous: 'Semaine précédente', next: 'Semaine suivante', current: 'Cette semaine' },
   mois: { previous: 'Mois précédent', next: 'Mois suivant', current: 'Ce mois-ci' },
-  liste: { previous: 'Période précédente', next: 'Période suivante', current: "Aujourd'hui" },
+  liste: { previous: 'Période précédente', next: 'Période suivante', current: "Aujourd’hui" },
 };
 
 const GRID_HINT =
@@ -212,18 +213,25 @@ export function AgendaPage() {
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Vue" className="inline-flex rounded-control border border-border bg-surface p-0.5">
+        <div role="group" aria-label="Vue" className="inline-flex rounded-control border border-border bg-surface-sunken p-1">
           {VIEWS.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               aria-pressed={view === id}
               onClick={() => go({ vue: id })}
-              className={`rounded-[0.5rem] px-3 py-1 text-sm font-medium transition ${
-                view === id ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-text'
+              className={`fx-press relative rounded-[0.55rem] px-3.5 py-1.5 text-sm font-semibold ${
+                view === id ? 'text-text' : 'text-muted hover:text-text'
               }`}
             >
-              {label}
+              {view === id && (
+                <motion.span
+                  layoutId="agenda-view-pill"
+                  className="absolute inset-0 rounded-[0.55rem] border border-border bg-surface-raised shadow-card"
+                  transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                />
+              )}
+              <span className="relative">{label}</span>
             </button>
           ))}
         </div>
@@ -234,7 +242,7 @@ export function AgendaPage() {
               type="button"
               aria-pressed={visible.has(layer)}
               onClick={() => toggleLayer(layer)}
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${
+              className={`fx-press rounded-full border px-2.5 py-1 text-caption font-semibold ${
                 visible.has(layer) ? `border-transparent ${LAYER_CLASSES[layer]}` : 'border-border text-muted line-through'
               }`}
             >

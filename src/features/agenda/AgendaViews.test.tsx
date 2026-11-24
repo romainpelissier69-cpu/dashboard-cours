@@ -104,7 +104,7 @@ describe('homework on the home screen', () => {
     });
     renderAt('/');
     const card = screen.getByRole('region', { name: 'Devoirs' });
-    expect(within(card).getByText("À rendre aujourd'hui")).toBeInTheDocument();
+    expect(within(card).getByText("À rendre aujourd’hui")).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('checkbox', { name: 'DM 3 (Maths) : fait' }));
     expect(useAppStore.getState().events[0].done).toBe(true);
   });

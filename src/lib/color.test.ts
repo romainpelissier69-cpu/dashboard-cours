@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { darkColors, lightColors } from '../ui/tokens';
+import { contrastRatio, mix, subjectDisplay, withAlpha } from './color';
+import { SUBJECT_COLORS } from '../features/subjects/subjects';
+
+describe('color helpers', () => {
+  it('mixes two colors', () => {
+    expect(mix('#000000', '#ffffff', 0)).toBe('#000000');
+    expect(mix('#000000', '#ffffff', 1)).toBe('#ffffff');
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+  });
+
+  it('adds an alpha channel', () => {
+    expect(withAlpha('#112233', 1)).toBe('#112233ff');
+    expect(withAlpha('#112233', 0)).toBe('#11223300');
+  });
+});
+
+describe('subjectDisplay', () => {
+  it('keeps the default pastel colors unchanged in both themes', () => {
+    for (const color of SUBJECT_COLORS) {
+      expect(subjectDisplay(color, 'light').color).toBe(color);
+      expect(subjectDisplay(color, 'dark').color).toBe(color);
+    }
+  });
+
+  it('lightens a dark subject color in the dark theme so it stays visible', () => {
+    const display = subjectDisplay('#1e3a8a', 'dark');
+    expect(display.color).not.toBe('#1e3a8a');
+    expect(contrastRatio(display.color, darkColors.surface)).toBeGreaterThanOrEqual(3);
+    expect(subjectDisplay('#1e3a8a', 'light').color).toBe('#1e3a8a');
+  });
+
+  it('darkens an almost white color in the light theme', () => {
+    const display = subjectDisplay('#fdfdfd', 'light');
+    expect(contrastRatio(display.color, lightColors.surface)).toBeGreaterThanOrEqual(1.35);
+  });
+
+  it('picks a readable text color on the display color', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      for (const color of [...SUBJECT_COLORS, '#1e3a8a', '#0f766e', '#000000', '#ffffff']) {
+        const display = subjectDisplay(color, theme);
+        expect(contrastRatio(display.text, display.color)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('falls back to a token for a missing or invalid color', () => {
+    expect(subjectDisplay(undefined, 'light').color).toBe(lightColors['subject-fallback']);
+    expect(subjectDisplay('red', 'dark').color).toBe(darkColors['subject-fallback']);
+  });
+
+  it('never changes the stored value (pure function)', () => {
+    const stored = '#2563EB';
+    subjectDisplay(stored, 'dark');
+    expect(stored).toBe('#2563EB');
+  });
+});

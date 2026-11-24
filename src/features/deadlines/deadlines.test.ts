@@ -7,7 +7,7 @@ const today = '2026-11-18';
 
 describe('countdown', () => {
   it('labels the remaining days with an urgency tone', () => {
-    expect(countdown('2026-11-18', today)).toEqual({ days: 0, label: "Aujourd'hui", tone: 'danger' });
+    expect(countdown('2026-11-18', today)).toEqual({ days: 0, label: "Aujourd’hui", tone: 'danger' });
     expect(countdown('2026-11-19', today)).toEqual({ days: 1, label: 'Demain', tone: 'danger' });
     expect(countdown('2026-11-21', today)).toMatchObject({ label: 'J-3', tone: 'danger' });
     expect(countdown('2026-11-25', today)).toMatchObject({ label: 'J-7', tone: 'warning' });

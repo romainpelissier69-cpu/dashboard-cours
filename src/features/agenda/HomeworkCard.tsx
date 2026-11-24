@@ -2,6 +2,8 @@ import { Link } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { BookCheck } from 'lucide-react';
 import { Card } from '../../ui/Card';
+import { useTheme } from '../../ui/useTheme';
+import { subjectDisplay } from '../../lib/color';
 import { addDays, formatShortDate } from '../../lib/dates';
 import type { CalendarEvent } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
@@ -11,6 +13,7 @@ import { homeworkDue } from './homework';
 /** Homework due today, late, and due tomorrow, on the home screen. Hidden when there is none. */
 export function HomeworkCard({ today }: { today: string }) {
   const { events, subjects } = useAppStore(useShallow((s) => ({ events: s.events, subjects: s.subjects })));
+  const theme = useTheme();
   const { due, late } = homeworkDue(events, today);
   const tomorrow = homeworkDue(events, addDays(today, 1)).due;
   if (due.length + late.length + tomorrow.length === 0) return null;
@@ -19,12 +22,12 @@ export function HomeworkCard({ today }: { today: string }) {
   const group = (title: string, list: CalendarEvent[], tone = '') =>
     list.length > 0 && (
       <div>
-        <h3 className={`px-4 pt-3 text-xs font-semibold uppercase tracking-wide ${tone || 'text-muted'}`}>{title}</h3>
+        <h3 className={`px-4 pt-3 text-overline uppercase sm:px-5 ${tone || 'text-muted'}`}>{title}</h3>
         <ul className="divide-y divide-border">
           {list.map((event) => {
             const subject = event.subjectId ? subjectById.get(event.subjectId) : undefined;
             return (
-              <li key={event.id} className="flex items-center gap-3 px-4 py-2 text-sm">
+              <li key={event.id} className="flex items-center gap-3 px-4 py-2 text-sm sm:px-5">
                 <label className="-m-3.5 flex cursor-pointer items-center p-3.5">
                   <input
                     type="checkbox"
@@ -37,7 +40,7 @@ export function HomeworkCard({ today }: { today: string }) {
                 <span className={`min-w-0 flex-1 ${event.done ? 'text-muted line-through' : ''}`}>
                   {subject && (
                     <span className="font-medium">
-                      <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: subject.color }} aria-hidden="true" />
+                      <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: subjectDisplay(subject.color, theme).color }} aria-hidden="true" />
                       {subject.name} ·{' '}
                     </span>
                   )}
@@ -53,17 +56,17 @@ export function HomeworkCard({ today }: { today: string }) {
 
   return (
     <Card flush className="mb-6" aria-labelledby="homework-title">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <h2 id="homework-title" className="flex items-center gap-2 font-semibold">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-5">
+        <h2 id="homework-title" className="flex items-center gap-2 text-heading text-brand">
           <BookCheck size={16} className="text-primary" aria-hidden="true" /> Devoirs
         </h2>
-        <Link to="/agenda?vue=jour" className="text-sm text-primary hover:underline">
+        <Link to="/agenda?vue=jour" className="text-sm font-semibold text-primary hover:underline">
           Bilan du soir
         </Link>
       </div>
       <div className="pb-2">
         {group('En retard', late, 'text-danger')}
-        {group("À rendre aujourd'hui", due)}
+        {group("À rendre aujourd’hui", due)}
         {group('Pour demain', tomorrow)}
       </div>
     </Card>

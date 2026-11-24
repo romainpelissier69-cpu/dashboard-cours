@@ -31,7 +31,7 @@ export function BusySlotsSection() {
     <Card aria-labelledby="busy-slots-title">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h2 id="busy-slots-title" className="text-lg font-semibold">
+          <h2 id="busy-slots-title" className="text-heading text-brand">
             Créneaux fixes
           </h2>
           <p className="text-xs text-muted">Chaque semaine : cours, sport, trajets…</p>

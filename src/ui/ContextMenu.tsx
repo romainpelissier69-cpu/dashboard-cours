@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { LucideIcon } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { clampToViewport } from '../lib/position';
 import type { Point } from './FloatingPanel';
 import { useDismiss } from './useDismiss';
@@ -35,13 +36,16 @@ export function ContextMenu({ anchor, label, items, onClose }: Props) {
   }
 
   return createPortal(
-    <div
+    <motion.div
       ref={ref}
       role="menu"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="fixed z-50 min-w-[200px] rounded-control border border-border bg-surface py-1 shadow-card"
+      className="fixed z-50 min-w-[210px] origin-top-left rounded-control border border-border bg-surface-raised p-1 shadow-pop"
       style={{ left: position.left, top: position.top }}
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.12, ease: 'easeOut' }}
     >
       {items.map(({ label: itemLabel, icon: Icon, danger, onSelect }) => (
         <button
@@ -52,7 +56,7 @@ export function ContextMenu({ anchor, label, items, onClose }: Props) {
             onClose();
             onSelect();
           }}
-          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-background focus:bg-background focus:outline-none ${
+          className={`flex w-full items-center gap-2.5 rounded-[0.55rem] px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-surface-sunken focus:bg-surface-sunken focus:outline-none ${
             danger ? 'text-danger' : 'text-text'
           }`}
         >
@@ -60,7 +64,7 @@ export function ContextMenu({ anchor, label, items, onClose }: Props) {
           {itemLabel}
         </button>
       ))}
-    </div>,
+    </motion.div>,
     document.body,
   );
 }

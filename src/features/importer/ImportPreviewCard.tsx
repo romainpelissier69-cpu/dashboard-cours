@@ -33,7 +33,7 @@ export function ImportPreviewCard({ preview, payload, keepProgress, onKeepProgre
 
   return (
     <Card aria-labelledby="preview-title">
-      <h2 id="preview-title" className="text-lg font-semibold">
+      <h2 id="preview-title" className="text-heading text-brand">
         Aperçu avant import
       </h2>
 
@@ -122,15 +122,15 @@ export function ImportPreviewCard({ preview, payload, keepProgress, onKeepProgre
             ))}
           </ul>
           <p className="mt-2 text-xs">
-            Ajoute l'élément manquant dans le bloc, ou corrige l'identifiant (voir « Contexte pour Claude »).
+            Ajoute l’élément manquant dans le bloc, ou corrige l’identifiant (voir « Contexte pour Claude »).
           </p>
         </div>
       )}
 
-      <p className="mt-3 text-xs text-muted">L'import ajoute ou met à jour ; il ne supprime jamais rien.</p>
+      <p className="mt-3 text-xs text-muted">L’import ajoute ou met à jour ; il ne supprime jamais rien.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={onApply} disabled={blocked || preview.nothingToDo}>
-          Appliquer l'import
+          Appliquer l’import
         </Button>
         <Button variant="secondary" onClick={onCancel}>
           Annuler

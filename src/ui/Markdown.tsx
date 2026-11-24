@@ -22,13 +22,13 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
             );
           case 'code':
             return (
-              <code key={index} className="rounded bg-background px-1 py-0.5 font-mono text-[0.9em]">
+              <code key={index} className="rounded-md border border-border bg-surface-sunken px-1.5 py-0.5 font-mono text-[0.88em] text-text">
                 {node.text}
               </code>
             );
           case 'link':
             return (
-              <a key={index} href={node.href} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+              <a key={index} href={node.href} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary">
                 <InlineNodes nodes={node.children} />
               </a>
             );
@@ -38,28 +38,28 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
   );
 }
 
-const headingClasses = ['text-2xl', 'text-xl', 'text-lg', 'text-base', 'text-base', 'text-sm'];
+const headingClasses = ['text-2xl tracking-tight', 'text-xl tracking-tight', 'text-lg', 'text-base', 'text-base', 'text-sm'];
 
 function BlockNode({ block }: { block: Block }) {
   switch (block.type) {
     case 'heading': {
       const Tag = `h${block.level}` as const;
       return (
-        <Tag className={`mt-5 mb-2 font-bold first:mt-0 ${headingClasses[block.level - 1]}`}>
+        <Tag className={`mt-6 mb-2 font-bold text-brand first:mt-0 ${headingClasses[block.level - 1]}`}>
           <InlineNodes nodes={block.children} />
         </Tag>
       );
     }
     case 'paragraph':
       return (
-        <p className="my-2 leading-relaxed">
+        <p className="my-2.5 leading-relaxed">
           <InlineNodes nodes={block.children} />
         </p>
       );
     case 'list': {
       const Tag = block.ordered ? 'ol' : 'ul';
       return (
-        <Tag className={`my-2 pl-5 ${block.ordered ? 'list-decimal' : 'list-disc'}`}>
+        <Tag className={`my-2.5 pl-5 marker:text-primary ${block.ordered ? 'list-decimal' : 'list-disc'}`}>
           {block.items.map((item, index) => (
             <li key={index} style={{ marginLeft: `${item.depth * 1.25}rem` }} className="my-0.5">
               <InlineNodes nodes={item.children} />
@@ -70,24 +70,24 @@ function BlockNode({ block }: { block: Block }) {
     }
     case 'quote':
       return (
-        <blockquote className="my-3 border-l-4 border-primary-soft pl-3 text-muted">
+        <blockquote className="my-4 rounded-r-control border-l-2 border-primary/60 bg-primary-soft/40 py-2 pl-4 pr-3 text-text">
           <InlineNodes nodes={block.children} />
         </blockquote>
       );
     case 'code':
       return (
-        <pre className="my-3 overflow-x-auto rounded-control bg-background p-3 font-mono text-sm">
+        <pre className="my-4 overflow-x-auto rounded-control border border-border bg-surface-sunken p-4 font-mono text-[0.85rem] leading-relaxed">
           <code>{block.text}</code>
         </pre>
       );
     case 'table':
       return (
-        <div className="my-3 overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+        <div className="my-4 overflow-x-auto rounded-control border border-border">
+          <table className="w-full border-collapse text-sm tabular-nums">
             <thead>
               <tr>
                 {block.header.map((cell, index) => (
-                  <th key={index} className="border border-border bg-background px-2 py-1 text-left font-semibold">
+                  <th key={index} className="border-b border-border bg-surface-sunken px-3 py-2 text-left font-semibold text-brand">
                     <InlineNodes nodes={cell} />
                   </th>
                 ))}
@@ -97,7 +97,7 @@ function BlockNode({ block }: { block: Block }) {
               {block.rows.map((row, rowIndex) => (
                 <tr key={rowIndex}>
                   {row.map((cell, index) => (
-                    <td key={index} className="border border-border px-2 py-1 align-top">
+                    <td key={index} className="border-t border-border px-3 py-2 align-top">
                       <InlineNodes nodes={cell} />
                     </td>
                   ))}
@@ -108,7 +108,7 @@ function BlockNode({ block }: { block: Block }) {
         </div>
       );
     case 'rule':
-      return <hr className="my-4 border-border" />;
+      return <hr className="my-6 border-border" />;
   }
 }
 
@@ -116,7 +116,7 @@ function BlockNode({ block }: { block: Block }) {
 export function Markdown({ source }: { source: string }) {
   const blocks = useMemo(() => parseMarkdown(source), [source]);
   return (
-    <div className="text-sm text-text">
+    <div className="text-[0.9375rem] text-text">
       {blocks.map((block, index) => (
         <BlockNode key={index} block={block} />
       ))}

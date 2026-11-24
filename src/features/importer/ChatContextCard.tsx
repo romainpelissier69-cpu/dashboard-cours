@@ -19,14 +19,14 @@ export function ChatContextCard() {
 
   return (
     <Card aria-labelledby="chat-context-title">
-      <h2 id="chat-context-title" className="text-lg font-semibold">
+      <h2 id="chat-context-title" className="text-heading text-brand">
         Contexte pour Claude
       </h2>
       <p className="mt-1 text-sm text-muted">
         Colle ce texte dans le chat avant de demander des fiches : Claude réutilisera les bons identifiants (matières, fiches,
         échéances).
       </p>
-      <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-control bg-background p-3 text-xs" tabIndex={0}>
+      <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-control bg-surface-sunken p-3 text-xs" tabIndex={0}>
         {context}
       </pre>
       <Button variant="secondary" className="mt-3" onClick={handleCopy}>

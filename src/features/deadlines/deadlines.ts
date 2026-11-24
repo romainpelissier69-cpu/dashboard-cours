@@ -23,7 +23,7 @@ export type Countdown = { days: number; label: string; tone: BadgeTone };
 export function countdown(date: string, today: string): Countdown {
   const days = daysBetween(today, date);
   if (days < 0) return { days, label: 'Passée', tone: 'neutral' };
-  if (days === 0) return { days, label: "Aujourd'hui", tone: 'danger' };
+  if (days === 0) return { days, label: "Aujourd’hui", tone: 'danger' };
   if (days === 1) return { days, label: 'Demain', tone: 'danger' };
   return { days, label: `J-${days}`, tone: days <= 3 ? 'danger' : days <= 7 ? 'warning' : 'primary' };
 }

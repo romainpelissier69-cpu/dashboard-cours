@@ -1,0 +1,73 @@
+// Figures shown by the V2 charts and counters, computed from the existing data only (nothing stored).
+import type { Deadline, Fiche, FicheStatus, RevisionTask } from './schemas';
+import { daysBetween, weekDates } from './dates';
+import { toMinutes } from './time';
+import { scopeFiches, splitDeadlines } from '../features/deadlines/deadlines';
+
+/** Greeting of the welcome banner for a local hour (0 to 23). */
+export function greetingFor(hour: number): string {
+  if (hour < 5) return 'Bonne nuit';
+  if (hour < 12) return 'Bonjour';
+  if (hour < 18) return 'Bon après-midi';
+  return 'Bonsoir';
+}
+
+export type HomeStats = {
+  sessionsToday: number;
+  sessionsDoneToday: number;
+  /** Days before the next deadline (0 = today), or null when none is coming. */
+  nextDeadlineDays: number | null;
+  nextDeadline?: Deadline;
+  fichesToReview: number;
+};
+
+/** The three counters of the welcome banner. */
+export function homeStats(
+  data: { revisionTasks: RevisionTask[]; deadlines: Deadline[]; fiches: Fiche[] },
+  today: string,
+): HomeStats {
+  const todays = data.revisionTasks.filter((t) => t.date === today);
+  const next = splitDeadlines(data.deadlines, today).upcoming[0];
+  return {
+    sessionsToday: todays.length,
+    sessionsDoneToday: todays.filter((t) => t.done).length,
+    nextDeadlineDays: next ? daysBetween(today, next.date) : null,
+    nextDeadline: next,
+    fichesToReview: data.fiches.filter((f) => f.status === 'a_revoir').length,
+  };
+}
+
+export type DayLoad = { date: string; minutes: number; doneMinutes: number; sessions: number; doneSessions: number };
+
+/** Planned revision minutes on each day of the week starting on `monday` (seven days). */
+export function weekLoad(tasks: RevisionTask[], monday: string): DayLoad[] {
+  return weekDates(monday).map((date) => {
+    const day = tasks.filter((t) => t.date === date);
+    const length = (t: RevisionTask) => toMinutes(t.end) - toMinutes(t.start);
+    return {
+      date,
+      minutes: day.reduce((sum, t) => sum + length(t), 0),
+      doneMinutes: day.filter((t) => t.done).reduce((sum, t) => sum + length(t), 0),
+      sessions: day.length,
+      doneSessions: day.filter((t) => t.done).length,
+    };
+  });
+}
+
+export type Readiness = { mastered: number; total: number; ratio: number };
+
+/** Preparation of a deadline: fiches of its scope already mastered. */
+export function deadlineReadiness(deadline: Deadline, fiches: Fiche[]): Readiness {
+  const scope = scopeFiches(deadline, fiches);
+  const mastered = scope.filter((f) => f.status === 'maitrise').length;
+  return { mastered, total: scope.length, ratio: scope.length > 0 ? mastered / scope.length : 0 };
+}
+
+export type StatusBreakdown = Record<FicheStatus, number> & { total: number };
+
+/** Fiches by status (« À revoir », « Moyen », « Maîtrisée ») and in total. */
+export function statusBreakdown(fiches: Fiche[]): StatusBreakdown {
+  const counts: StatusBreakdown = { a_revoir: 0, moyen: 0, maitrise: 0, total: fiches.length };
+  for (const fiche of fiches) counts[fiche.status]++;
+  return counts;
+}

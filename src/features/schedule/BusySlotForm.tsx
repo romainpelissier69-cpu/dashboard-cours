@@ -163,7 +163,7 @@ export function BusySlotForm({ initial, defaults, subjects, onSubmit, onCancel }
           </select>
         </Field>
         {kind === 'cours' ? (
-          <p className="col-span-2 text-xs text-muted">Un cours n'a pas lieu pendant les vacances scolaires.</p>
+          <p className="col-span-2 text-xs text-muted">Un cours n’a pas lieu pendant les vacances scolaires.</p>
         ) : (
           <label className="col-span-2 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={schoolDaysOnly} onChange={(e) => setSchoolDaysOnly(e.target.checked)} />

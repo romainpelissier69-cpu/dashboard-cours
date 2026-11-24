@@ -65,7 +65,7 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
           « Déplacer » dans son menu.
         </p>
         {exception && date && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-control bg-background px-3 py-2 text-sm">
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-control bg-surface-sunken px-3 py-2 text-sm">
             <span className="flex-1">
               Cette fois : {exception.start}–{exception.end}
             </span>
@@ -157,7 +157,7 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
           {fiche && (
             <Link
               to={`/fiches/${fiche.id}`}
-              className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-sm font-medium hover:bg-background"
+              className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-sm font-medium hover:bg-surface-sunken"
             >
               <ExternalLink size={15} aria-hidden="true" /> Ouvrir la fiche
             </Link>
@@ -223,5 +223,5 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
     );
   }
 
-  return <p className="text-sm text-muted">Cet élément n'existe plus.</p>;
+  return <p className="text-sm text-muted">Cet élément n’existe plus.</p>;
 }

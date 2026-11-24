@@ -58,7 +58,7 @@ describe('today screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Générer le planning/ }));
     expect(useAppStore.getState().planMeta).not.toBeNull();
-    expect(screen.getByText("Rien de prévu aujourd'hui.")).toBeInTheDocument();
+    expect(screen.getByText("Rien de prévu aujourd’hui.")).toBeInTheDocument();
     expect(screen.getByText(/Prochaine séance :/)).toBeInTheDocument();
   });
 
@@ -87,7 +87,7 @@ describe('today screen', () => {
     expect(useAppStore.getState().revisionTasks.find((t) => t.id === 'a')?.done).toBe(true);
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Le Japon, 19:00–19:20 : faite' }));
-    expect(screen.getByText(/Tout est fait pour aujourd'hui/)).toBeInTheDocument();
+    expect(screen.getByText(/Tout est fait pour aujourd’hui/)).toBeInTheDocument();
   });
 
   it('shows the 5 next deadlines with their countdown', () => {

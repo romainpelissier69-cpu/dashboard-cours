@@ -104,7 +104,7 @@ export function PlannerSettingsForm() {
 
   return (
     <Card aria-labelledby="planner-settings-title">
-      <h2 id="planner-settings-title" className="text-lg font-semibold">
+      <h2 id="planner-settings-title" className="text-heading text-brand">
         Planning de révision
       </h2>
       <p className="mt-1 text-sm text-muted">Ces réglages servent à générer ton planning. Après un changement, régénère-le.</p>

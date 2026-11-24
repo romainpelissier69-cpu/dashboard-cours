@@ -22,7 +22,7 @@ export function BackupSection() {
 
   return (
     <Card aria-labelledby="backup-title">
-      <h2 id="backup-title" className="text-lg font-semibold">
+      <h2 id="backup-title" className="text-heading text-brand">
         Sauvegarde
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -38,7 +38,7 @@ export function BackupSection() {
         </Button>
         <Link
           to="/import"
-          className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-background"
+          className="fx-press inline-flex items-center gap-1.5 rounded-control border border-border bg-surface-raised px-3.5 py-2 text-sm font-semibold text-text hover:bg-surface-sunken"
         >
           <ClipboardPaste size={16} aria-hidden="true" /> Restaurer ou importer…
         </Link>

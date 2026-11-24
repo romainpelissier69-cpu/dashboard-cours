@@ -206,7 +206,7 @@ export function DeadlineForm({ initial, subjects, fiches, onSubmit, onCancel }: 
       </fieldset>
 
       <div className="flex gap-2">
-        <Button type="submit">{initial ? 'Enregistrer' : "Ajouter l'échéance"}</Button>
+        <Button type="submit">{initial ? 'Enregistrer' : "Ajouter l’échéance"}</Button>
         <Button variant="secondary" onClick={onCancel}>
           Annuler
         </Button>

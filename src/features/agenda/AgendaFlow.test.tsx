@@ -74,6 +74,6 @@ describe('agenda', () => {
     const today = todayLocal();
     resetStore({ events: [{ id: 'cine', title: 'Ciné', date: today, category: 'sortie', blocksRevision: false }] });
     renderAgenda('/agenda?vue=liste');
-    expect(screen.getByRole('region', { name: /^Aujourd'hui/ })).toHaveTextContent('Ciné');
+    expect(screen.getByRole('region', { name: /^Aujourd’hui/ })).toHaveTextContent('Ciné');
   });
 });

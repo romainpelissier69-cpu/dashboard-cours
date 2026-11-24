@@ -47,7 +47,7 @@ describe('import screen', () => {
     expect(within(preview).getByText('Fiches : 1 ajout')).toBeInTheDocument();
     expect(within(preview).getByRole('heading', { name: 'La Chine', level: 1 })).toBeInTheDocument(); // markdown preview
 
-    fireEvent.click(within(preview).getByRole('button', { name: "Appliquer l'import" }));
+    fireEvent.click(within(preview).getByRole('button', { name: "Appliquer l’import" }));
 
     expect(useAppStore.getState().fiches).toMatchObject([{ id: 'fiche-1', title: 'La Chine' }]);
     expect(screen.getByRole('heading', { name: /Import terminé/ })).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('import screen', () => {
 
     const keep = screen.getByRole('checkbox', { name: /Garder mes statuts de révision actuels/ });
     expect(keep).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: "Appliquer l'import" }));
+    fireEvent.click(screen.getByRole('button', { name: "Appliquer l’import" }));
 
     expect(useAppStore.getState().fiches[0]).toMatchObject({ title: 'La Chine', status: 'maitrise', lastReviewedAt: '2026-11-15' });
   });
@@ -87,7 +87,7 @@ describe('import screen', () => {
     paste(JSON.stringify(block));
 
     expect(screen.getByText(/Rien à changer/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: "Appliquer l'import" })).toBeDisabled();
+    expect(screen.getByRole('button', { name: "Appliquer l’import" })).toBeDisabled();
   });
 
   it('copies the context for Claude with the existing ids', async () => {
