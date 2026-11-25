@@ -115,7 +115,25 @@ function describeJsonError(error: unknown, source: string, text = source): strin
     column = before.length - before.lastIndexOf('\n');
   }
   const where = line !== undefined ? ` à la ligne ${line}, colonne ${column}` : '';
+  // « \underline » or « \vec » written with a single backslash: invalid JSON escape.
+  if (/unicode|escape/i.test(message)) {
+    return `JSON invalide${where} : un antislash n’est pas doublé. Dans le bloc, chaque \\ d’une formule s’écrit \\\\ (par exemple \\\\frac).`;
+  }
   return `JSON invalide${where} : vérifie les virgules, les guillemets et les accolades à cet endroit.`;
+}
+
+/**
+ * True when a text holds a LaTeX command broken by a single backslash in the JSON block: « \frac »
+ * becomes a form feed + « rac », « \beta » a backspace, « \times » a tab + « imes », and so on.
+ */
+export function hasBrokenFormula(text: string): boolean {
+  return (
+    text.includes('\u0008') ||
+    text.includes('\u000c') ||
+    /\t(?:imes|heta|ext|an\b|au\b|ilde|riangle|o\b|op\b)/.test(text) ||
+    /\r(?:ight|ho\b|angle|Vert|vert|floor|ceil)/.test(text) ||
+    /\n(?:abla|eq\b|eg\b|otin|u\b|ewline)/.test(text)
+  );
 }
 
 const ITEM_LABELS: Record<CollectionKey, string> = {
@@ -441,6 +459,9 @@ export function previewImport(
   }
   for (const f of payload.fiches ?? []) {
     if (!f.contentMd.trim()) warnings.push(`Fiche « ${f.title} » : contenu vide.`);
+    if (hasBrokenFormula(f.contentMd)) {
+      warnings.push(`Fiche « ${f.title} » : formule probablement abîmée (antislash non doublé dans le bloc). Demande au chat de doubler les \\.`);
+    }
   }
 
   const existingFiches = new Map(data.fiches.map((f) => [f.id, f]));

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../lib/schemas';
 import { makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../../test/fixtures';
 import {
+  hasBrokenFormula,
   applyImport,
   buildExport,
   checkReferences,
@@ -249,5 +250,38 @@ describe('export', () => {
 
   it('names the file with the local date', () => {
     expect(exportFileName('2026-11-18')).toBe('dashboard-2026-11-18.json');
+  });
+});
+
+describe('formulas in an import block', () => {
+  // JSON text as the chat writes it: `contentMd` is given raw, backslashes included.
+  const block = (contentMd: string) =>
+    String.raw`{"format":"dashboard-import","version":1,"fiches":[{"id":"f1","subjectId":"s","title":"Ondes","courseDate":"2026-11-20","contentMd":"` +
+    contentMd +
+    String.raw`","tags":[],"status":"a_revoir"}]}`;
+
+  it('keeps formulas written with doubled backslashes', () => {
+    const result = parseImport(block(String.raw`$\\nu = \\frac{c}{\\lambda}$ et $\\theta$`));
+    expect(result.ok && result.payload.fiches?.[0].contentMd).toBe(String.raw`$\nu = \frac{c}{\lambda}$ et $\theta$`);
+    expect(result.ok && previewImport(makeData(), result.payload).warnings).toEqual([]);
+  });
+
+  it('warns when a single backslash broke a formula (\\frac became a form feed, \\theta a tab)', () => {
+    const result = parseImport(block(String.raw`$\frac{c}{x}$ et $\theta$`));
+    expect(result.ok).toBe(true);
+    expect(result.ok && hasBrokenFormula(result.payload.fiches![0].contentMd)).toBe(true);
+    expect(result.ok && previewImport(makeData(), result.payload).warnings).toEqual([
+      'Fiche « Ondes » : formule probablement abîmée (antislash non doublé dans le bloc). Demande au chat de doubler les \\.',
+    ]);
+  });
+
+  it('explains an invalid escape such as \\underline written with one backslash', () => {
+    const result = parseImport(block(String.raw`$\underline{x}$`));
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.errors[0]).toMatch(/antislash n’est pas doublé/);
+  });
+
+  it('does not flag ordinary text', () => {
+    expect(hasBrokenFormula('Ligne 1\nLigne 2\n- u_n est croissante\n\tIndenté')).toBe(false);
   });
 });

@@ -17,7 +17,7 @@
       "subjectId": "exemple-maths",
       "title": "Suites numériques : récurrence",
       "courseDate": "2026-11-19",
-      "contentMd": "# Raisonnement par récurrence\n\n1. **Initialisation** : vérifier la propriété au premier rang.\n2. **Hérédité** : supposer P(n) vraie et démontrer P(n+1).\n3. **Conclusion** : P(n) est vraie pour tout n.\n\n```\nExemple : u(n+1) = 2u(n) + 1, u(0) = 0\n```",
+      "contentMd": "# Raisonnement par récurrence\n\n1. **Initialisation** : vérifier la propriété au premier rang.\n2. **Hérédité** : supposer $P(n)$ vraie et démontrer $P(n+1)$.\n3. **Conclusion** : $P(n)$ est vraie pour tout $n \\in \\mathbb{N}$.\n\nExemple : $u_0 = 0$ et\n\n$$u_{n+1} = 2u_n + 1 \\quad\\text{donc}\\quad u_n = 2^n - 1$$\n\nAvec une fraction : $v_n = \\dfrac{u_n + 1}{2^n} = 1$.",
       "tags": ["suites", "méthode"],
       "status": "moyen"
     }

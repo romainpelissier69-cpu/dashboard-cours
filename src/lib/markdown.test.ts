@@ -80,3 +80,48 @@ describe('parseMarkdown', () => {
     expect(parseMarkdown('  \n\n')).toEqual([]);
   });
 });
+
+describe('formulas', () => {
+  it('reads $…$ and \\(…\\) as inline formulas', () => {
+    expect(parseInline('Si $\\frac{a}{b} = 2$ alors')).toEqual([
+      { type: 'text', text: 'Si ' },
+      { type: 'math', tex: '\\frac{a}{b} = 2', display: false },
+      { type: 'text', text: ' alors' },
+    ]);
+    expect(parseInline('\\(x^2\\)')).toEqual([{ type: 'math', tex: 'x^2', display: false }]);
+  });
+
+  it('reads $$…$$ and \\[…\\] inside a line as centered formulas', () => {
+    expect(parseInline('donc $$\\sqrt{2}$$')).toEqual([
+      { type: 'text', text: 'donc ' },
+      { type: 'math', tex: '\\sqrt{2}', display: true },
+    ]);
+    expect(parseInline('\\[ \\vec{u} \\]')).toEqual([{ type: 'math', tex: '\\vec{u}', display: true }]);
+  });
+
+  it('leaves prices, lone dollars and escaped dollars as text', () => {
+    expect(parseInline('5 $ et 10 $')).toEqual([{ type: 'text', text: '5 $ et 10 $' }]);
+    expect(parseInline('de $5 à $10')).toEqual([{ type: 'text', text: 'de $5 à $10' }]);
+    expect(parseInline('\\$ x \\$')).toEqual([{ type: 'text', text: '$ x $' }]);
+  });
+
+  it('does not read formulas inside code', () => {
+    expect(parseInline('`$x$`')).toEqual([{ type: 'code', text: '$x$' }]);
+  });
+
+  it('parses a centered formula on one or several lines', () => {
+    expect(parseMarkdown('Avant\n$$f(x) = \\frac{1}{x}$$\nAprès')).toEqual([
+      { type: 'paragraph', children: [{ type: 'text', text: 'Avant' }] },
+      { type: 'math', tex: 'f(x) = \\frac{1}{x}' },
+      { type: 'paragraph', children: [{ type: 'text', text: 'Après' }] },
+    ]);
+    expect(parseMarkdown('$$\n\\begin{cases} x = 1 \\\\ y = 2 \\end{cases}\n$$')).toEqual([
+      { type: 'math', tex: '\\begin{cases} x = 1 \\\\ y = 2 \\end{cases}' },
+    ]);
+    expect(parseMarkdown('\\[\n\\ce{2H2 + O2 -> 2H2O}\n\\]')).toEqual([{ type: 'math', tex: '\\ce{2H2 + O2 -> 2H2O}' }]);
+  });
+
+  it('keeps an unclosed $$ as text', () => {
+    expect(parseMarkdown('$$ pas fermé')).toEqual([{ type: 'paragraph', children: [{ type: 'text', text: '$$ pas fermé' }] }]);
+  });
+});

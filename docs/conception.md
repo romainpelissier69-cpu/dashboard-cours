@@ -145,6 +145,7 @@ Voir §11.
 | Validation | zod ^4.6.7 (locale française) |
 | Dates | date-fns ^4.4.0 (locale `fr`) |
 | Animations | framer-motion ^14.14.0 |
+| Formules | katex ^0.19.1 (+ son extension `mhchem` pour la chimie), chargé à la demande, hors du JS initial (V2.1) |
 | Police | @fontsource-variable/manrope ^5.3.0 (fichier latin seul, auto-hébergé, V2) |
 | Icônes | lucide-react ^1.75.0 |
 | PWA | vite-plugin-pwa ^1.3.0 (Workbox) |
@@ -373,8 +374,11 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
   - titres, paragraphes, gras, italique (sans confondre `2 * 3` ou `snake_case`), code ;
   - liens, seulement en `http(s)` et `mailto` ;
   - listes à puces et numérotées (avec profondeur d'indentation), citations, blocs de code, séparateurs, tableaux ;
-  - caractères échappés.
-- **Non pris en charge** : formules mathématiques, images, listes complexes à plusieurs paragraphes (§11, n° 7 ; §14 Q4).
+  - caractères échappés ;
+  - **formules LaTeX** (V2.1) : `$…$` ou `\(…\)` dans le texte, `$$…$$` ou `\[…\]` pour une formule centrée (sur une ou plusieurs lignes), chimie avec `\ce{…}`. « 5 $ » et `\$` restent du texte ; rien n'est lu comme formule dans le code.
+- **Rendu des formules** ([`MathTex.tsx`](../src/ui/MathTex.tsx)) : KaTeX (+ `mhchem`) et sa feuille de style sont chargés au premier affichage d'une formule (morceau séparé, en précache pour le hors-ligne). Seule exception à « aucun HTML » : le balisage produit par KaTeX lui-même, avec `trust: false` (pas de `\href`, `\url` ni commande HTML) ; jamais le HTML d'une fiche. Sortie HTML + MathML (lecteurs d'écran). Avant le chargement, la source TeX reste lisible.
+- **Import** : en JSON, un antislash simple abîme une formule sans erreur (`\frac` devient un saut de page + « rac »). L'aperçu d'import le signale (`hasBrokenFormula`) et une erreur JSON d'échappement l'explique ; la consigne du chat demande des antislashs doublés.
+- **Non pris en charge** : images, listes complexes à plusieurs paragraphes (§11, n° 7).
 
 ### §6.5 Exemples et leur test
 [`docs/examples`](examples) contient :
@@ -737,7 +741,7 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 | 4 | ~~Séances manquées non replanifiées~~ | — | Réglé par P2-M6 : option « Reproposer les séances manquées » |
 | 5 | Planning régénéré seulement à la demande | Il peut être périmé (un bandeau le signale) | Choix assumé (§13) ; régénération proposée après chaque import |
 | 6 | Données liées à un navigateur et à un appareil | Perte si le cache est vidé ou si l'on change d'appareil | Export + rappel + `storage.persist()` ; §10.4 (sauvegarde auto, synchronisation) |
-| 7 | Markdown maison limité | Ni formules, ni images, ni listes complexes | §14 Q4 ; idée n° 13 |
+| 7 | Markdown maison limité | Ni images, ni listes complexes (les formules sont gérées depuis la V2.1) | §14 Q4 ; idée n° 13 |
 | 8 | Créneaux gérés seulement par des formulaires sous la grille | Peu pratique | §10.1 |
 | 9 | Échéance sans heure | Le planificateur ne bloque aucune plage ce jour-là ; elle apparaît seulement dans l'en-tête du jour | Le formulaire l'explique depuis V1-F (« bloque ce créneau », « 60 min si vide ») ; aucune séance n'est placée le jour J, sauf pour une échéance du jour |
 | 10 | ~~Mise à jour PWA silencieuse~~ | — | Réglé le 2026-11-23 : bandeau « Nouvelle version disponible » + Recharger ([`UpdateNotice.tsx`](../src/app/UpdateNotice.tsx)) |
@@ -764,6 +768,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 **Versions** (2026-11-23) : les identifiants de jalons ne changent pas, ils sont rangés par version.
 - **V1** = phase 1 (M0 à M8) + P2-M1 à P2-M5 + correctifs + finitions (V1-F). P2-M6 (V1.1) est livré avec elle, dans la même PR.
 - **V2** = refonte graphique premium en un bloc (P2-M7 à P2-M9) : thèmes clair et sombre manuels, animations, illustrations, interface déjà adaptée aux petits écrans. **Sans rien à ressaisir** : elle ne touche ni au store, ni aux schémas, ni à `persist` (§5.5).
+- **V2.1** (2026-11-25, demandes de Romain après usage) : V2.1-a formules (KaTeX, P2-M11 avancé) ; V2.1-b chapitres (cours complet, fiches rattachées) ; V2.1-c échéances par chapitres et planning par chapitre ; V2.1-d lien plus riche avec Claude (contexte et bilan). La V3 vient ensuite.
 - **V3** = stockage en ligne, comptes et synchronisation (P2-M14, P2-M15) : retrouver ses données sur plusieurs ordinateurs et navigateurs (§14 Q6, Q15).
 - **V3.1** = téléphone (P2-M16) : Agenda semaine et mois repensés, installation de l'app, export .ics (§14 Q3), lien avec le calendrier de l'iPhone. Faite **après** la synchronisation, puisque sans elle le téléphone n'aurait pas les données.
 - **V4** = idées validées (P2-M10 à P2-M13), à replacer selon le calendrier Parcoursup (§14 Q16).
@@ -792,7 +797,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M8** — Refonte : composants `src/ui` v2 et animations | V2 | Composants refaits sans changer leur interface ; `Stagger`, `AnimatedNumber`, `AnimatedBars` (rejouable au clic), anneau et barres de progression, effets de survol, transition entre pages ; coque : navigation latérale et barre du bas | Tests des composants à logique ; mouvement réduit respecté ; survol réservé aux pointeurs précis ; JS initial +10 % au plus | P2-M7 | **fait** (2026-11-24, `f4eef62`, `158ae83`) |
 | **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | **fait** (2026-11-24, `279545d`, `efcb22a`, `ae4d0c5`, PR n° 4 mergée) |
 | **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | V4 | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
-| **P2-M11** — Formules mathématiques (idée 13) | V4 | Rendu KaTeX dans les fiches (dépendance à confirmer au lancement) | À définir au lancement | — | à faire |
+| **P2-M11** — Formules mathématiques (idée 13) | V2.1 | Rendu KaTeX dans les fiches (dépendance validée par Romain le 2026-11-25) | Fractions, racines, vecteurs, chimie lisibles ; consigne du chat en LaTeX | — | **fait** (V2.1-a, 2026-11-25) |
 | **P2-M12** — Mode séance (idée 3) | V4 | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
 | **P2-M13** — Parcoursup (idée 1) | V4 | Vœux, dates clés, documents, rappels | À définir | — | à faire |
 | **P2-M14** — Stockage en ligne et comptes (cadrage puis construction) | V3 | Choix du service (§14 Q15), connexion sans mot de passe, un espace par utilisateur, règles de sécurité, données personnelles protégées ; **première synchronisation sans écraser les données locales** | Un compte vide retrouve les données envoyées depuis un autre navigateur ; accès refusé à un autre utilisateur (test) ; données locales intactes ; plan de cadrage validé avant de coder | P2-M9 conseillé | à cadrer |
@@ -857,7 +862,7 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | Q1 | L'Agenda remplace-t-il l'écran Semaine ? | **Oui** : un seul écran Agenda (vues mois, semaine, jour, liste), dont la vue semaine est la grille actuelle ; `/semaine` y mène | P2-M4 |
 | Q2 | Les événements de l'agenda bloquent-ils le temps de révision ? | **Oui par défaut** pour les événements avec horaire, avec une case « ne bloque pas » | P2-M4 |
 | Q3 | Faut-il un export vers le calendrier du téléphone (.ics) ? | **Oui**, en petit jalon après l'Agenda (fichier généré localement) | après P2-M5 |
-| Q4 | Garder le moteur Markdown maison ou passer à react-markdown ? Afficher des formules ? | Garder le moteur maison, mais **ajouter les formules (KaTeX)** rapidement : très utile pour les fiches de maths et de physique. C'est une dépendance à valider | idée 13 |
+| Q4 | Garder le moteur Markdown maison ou passer à react-markdown ? Afficher des formules ? | **Tranché le 2026-11-25** : moteur maison conservé, formules avec KaTeX (dépendance validée par Romain), chargé à la demande | idée 13 |
 | Q5 | Popover, menus et glisser-déposer : faits maison ou bibliothèque ? | Maison pour le popover, le menu et les messages ; bibliothèque (dnd-kit par exemple) seulement si le glisser-déposer maison est fragile au tactile ou au clavier | P2-M1, P2-M2 |
 | Q6 | Synchroniser PC et téléphone ? Avec ou sans serveur ? | **Tranché le 2026-11-24** : avec un serveur, en V3 (comptes, stockage en ligne, copie locale conservée) ; le téléphone suit en V3.1. Détails en Q15 | P2-M14 |
 | Q7 | Vacances : saisie manuelle ou calendrier officiel ? | Saisie manuelle des périodes (et import JSON), pas d'appel réseau | P2-M3 |
@@ -920,3 +925,4 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-24 | V2 livrée en PR n° 4 (P2-M7 à P2-M9) : palettes claire et sombre en variables CSS, thème manuel (`dashboard-cours:theme`, sombre par défaut), police Manrope, composants `src/ui` refaits, composants d'animation, coque avec barre du bas, bandeau d'accueil, graphiques et illustrations ; §4.1, §4.2, §7.4, §9, §11, §12 ; détail dans [`journal-v2.md`](journal-v2.md). Police choisie : Manrope, grotesque géométrique très lisible en petit, avec chiffres tabulaires, qui n'est ni Inter ni la police système | Claude |
 | 2026-11-24 | V2, demande de Romain en cours de mission : identité bleu → violet → rouge (au lieu de menthe et pêche), fond noir teinté indigo, icônes refaites ; rouge de la marque séparé du rouge d'urgence (§9.1, §13) | Claude |
 | 2026-11-25 | Parité par numéro de semaine (`Settings.parityByWeekNumber`, `SCHEMA_VERSION` 7, migration et tests) ; mise en page de la carte Calendrier scolaire sur téléphone ; §5.1, §5.4, §10.4, §13 | Claude |
+| 2026-11-25 | V2.1-a : formules LaTeX (KaTeX + mhchem à la demande), alerte d'import sur les antislashs, consigne du chat en LaTeX, exemple 03 réécrit ; §4.1, §6.4, §11, §12, §14 Q4 | Claude |

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { parseMarkdown, type Block, type Inline } from '../lib/markdown';
+import { MathTex } from './MathTex';
 
 function InlineNodes({ nodes }: { nodes: Inline[] }) {
   return (
@@ -26,6 +27,8 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
                 {node.text}
               </code>
             );
+          case 'math':
+            return <MathTex key={index} tex={node.tex} display={node.display} />;
           case 'link':
             return (
               <a key={index} href={node.href} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary">
@@ -61,7 +64,7 @@ function BlockNode({ block }: { block: Block }) {
       return (
         <Tag className={`my-2.5 pl-5 marker:text-primary ${block.ordered ? 'list-decimal' : 'list-disc'}`}>
           {block.items.map((item, index) => (
-            <li key={index} style={{ marginLeft: `${item.depth * 1.25}rem` }} className="my-0.5">
+            <li key={index} style={{ marginLeft: `${item.depth * 1.25}rem` }} className="my-1 leading-relaxed">
               <InlineNodes nodes={item.children} />
             </li>
           ))}
@@ -107,6 +110,8 @@ function BlockNode({ block }: { block: Block }) {
           </table>
         </div>
       );
+    case 'math':
+      return <MathTex tex={block.tex} display />;
     case 'rule':
       return <hr className="my-6 border-border" />;
   }

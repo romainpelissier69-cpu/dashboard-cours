@@ -1,7 +1,7 @@
 # Résumé de conception — à lire au début de chaque session
 
 > Résumé de [conception.md](conception.md), qui fait foi en cas de doute. Il est mis à jour à la fin de chaque jalon.
-> Dernière mise à jour : 2026-11-25 (V2 en production ; parité par numéro de semaine).
+> Dernière mise à jour : 2026-11-25 (V2 en production ; parité par numéro de semaine ; V2.1-a formules).
 
 ## État actuel
 1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) depuis le merge de la PR `v1-finitions` (n° 2). Versions : V1, V2 = refonte graphique premium (P2-M7 à M9), V3 = stockage en ligne, comptes et synchronisation (P2-M14, M15), V3.1 = téléphone (P2-M16), V4 = idées (P2-M10 à M13), conception §12.
@@ -10,7 +10,7 @@
 4. **Qualité** : 419 tests Vitest (40 fichiers), lint et build verts. JS initial 680 kB (213 kB gzip), +6 % avec la V2 (budget +10 %).
 5. **Données** : `SCHEMA_VERSION` 7 (6 = préférences facultatives du planificateur, 7 = `settings.parityByWeekNumber` facultatif : parité qui suit le numéro de semaine) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
 6. **V2 (refonte graphique)** : **en production** depuis le merge de la PR n° 4 (2026-11-24), validée par Romain sans retouche : thèmes clair et sombre au choix (clé `dashboard-cours:theme`, **sombre par défaut**), identité **bleu → violet → rouge** (demande de Romain ; rouge de la marque distinct du rouge d'urgence), police Manrope, composants d'animation (`Stagger`, `AnimatedNumber`, `AnimatedBars`, `AnimatedRing`, `ProgressBar`, `Pop`), bandeau d'accueil, graphiques sur les données existantes, illustrations SVG, barre du bas sur téléphone. Aucun changement du store. Détail et liste de contrôle : [journal-v2.md](journal-v2.md).
-7. **Prochaine étape** : V3 (P2-M14, P2-M15 : stockage en ligne, comptes, synchronisation).
+7. **V2.1 en cours** (demandes de Romain) : V2.1-a formules LaTeX (KaTeX) **fait** ; V2.1-b chapitres (cours complet + fiches) ; V2.1-c échéances par chapitres ; V2.1-d lien plus riche avec Claude. Puis V3 (P2-M14, P2-M15 : stockage en ligne, comptes, synchronisation).
 
 ## Les 10 règles d'or
 1. **Langues** : réponses et interface en français ; code, fichiers et commits en anglais.

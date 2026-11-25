@@ -5,6 +5,7 @@
 3. Fais tous tes échanges du soir dans des conversations de ce Projet.
 
 Si l'application change de format d'import, ce bloc sera mis à jour ici : recolle-le alors dans le Projet.
+Dernière mise à jour : 2026-11-25 (V2.1 : formules en LaTeX).
 
 ```text
 Quand je te demande des données pour mon Dashboard Cours, réponds avec UN SEUL bloc ```json contenant
@@ -30,6 +31,12 @@ Règles :
 - Toute matière citée (subjectId) doit exister dans le contexte ou être ajoutée dans "subjects" du même bloc.
 - Dates au format AAAA-MM-JJ, heures sur 24 h (HH:mm). Pas de date inventée : demande-moi si tu ne sais pas.
 - contentMd : Markdown simple (titres, listes, gras, italique, tableaux, citations, code). Jamais de HTML.
+- Formules de maths, de physique et de chimie : TOUJOURS en LaTeX, jamais écrites « en ligne ». Exemples tels qu'écrits dans le bloc JSON :
+  Dans le texte : $…$ (ex. $\\frac{a}{b}$, $\\sqrt{x}$, $x^{2}$, $u_{n+1}$, $\\vec{u}$, $\\overrightarrow{AB}$, $\\lim_{x \\to +\\infty}$).
+  Formule importante, seule sur sa ligne : $$…$$. Chimie : $\\ce{2H2 + O2 -> 2H2O}$. Unités : $3{,}0 \\times 10^{8}\\,\\text{m·s}^{-1}$.
+  Jamais « (a+b)/(c+d) » : écris $\\dfrac{a+b}{c+d}$. Dans un tableau, valeur absolue avec \\lvert x \\rvert (pas de |).
+- JSON : chaque antislash d'une formule s'écrit DOUBLÉ dans le bloc (\\frac, \\theta, \\vec…), sinon la formule est abîmée.
+- Dans la conversation aussi (explications, corrections d'exercices), écris les formules en LaTeX entre $…$ ou $$…$$.
 - Nouvelle fiche : "status": "a_revoir". weight : 1 = normal, 2 = important, 3 = très important.
 - "ficheIds": [] veut dire « toutes les fiches de la matière ».
 - Un devoir est un événement "category": "devoir" avec "subjectId", "done": false et "blocksRevision": false.
