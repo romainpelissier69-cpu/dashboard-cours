@@ -143,7 +143,7 @@ export function PlanningPage() {
           <h2 id="no-fiche-title" className="flex items-center gap-2 font-semibold">
             <Info size={16} className="text-primary" aria-hidden="true" /> Rien à réviser pour l’instant
           </h2>
-          <p className="mt-1 text-sm text-muted">Ces échéances n’ont aucune fiche : ajoute des fiches à leur matière pour planifier des révisions.</p>
+          <p className="mt-1 text-sm text-muted">Ces échéances n’ont rien à réviser : ajoute des fiches à leur matière, ou des chapitres à leur programme.</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {withoutFiches.map((deadline) => (
               <li key={deadline.id}>

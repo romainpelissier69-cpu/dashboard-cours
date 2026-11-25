@@ -11,6 +11,8 @@ import { PageHeader } from '../../ui/PageHeader';
 import { todayLocal } from '../../lib/dates';
 import type { Deadline } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { setChapterStatuses, upsertDeadline as upsertDeadlineOp } from '../../store/operations';
+import type { FicheStatus } from '../../lib/schemas';
 import { DeadlineCard } from './DeadlineCard';
 import { DeadlineForm } from './DeadlineForm';
 import { splitDeadlines } from './deadlines';
@@ -19,7 +21,8 @@ export function DeadlinesPage() {
   const deadlines = useAppStore((s) => s.deadlines);
   const subjects = useAppStore((s) => s.subjects);
   const fiches = useAppStore((s) => s.fiches);
-  const upsertDeadline = useAppStore((s) => s.upsertDeadline);
+  const chapters = useAppStore((s) => s.chapters);
+  const update = useAppStore((s) => s.update);
   const deleteDeadline = useAppStore((s) => s.deleteDeadline);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -50,6 +53,11 @@ export function DeadlinesPage() {
     );
   }
 
+  /** Saves the deadline and the mastery set while choosing its program, undone in one step. */
+  function save(deadline: Deadline, statuses: Record<string, FicheStatus>) {
+    update((d) => setChapterStatuses(upsertDeadlineOp(d, deadline), statuses));
+  }
+
   function handleDelete(deadline: Deadline) {
     if (window.confirm(`Supprimer « ${deadline.title} » ? Les révisions prévues pour cette échéance seront aussi supprimées.`)) {
       deleteDeadline(deadline.id);
@@ -64,8 +72,10 @@ export function DeadlinesPage() {
             initial={deadline}
             subjects={subjects}
             fiches={fiches}
-            onSubmit={(next) => {
-              upsertDeadline(next);
+            chapters={chapters}
+            deadlines={deadlines}
+            onSubmit={(next, statuses) => {
+              save(next, statuses);
               setEditingId(null);
             }}
             onCancel={() => setEditingId(null)}
@@ -78,6 +88,7 @@ export function DeadlinesPage() {
           deadline={deadline}
           subject={subjectById.get(deadline.subjectId)}
           fiches={fiches}
+          chapters={chapters}
           today={today}
           onEdit={() => setEditingId(deadline.id)}
           onDelete={() => handleDelete(deadline)}
@@ -104,8 +115,10 @@ export function DeadlinesPage() {
           <DeadlineForm
             subjects={subjects}
             fiches={fiches}
-            onSubmit={(deadline) => {
-              upsertDeadline(deadline);
+            chapters={chapters}
+            deadlines={deadlines}
+            onSubmit={(deadline, statuses) => {
+              save(deadline, statuses);
               setCreating(false);
             }}
             onCancel={() => setCreating(false)}

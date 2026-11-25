@@ -86,6 +86,9 @@ describe('chapters', () => {
     const starts = ['2026-09-10', '2026-10-10', '2026-11-10', '2026-11-24', '2026-12-15'];
     const dated = list.map((c, i) => ({ ...c, startDate: starts[i] }));
     const noProgram = makeDeadline({ id: 'ds0', date: '2026-11-01' });
+    // Nothing new since a test that covered the last chapters: the user chooses.
+    const latest = makeDeadline({ id: 'ds2', date: '2026-11-27', chapterIds: ['ch4', 'ch5'] });
+    expect(suggestedChapters(list, [first, latest], 'histoire', '2026-12-14')).toEqual([]);
     // Ch3 and Ch4 started since the previous test; Ch5 starts after this one.
     expect(suggestedChapters(dated, [noProgram], 'histoire', '2026-12-07').map((c) => c.id)).toEqual(['ch3', 'ch4']);
   });
