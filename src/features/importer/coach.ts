@@ -131,8 +131,9 @@ export function describePreparation(deadline: Deadline, data: AppData, today: st
   const doneTasks = tasks.filter((t) => t.done).length;
   return (
     `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${when} (${deadline.date}) : ${program} ; ` +
-    `${readiness.mastered}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} maîtrisé${readiness.unit === 'fiche' ? 'e' : ''}${readiness.mastered > 1 ? 's' : ''} ; ` +
-    `${doneTasks}/${tasks.length} séance${tasks.length > 1 ? 's' : ''} faite${doneTasks > 1 ? 's' : ''}`
+    // Agreement on the total: « 1/2 chapitres maîtrisés », « 0/6 séances faites ».
+    `${readiness.mastered}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} maîtrisé${readiness.unit === 'fiche' ? 'e' : ''}${readiness.total > 1 ? 's' : ''} ; ` +
+    `${doneTasks}/${tasks.length} séance${tasks.length > 1 ? 's' : ''} faite${tasks.length > 1 ? 's' : ''}`
   );
 }
 

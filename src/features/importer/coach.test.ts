@@ -56,7 +56,7 @@ describe('activity report for Claude', () => {
       '- ch4 : Ch4 – Dérivation (Maths, à revoir, jamais révisé)',
       '',
       'Préparation des prochaines échéances :',
-      '- DS « DS 2 » (Maths), J-5 (2026-11-30) : programme Ch3 – Limites, Ch4 – Dérivation ; 1/2 chapitres maîtrisé ; 2/4 séances faites',
+      '- DS « DS 2 » (Maths), J-5 (2026-11-30) : programme Ch3 – Limites, Ch4 – Dérivation ; 1/2 chapitres maîtrisés ; 2/4 séances faites',
       '',
       'Mon planning des 7 prochains jours :',
       '- ven. 27 nov. : 18:00–18:45 Ch4 – Dérivation',
