@@ -1,13 +1,39 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { shouldCheckForUpdate } from '../lib/appVersion';
+import { checkForUpdate } from '../lib/serviceWorkerUpdate';
+
+const HOURLY = 60 * 60 * 1000;
 
 /**
  * Tells the user that a new version was installed in the background (the service worker is in
  * `autoUpdate` mode: it activates at once but the open page keeps the old code). The page is never
  * reloaded automatically, so nothing typed is lost: the user reloads when ready.
+ * It also asks for a new version when the app opens, when it comes back to the foreground (an app
+ * installed on the home screen is rarely reloaded) and every hour, at most once every 5 minutes.
  */
 export function UpdateNotice() {
   const [updated, setUpdated] = useState(false);
+
+  useEffect(() => {
+    let lastCheck: number | undefined;
+    const check = () => {
+      const now = Date.now();
+      if (!shouldCheckForUpdate(lastCheck, now)) return;
+      lastCheck = now;
+      void checkForUpdate();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    check();
+    document.addEventListener('visibilitychange', onVisibility);
+    const timer = window.setInterval(check, HOURLY);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const container = typeof navigator === 'undefined' ? undefined : navigator.serviceWorker;

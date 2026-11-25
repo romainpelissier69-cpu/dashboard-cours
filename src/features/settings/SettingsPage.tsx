@@ -5,6 +5,7 @@ import { SchoolCalendarSection } from '../schedule/SchoolCalendarSection';
 import { BackupSection } from './BackupSection';
 import { PlannerSettingsForm } from './PlannerSettingsForm';
 import { StorageSection } from './StorageSection';
+import { VersionSection } from './VersionSection';
 
 export function SettingsPage() {
   return (
@@ -26,6 +27,7 @@ export function SettingsPage() {
         <StorageSection />
         <SchoolCalendarSection />
         <PlannerSettingsForm />
+        <VersionSection />
       </div>
     </>
   );
