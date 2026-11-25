@@ -105,6 +105,7 @@ export function AgendaPage() {
       deadlines: s.deadlines,
       revisionTasks: s.revisionTasks,
       fiches: s.fiches,
+      chapters: s.chapters,
       subjects: s.subjects,
       holidays: s.holidays,
     })),

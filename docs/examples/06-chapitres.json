@@ -1,0 +1,42 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-11-25T21:00:00+01:00",
+  "chapters": [
+    {
+      "id": "exemple-maths-ch1-suites-recurrence",
+      "subjectId": "exemple-maths",
+      "number": 1,
+      "title": "Suites et raisonnement par récurrence",
+      "startDate": "2026-09-04",
+      "contentMd": "## I. Raisonnement par récurrence\n\n**Principe** : soit $P(n)$ une propriété définie pour tout entier $n \\geq n_0$. Si\n\n1. **Initialisation** : $P(n_0)$ est vraie ;\n2. **Hérédité** : pour tout $n \\geq n_0$, $P(n) \\Rightarrow P(n+1)$ ;\n\nalors $P(n)$ est vraie pour tout $n \\geq n_0$.\n\n## II. Suites arithmétiques et géométriques\n\n| Suite | Terme général | Somme des termes |\n|---|---|---|\n| Arithmétique de raison $r$ | $u_n = u_0 + nr$ | $\\dfrac{(n+1)(u_0 + u_n)}{2}$ |\n| Géométrique de raison $q \\neq 1$ | $u_n = u_0\\,q^n$ | $u_0\\,\\dfrac{1 - q^{n+1}}{1 - q}$ |\n\n## III. Limites\n\nSi $-1 < q < 1$ alors $$\\lim_{n \\to +\\infty} q^n = 0$$\n\n> **Méthode** : pour montrer qu'une suite est croissante, étudier le signe de $u_{n+1} - u_n$.",
+      "status": "a_revoir"
+    }
+  ],
+  "fiches": [
+    {
+      "id": "exemple-maths-2026-11-25-recurrence-methode",
+      "subjectId": "exemple-maths",
+      "chapterId": "exemple-maths-ch1-suites-recurrence",
+      "title": "Méthode : rédiger une récurrence",
+      "courseDate": "2026-11-25",
+      "contentMd": "1. Énoncer $P(n)$.\n2. Initialisation : vérifier $P(0)$.\n3. Hérédité : « Supposons $P(n)$ vraie pour un entier $n$ fixé… »\n4. Conclure.",
+      "tags": ["méthode"],
+      "status": "a_revoir"
+    }
+  ],
+  "deadlines": [
+    {
+      "id": "exemple-ds-maths-2026-12-14",
+      "subjectId": "exemple-maths",
+      "title": "DS de maths",
+      "type": "DS",
+      "date": "2026-12-14",
+      "startTime": "13:45",
+      "durationMin": 110,
+      "weight": 2,
+      "ficheIds": [],
+      "chapterIds": ["exemple-maths-ch1-suites-recurrence"]
+    }
+  ]
+}

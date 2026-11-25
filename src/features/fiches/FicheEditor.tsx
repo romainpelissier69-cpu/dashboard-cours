@@ -5,6 +5,8 @@ import { Markdown } from '../../ui/Markdown';
 import { inputClass } from '../../ui/styles';
 import { ficheSchema, type Fiche } from '../../lib/schemas';
 import { parseTags } from '../../lib/text';
+import { useAppStore } from '../../store/useAppStore';
+import { chapterLabel, sortChapters } from '../chapters/chapters';
 
 type Props = { fiche: Fiche; onSave: (fiche: Fiche) => void; onCancel: () => void };
 
@@ -15,11 +17,16 @@ export function FicheEditor({ fiche, onSave, onCancel }: Props) {
   const [courseDate, setCourseDate] = useState(fiche.courseDate);
   const [tags, setTags] = useState(fiche.tags.join(', '));
   const [contentMd, setContentMd] = useState(fiche.contentMd);
+  const [chapterId, setChapterId] = useState(fiche.chapterId ?? '');
+  const allChapters = useAppStore((s) => s.chapters);
+  const chapters = sortChapters(allChapters.filter((c) => c.subjectId === fiche.subjectId));
   const [errors, setErrors] = useState<Errors>({});
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const result = ficheSchema.safeParse({ ...fiche, title, courseDate, tags: parseTags(tags), contentMd });
+    const { chapterId: _previous, ...rest } = fiche;
+    void _previous;
+    const result = ficheSchema.safeParse({ ...rest, title, courseDate, tags: parseTags(tags), contentMd, ...(chapterId ? { chapterId } : {}) });
     if (!result.success) {
       const next: Errors = {};
       for (const issue of result.error.issues) next[issue.path[0] as keyof Errors] ??= issue.message;
@@ -45,6 +52,18 @@ export function FicheEditor({ fiche, onSave, onCancel }: Props) {
           />
         </Field>
       </div>
+      {chapters.length > 0 && (
+        <Field label="Chapitre" htmlFor="fiche-chapter">
+          <select id="fiche-chapter" className={inputClass} value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
+            <option value="">Aucun chapitre</option>
+            {chapters.map((c) => (
+              <option key={c.id} value={c.id}>
+                {chapterLabel(c)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label="Mots-clés" htmlFor="fiche-tags" hint="Séparés par des virgules">
         <input
           id="fiche-tags"

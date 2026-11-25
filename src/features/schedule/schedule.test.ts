@@ -50,7 +50,7 @@ describe('dayItems', () => {
       label: 'Asie-Pacifique',
       detail: '1re passe · DS n°2',
       done: true,
-      ficheId: 'fiche-1',
+      target: { kind: 'fiche', href: '/fiches/fiche-1' },
       color: '#7BC4A4',
     });
     expect(allDay.map((d) => d.id)).toEqual(['oral']);

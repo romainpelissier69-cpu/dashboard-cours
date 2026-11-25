@@ -17,6 +17,13 @@ import { resetStore } from '../test/store';
 
 const frozenState = frozen.state as unknown as PersistedState;
 const { planMeta: frozenPlanMeta, ...frozenData } = frozenState;
+
+/**
+ * Collections added after V1 (conception §5.5: a new collection starts empty). They are not in the
+ * frozen fixture: once loaded, the V1 data must be unchanged and these collections empty.
+ */
+const ADDED_AFTER_V1 = ['chapters'] as const;
+const frozenDataNow = { ...frozenData, ...Object.fromEntries(ADDED_AFTER_V1.map((key) => [key, []])) } as AppData;
 const frozenRaw = JSON.stringify({ state: frozen.state, version: frozen.version });
 
 async function loadFromStorage(raw: string): Promise<void> {
@@ -28,8 +35,16 @@ async function loadFromStorage(raw: string): Promise<void> {
 describe('frozen V1 backup', () => {
   beforeEach(() => resetStore());
 
-  it('covers every collection', () => {
-    for (const key of COLLECTION_KEYS) expect(frozenData[key].length, key).toBeGreaterThan(0);
+  it('covers every collection of V1, and every later one is listed as added after V1', () => {
+    for (const key of COLLECTION_KEYS) {
+      if ((ADDED_AFTER_V1 as readonly string[]).includes(key)) expect(frozenData, key).not.toHaveProperty(key);
+      else expect(frozenData[key].length, key).toBeGreaterThan(0);
+    }
+  });
+
+  it('starts the collections added after V1 empty', () => {
+    const migrated = migrate(frozen.state, frozen.version);
+    for (const key of ADDED_AFTER_V1) expect(migrated[key]).toEqual([]);
   });
 
   it('goes through migrate without losing anything', () => {
@@ -44,18 +59,18 @@ describe('frozen V1 backup', () => {
   });
 
   it('survives an export followed by an import into an empty app', () => {
-    const exported = JSON.stringify(buildExport(frozenData as AppData, '2026-11-23T20:00:00.000Z'));
+    const exported = JSON.stringify(buildExport(frozenDataNow, '2026-11-23T20:00:00.000Z'));
     const parsed = parseImport(exported);
     if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
     const restored = applyImport(createEmptyData(), parsed.payload);
-    expect(restored).toEqual(frozenData);
+    expect(restored).toEqual(frozenDataNow);
     expect(previewImport(restored, parsed.payload).nothingToDo).toBe(true);
   });
 
   it('can be restored from a raw copy of the storage, through the import screen', () => {
     const parsed = parseImport(frozenRaw);
     if (!parsed.ok) throw new Error(parsed.errors.join(' / '));
-    expect(applyImport(createEmptyData(), parsed.payload)).toEqual(frozenData);
+    expect(applyImport(createEmptyData(), parsed.payload)).toEqual(frozenDataNow);
   });
 });
 

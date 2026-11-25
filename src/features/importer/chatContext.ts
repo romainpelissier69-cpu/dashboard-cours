@@ -1,6 +1,7 @@
 // Text to paste in the Claude chat so it reuses the ids that already exist in the app. Pure.
 import type { AppData } from '../../store/data';
 import { STATUS_LABELS } from '../fiches/fiches';
+import { chapterLabel, sortChapters } from '../chapters/chapters';
 
 /** Most recent fiches listed in the context (older ones are summarized by a count). */
 export const CONTEXT_FICHE_LIMIT = 60;
@@ -26,11 +27,25 @@ export function buildChatContext(data: AppData, today: string): string {
     }
   }
 
+  if (data.chapters.length > 0) {
+    lines.push('', 'Chapitres (chapterId), dans l’ordre de l’année :');
+    for (const c of sortChapters(data.chapters)) {
+      const count = data.fiches.filter((f) => f.chapterId === c.id).length;
+      lines.push(
+        `- ${c.id} : ${chapterLabel(c)} (${c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ` +
+          `${c.contentMd.trim() ? 'cours rédigé' : 'cours à rédiger'}, ${count} fiche${count > 1 ? 's' : ''})`,
+      );
+    }
+  }
+
   lines.push('', 'Fiches (les plus récentes d’abord) :');
   const fiches = [...data.fiches].sort((a, b) => b.courseDate.localeCompare(a.courseDate) || a.id.localeCompare(b.id));
   if (fiches.length === 0) lines.push('- (aucune)');
   for (const f of fiches.slice(0, CONTEXT_FICHE_LIMIT)) {
-    lines.push(`- ${f.id} : ${f.title} (${f.subjectId}, cours du ${f.courseDate}, ${STATUS_LABELS[f.status].toLowerCase()})`);
+    lines.push(
+      `- ${f.id} : ${f.title} (${f.subjectId}, cours du ${f.courseDate}, ${STATUS_LABELS[f.status].toLowerCase()}` +
+        `${f.chapterId ? `, chapitre : ${f.chapterId}` : ''})`,
+    );
   }
   if (fiches.length > CONTEXT_FICHE_LIMIT) lines.push(`- … et ${fiches.length - CONTEXT_FICHE_LIMIT} fiches plus anciennes`);
 
@@ -40,7 +55,12 @@ export function buildChatContext(data: AppData, today: string): string {
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   if (deadlines.length === 0) lines.push('- (aucune)');
   for (const d of deadlines) {
-    const scope = d.ficheIds.length > 0 ? `fiches : ${d.ficheIds.join(', ')}` : 'toutes les fiches de la matière';
+    const scope =
+      d.chapterIds && d.chapterIds.length > 0
+        ? `chapitres : ${d.chapterIds.join(', ')}`
+        : d.ficheIds.length > 0
+          ? `fiches : ${d.ficheIds.join(', ')}`
+          : 'toutes les fiches de la matière';
     lines.push(`- ${d.id} : ${d.title} (${d.subjectId}, ${d.date}, ${scope})`);
   }
   return lines.join('\n');

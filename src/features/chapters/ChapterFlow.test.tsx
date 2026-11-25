@@ -1,0 +1,81 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AppRoutes } from '../../app/AppRoutes';
+import { useAppStore } from '../../store/useAppStore';
+import { makeFiche, makeSubject } from '../../test/fixtures';
+import { resetStore } from '../../test/store';
+
+function renderAt(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+}
+
+describe('chapters screens', () => {
+  beforeEach(() => resetStore({ subjects: [makeSubject({ id: 'maths', name: 'Maths' })] }));
+
+  it('creates a chapter, writes its course and sets its mastery', async () => {
+    renderAt('/matieres/maths');
+    fireEvent.click(screen.getByRole('button', { name: /Nouveau chapitre/ }));
+    expect(screen.getByLabelText('N°')).toHaveValue(1);
+    fireEvent.change(screen.getByLabelText('Titre du chapitre'), { target: { value: 'Dérivation' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer et rédiger le cours' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Modifier le chapitre' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Cours complet (Markdown)'), { target: { value: '## Définition\n\n$f\'(a) = \\lim_{h \\to 0} \\frac{f(a+h)-f(a)}{h}$' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Ch1 – Dérivation' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Définition' })).toBeInTheDocument();
+    await screen.findByText((_, element) => element?.tagName.toLowerCase() === 'mfrac');
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Maîtrise du chapitre' })).getByRole('button', { name: 'Maîtrisée' }));
+    expect(useAppStore.getState().chapters[0]).toMatchObject({ title: 'Dérivation', number: 1, status: 'maitrise' });
+  });
+
+  it('adds a fiche inside a chapter and keeps the fiches when the chapter is deleted', () => {
+    resetStore({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths' })],
+      chapters: [{ id: 'ch4', subjectId: 'maths', number: 4, title: 'Dérivation', contentMd: '', status: 'a_revoir' }],
+      fiches: [makeFiche({ id: 'f1', subjectId: 'maths', title: 'Tangente', chapterId: 'ch4' })],
+    });
+    renderAt('/chapitres/ch4');
+    expect(screen.getByText('Le cours n’est pas encore rédigé.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Tangente/ })).toHaveAttribute('href', '/fiches/f1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nouvelle fiche dans ce chapitre' }));
+    fireEvent.change(screen.getByLabelText('Titre de la fiche'), { target: { value: 'Convexité' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer et rédiger' }));
+    expect(useAppStore.getState().fiches.find((f) => f.title === 'Convexité')?.chapterId).toBe('ch4');
+  });
+
+  it('deletes a chapter after confirmation, its fiches stay in the subject', () => {
+    resetStore({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths' })],
+      chapters: [{ id: 'ch4', subjectId: 'maths', number: 4, title: 'Dérivation', contentMd: '# Cours', status: 'a_revoir' }],
+      fiches: [makeFiche({ id: 'f1', subjectId: 'maths', title: 'Tangente', chapterId: 'ch4' })],
+    });
+    renderAt('/chapitres/ch4');
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }));
+    expect(useAppStore.getState().chapters).toEqual([]);
+    expect(useAppStore.getState().fiches).toEqual([makeFiche({ id: 'f1', subjectId: 'maths', title: 'Tangente' })]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Maths' })).toBeInTheDocument();
+  });
+
+  it('lists the chapters of a subject and the chapter of each fiche', () => {
+    resetStore({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths' })],
+      chapters: [{ id: 'ch4', subjectId: 'maths', number: 4, title: 'Dérivation', contentMd: '', status: 'moyen' }],
+      fiches: [makeFiche({ id: 'f1', subjectId: 'maths', title: 'Tangente', chapterId: 'ch4' })],
+    });
+    renderAt('/matieres/maths');
+    const chapters = screen.getByRole('region', { name: 'Chapitres' });
+    expect(within(chapters).getByRole('link', { name: /Ch4 – Dérivation/ })).toHaveAttribute('href', '/chapitres/ch4');
+    expect(within(chapters).getByText(/Cours à rédiger · 1 fiche/)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Fiches' })).getByText('Ch4 – Dérivation')).toBeInTheDocument();
+  });
+});

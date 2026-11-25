@@ -15,6 +15,7 @@ import {
 import { useAppStore } from '../../store/useAppStore';
 import { showToast } from '../../ui/toast';
 import { duplicateBusySlot, duplicateManualBlock, WEEKDAY_LABELS, type DayItemRef } from './schedule';
+import { revisionTarget } from '../chapters/chapters';
 
 const undoAction = { label: 'Annuler', run: () => useAppStore.getState().undo() };
 
@@ -30,7 +31,11 @@ export function itemName(ref: DayItemRef): string {
       return s.deadlines.find((x) => x.id === ref.id)?.title ?? 'Échéance';
     case 'task': {
       const task = s.revisionTasks.find((x) => x.id === ref.id);
-      return s.fiches.find((f) => f.id === task?.ficheId)?.title ?? 'Séance';
+      if (!task) return 'Séance';
+      return (
+        revisionTarget(task, new Map(s.fiches.map((f) => [f.id, f])), new Map(s.chapters.map((c) => [c.id, c])))?.title ??
+        'Séance'
+      );
     }
     case 'event':
       return s.events.find((x) => x.id === ref.id)?.title ?? 'Événement';

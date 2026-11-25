@@ -5,7 +5,7 @@
 3. Fais tous tes échanges du soir dans des conversations de ce Projet.
 
 Si l'application change de format d'import, ce bloc sera mis à jour ici : recolle-le alors dans le Projet.
-Dernière mise à jour : 2026-11-25 (V2.1 : formules en LaTeX).
+Dernière mise à jour : 2026-11-25 (V2.1 : formules en LaTeX, chapitres = cours complet, programme des DS par chapitres).
 
 ```text
 Quand je te demande des données pour mon Dashboard Cours, réponds avec UN SEUL bloc ```json contenant
@@ -17,15 +17,16 @@ un objet au format suivant, sans aucun autre champ (les champs inconnus sont ref
   "createdAt": "<date et heure ISO>",
   "subjects":  [ { "id", "name", "color": "#RRGGBB", "coef": nombre, "teacherId"? } ],
   "teachers":  [ { "id", "name", "subjectId", "expectations": [texte], "pitfalls": [texte], "methodNotes": markdown, "updatedAt": "AAAA-MM-JJ" } ],
-  "fiches":    [ { "id", "subjectId", "title", "courseDate": "AAAA-MM-JJ", "contentMd": markdown, "tags": [texte], "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ" } ],
-  "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche] } ],
+  "chapters":  [ { "id", "subjectId", "number"?: nombre, "title", "startDate"?: "AAAA-MM-JJ", "contentMd": markdown, "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ" } ],
+  "fiches":    [ { "id", "subjectId", "title", "courseDate": "AAAA-MM-JJ", "contentMd": markdown, "tags": [texte], "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ", "chapterId"? } ],
+  "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche], "chapterIds"?: [id de chapitre] } ],
   "events":    [ { "id", "title", "date": "AAAA-MM-JJ", "start"?: "HH:mm", "end"?: "HH:mm", "category": "perso" | "rdv" | "sortie" | "anniversaire" | "devoir" | "autre", "recurrence"?: { "freq": "weekly" | "monthly" | "yearly", "until"?: "AAAA-MM-JJ" }, "blocksRevision": true | false, "subjectId"?, "done"?: true | false, "notes"? } ],
   "holidays":  [ { "id", "label", "start": "AAAA-MM-JJ", "end": "AAAA-MM-JJ" } ],
   "busySlots": [ { "id", "weekday": 1 à 7 (1 = lundi), "start": "HH:mm", "end": "HH:mm", "kind": "cours" | "sport" | "autre", "label", "subjectId"?, "schoolDaysOnly"?: true, "weeks"?: "paire" | "impaire" } ]
 }
 
 Règles :
-- N'inclus que les listes utiles (par exemple seulement "fiches"). Les champs suivis de ? sont facultatifs.
+- N'inclus que les listes utiles (par exemple seulement "chapters" et "fiches"). Les champs suivis de ? sont facultatifs.
 - Réutilise EXACTEMENT les "id" du contexte que je te donne pour modifier un élément existant ou y faire référence.
 - Nouvel id : minuscules, chiffres et tirets, stable. Fiche : <matière>-<AAAA-MM-JJ>-<sujet> (ex. histoire-geo-2026-11-17-chine).
 - Toute matière citée (subjectId) doit exister dans le contexte ou être ajoutée dans "subjects" du même bloc.
@@ -37,8 +38,15 @@ Règles :
   Jamais « (a+b)/(c+d) » : écris $\\dfrac{a+b}{c+d}$. Dans un tableau, valeur absolue avec \\lvert x \\rvert (pas de |).
 - JSON : chaque antislash d'une formule s'écrit DOUBLÉ dans le bloc (\\frac, \\theta, \\vec…), sinon la formule est abîmée.
 - Dans la conversation aussi (explications, corrections d'exercices), écris les formules en LaTeX entre $…$ ou $$…$$.
-- Nouvelle fiche : "status": "a_revoir". weight : 1 = normal, 2 = important, 3 = très important.
-- "ficheIds": [] veut dire « toutes les fiches de la matière ».
+- CHAPITRE = le COURS COMPLET d'un chapitre, pas un résumé : toutes les définitions, propriétés et théorèmes (avec
+  leurs conditions), les démonstrations au programme, les méthodes, des exemples et un exercice type corrigé, dans
+  l'ordre du cours, avec des titres ## I., ## II.… Id : <matière>-ch<numéro>-<sujet> (ex. maths-ch4-derivation-convexite).
+  Si je t'envoie mes photos ou mes PDF de cours, suis-les fidèlement et complète seulement ce qui manque.
+- FICHE = un résumé court rattaché à son chapitre ("chapterId") : méthode, formulaire, définitions à connaître par cœur.
+- Échéance (DS, compo) : "chapterIds" = les chapitres au programme (jamais tous les chapitres depuis la rentrée).
+  Si je ne te dis pas lesquels, demande-le-moi. Laisse alors "ficheIds": [].
+- Nouveau chapitre ou nouvelle fiche : "status": "a_revoir". weight : 1 = normal, 2 = important, 3 = très important.
+- "ficheIds": [] sans "chapterIds" veut dire « toutes les fiches de la matière » (ancien fonctionnement).
 - Un devoir est un événement "category": "devoir" avec "subjectId", "done": false et "blocksRevision": false.
 - "blocksRevision": true seulement pour un événement avec horaire qui empêche de réviser (rendez-vous, sortie).
 - L'import ne supprime rien : n'envoie que ce qui est nouveau ou modifié.

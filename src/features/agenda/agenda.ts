@@ -1,5 +1,7 @@
 // Agenda helpers (conception §10.2). Pure functions, no React.
-import type { CalendarEvent, Deadline, EventCategory, Fiche, RevisionTask, Subject } from '../../lib/schemas';
+import type {
+  Chapter, CalendarEvent, Deadline, EventCategory, Fiche, RevisionTask, Subject } from '../../lib/schemas';
+import { revisionTarget } from '../chapters/chapters';
 import { addDays, daysBetween, daysInMonth, formatLongDate, startOfWeek } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { fromMinutes, toMinutes } from '../../lib/time';
@@ -117,6 +119,7 @@ type AgendaData = {
   deadlines: Deadline[];
   revisionTasks: RevisionTask[];
   fiches: Fiche[];
+  chapters?: Chapter[];
   subjects: Subject[];
 };
 
@@ -124,6 +127,7 @@ type AgendaData = {
 export function agendaEntries(date: string, data: AgendaData, visible: ReadonlySet<AgendaLayer>): AgendaEntry[] {
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
+  const chapterById = new Map((data.chapters ?? []).map((c) => [c.id, c]));
   const entries: AgendaEntry[] = [];
 
   for (const deadline of data.deadlines) {
@@ -154,15 +158,15 @@ export function agendaEntries(date: string, data: AgendaData, visible: ReadonlyS
   if (visible.has('revision')) {
     for (const task of data.revisionTasks) {
       if (task.date !== date) continue;
-      const fiche = ficheById.get(task.ficheId);
+      const target = revisionTarget(task, ficheById, chapterById);
       entries.push({
         key: `task-${task.id}`,
         layer: 'revision',
-        title: fiche?.title ?? 'Révision',
+        title: target?.title ?? 'Révision',
         time: `${task.start}–${task.end}`,
         done: task.done,
         ref: { type: 'task', id: task.id },
-        subjectColor: fiche ? subjectById.get(fiche.subjectId)?.color : undefined,
+        subjectColor: target ? subjectById.get(target.subjectId)?.color : undefined,
       });
     }
   }

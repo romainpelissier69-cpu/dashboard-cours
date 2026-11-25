@@ -1,22 +1,25 @@
 import { Link } from 'react-router';
+import { BookOpen } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
 import { formatShortDate } from '../../lib/dates';
-import type { Deadline, Fiche, RevisionTask, Subject } from '../../lib/schemas';
+import type { Deadline, RevisionTask, Subject } from '../../lib/schemas';
+import type { RevisionTarget } from '../chapters/chapters';
 import { PASS_LABELS } from '../schedule/schedule';
 
 type Props = {
   task: RevisionTask;
-  fiche?: Fiche;
+  /** The fiche or the chapter revised (see `revisionTarget`). */
+  target?: RevisionTarget;
   subject?: Subject;
   deadline?: Deadline;
   onToggle: (done: boolean) => void;
 };
 
 /** One revision session, with a checkbox to mark it done. */
-export function TaskRow({ task, fiche, subject, deadline, onToggle }: Props) {
-  const title = fiche?.title ?? 'Fiche supprimée';
+export function TaskRow({ task, target, subject, deadline, onToggle }: Props) {
+  const title = target?.title ?? (task.chapterId ? 'Chapitre supprimé' : 'Fiche supprimée');
   const color = subjectDisplay(subject?.color, useTheme()).color;
   return (
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm transition-colors hover:bg-surface-sunken/60 ${task.done ? 'bg-surface-sunken/30' : ''}`}>
@@ -36,8 +39,9 @@ export function TaskRow({ task, fiche, subject, deadline, onToggle }: Props) {
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
       {/* On a narrow screen the title goes to its own line instead of being squeezed. */}
       <span className={`min-w-[12rem] flex-1 ${task.done ? 'text-muted line-through' : ''}`}>
-        {fiche ? (
-          <Link to={`/fiches/${fiche.id}`} className="font-semibold hover:text-primary hover:underline">
+        {target ? (
+          <Link to={target.href} className="inline-flex items-center gap-1.5 font-semibold hover:text-primary hover:underline">
+            {target.kind === 'chapter' && <BookOpen size={14} className="shrink-0 text-primary" aria-hidden="true" />}
             {title}
           </Link>
         ) : (

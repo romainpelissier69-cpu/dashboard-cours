@@ -2,6 +2,7 @@
 import type {
   BusySlot,
   CalendarEvent,
+  Chapter,
   Deadline,
   Fiche,
   Holiday,
@@ -29,17 +30,24 @@ export function upsertSubject(data: AppData, subject: Subject): AppData {
   return { ...data, subjects: upsertById(data.subjects, subject) };
 }
 
-/** Deletes a subject and everything that belongs to it (fiches, teacher, deadlines, revision tasks). */
+/** Deletes a subject and everything that belongs to it (chapters, fiches, teacher, deadlines, revision tasks). */
 export function deleteSubject(data: AppData, subjectId: string): AppData {
   const ficheIds = new Set(data.fiches.filter((f) => f.subjectId === subjectId).map((f) => f.id));
+  const chapterIds = new Set(data.chapters.filter((c) => c.subjectId === subjectId).map((c) => c.id));
   const deadlineIds = new Set(data.deadlines.filter((d) => d.subjectId === subjectId).map((d) => d.id));
   return {
     ...data,
     subjects: data.subjects.filter((s) => s.id !== subjectId),
     teachers: data.teachers.filter((t) => t.subjectId !== subjectId),
+    chapters: data.chapters.filter((c) => !chapterIds.has(c.id)),
     fiches: data.fiches.filter((f) => !ficheIds.has(f.id)),
     deadlines: data.deadlines.filter((d) => !deadlineIds.has(d.id)),
-    revisionTasks: data.revisionTasks.filter((t) => !deadlineIds.has(t.deadlineId) && !ficheIds.has(t.ficheId)),
+    revisionTasks: data.revisionTasks.filter(
+      (t) =>
+        !deadlineIds.has(t.deadlineId) &&
+        !(t.ficheId !== undefined && ficheIds.has(t.ficheId)) &&
+        !(t.chapterId !== undefined && chapterIds.has(t.chapterId)),
+    ),
     busySlots: data.busySlots.map((slot) =>
       slot.subjectId === subjectId ? { ...slot, subjectId: undefined } : slot,
     ),
@@ -82,6 +90,39 @@ export function deleteFiche(data: AppData, ficheId: string): AppData {
       d.ficheIds.includes(ficheId) ? { ...d, ficheIds: d.ficheIds.filter((id) => id !== ficheId) } : d,
     ),
     revisionTasks: data.revisionTasks.filter((t) => t.ficheId !== ficheId),
+  };
+}
+
+export function upsertChapter(data: AppData, chapter: Chapter): AppData {
+  return { ...data, chapters: upsertById(data.chapters, chapter) };
+}
+
+/**
+ * Deletes a chapter. Its fiches are kept (only detached from it); it leaves the deadline programs and
+ * its revision sessions are dropped.
+ */
+export function deleteChapter(data: AppData, chapterId: string): AppData {
+  return {
+    ...data,
+    chapters: data.chapters.filter((c) => c.id !== chapterId),
+    fiches: data.fiches.map((f) => {
+      if (f.chapterId !== chapterId) return f;
+      const next = { ...f };
+      delete next.chapterId;
+      return next;
+    }),
+    deadlines: data.deadlines.map((d) =>
+      d.chapterIds?.includes(chapterId) ? { ...d, chapterIds: d.chapterIds.filter((id) => id !== chapterId) } : d,
+    ),
+    revisionTasks: data.revisionTasks.filter((t) => t.chapterId !== chapterId),
+  };
+}
+
+/** Sets the mastery of several chapters at once (e.g. while choosing the program of a test). */
+export function setChapterStatuses(data: AppData, statuses: Record<string, Chapter['status']>): AppData {
+  return {
+    ...data,
+    chapters: data.chapters.map((c) => (statuses[c.id] && statuses[c.id] !== c.status ? { ...c, status: statuses[c.id] } : c)),
   };
 }
 
@@ -238,17 +279,16 @@ export function replaceRevisionTasks(data: AppData, tasks: RevisionTask[]): AppD
   return { ...data, revisionTasks: tasks };
 }
 
-/** Checks or unchecks a revision task; checking it also records the fiche as reviewed today. */
+/** Checks or unchecks a revision task; checking it also records its fiche or chapter as reviewed today. */
 export function setTaskDone(data: AppData, taskId: string, done: boolean, today: string): AppData {
   const task = data.revisionTasks.find((t) => t.id === taskId);
   if (!task) return data;
+  const reviewed = <T extends { id: string; lastReviewedAt?: string }>(item: T, id: string | undefined): T =>
+    item.id === id && (!item.lastReviewedAt || item.lastReviewedAt < today) ? { ...item, lastReviewedAt: today } : item;
   return {
     ...data,
     revisionTasks: data.revisionTasks.map((t) => (t.id === taskId ? { ...t, done } : t)),
-    fiches: done
-      ? data.fiches.map((f) =>
-          f.id === task.ficheId && (!f.lastReviewedAt || f.lastReviewedAt < today) ? { ...f, lastReviewedAt: today } : f,
-        )
-      : data.fiches,
+    fiches: done && task.ficheId !== undefined ? data.fiches.map((f) => reviewed(f, task.ficheId)) : data.fiches,
+    chapters: done && task.chapterId !== undefined ? data.chapters.map((c) => reviewed(c, task.chapterId)) : data.chapters,
   };
 }

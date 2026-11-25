@@ -236,18 +236,21 @@ Source : [`src/lib/schemas.ts`](../src/lib/schemas.ts). Tous les objets sont **s
 |---|---|---|
 | `Subject` (matière) | `id`, `name`, `color`, `coef`, `teacherId?` | couleur `#RRGGBB` ; coef > 0 et ≤ 100 |
 | `TeacherProfile` (profil de prof) | `id`, `name`, `subjectId`, `expectations[]`, `pitfalls[]`, `methodNotes` (Markdown), `updatedAt` | un profil par matière, relié par `Subject.teacherId` |
-| `Fiche` | `id`, `subjectId`, `title`, `courseDate`, `contentMd`, `tags[]`, `status`, `lastReviewedAt?` | `status` : `a_revoir`, `moyen` ou `maitrise` |
-| `Deadline` (échéance) | `id`, `subjectId`, `title`, `type`, `date`, `startTime?`, `durationMin?`, `weight`, `ficheIds[]` | `type` : `DS`, `composition`, `bac_blanc`, `oral`, `autre` ; `weight` : 1, 2 ou 3 ; `ficheIds` vide = toutes les fiches de la matière |
+| `Chapter` (chapitre, V2.1) | `id`, `subjectId`, `number?`, `title`, `startDate?`, `contentMd` (cours complet), `status`, `lastReviewedAt?` | `number` entier de 0 à 99 (ordre de l'année) ; `status` comme les fiches |
+| `Fiche` | `id`, `subjectId`, `title`, `courseDate`, `contentMd`, `tags[]`, `status`, `lastReviewedAt?`, `chapterId?` | `status` : `a_revoir`, `moyen` ou `maitrise` ; `chapterId` = chapitre où elle est rangée (V2.1) |
+| `Deadline` (échéance) | `id`, `subjectId`, `title`, `type`, `date`, `startTime?`, `durationMin?`, `weight`, `ficheIds[]`, `chapterIds?` | `type` : `DS`, `composition`, `bac_blanc`, `oral`, `autre` ; `weight` : 1, 2 ou 3 ; `ficheIds` vide = toutes les fiches de la matière |
 | `BusySlot` (créneau fixe) | `id`, `weekday`, `start`, `end`, `kind`, `label`, `subjectId?` | `weekday` 1 (lundi) à 7 ; `kind` : `cours`, `sport`, `autre` ; `start` < `end` |
 | `ManualBlock` (indisponibilité ponctuelle) | `id`, `date`, `start`, `end`, `label` | `start` < `end` |
 | `Settings` (réglages) | `dayStart`, `dayEnd`, `maxMinutesPerDayWeek`, `maxMinutesPerDayWeekend`, `sessionMinMin`, `sessionMaxMin`, `baseMinutesPerFiche`, `lastExportAt?` | valeurs par défaut : 07:30, 21:30, 120, 240, 20, 45, 30 ; `dayStart` < `dayEnd` ; session min ≤ max |
-| `RevisionTask` (séance) | `id`, `deadlineId`, `ficheId`, `date`, `start`, `end`, `pass`, `done`, `pinned?` | `pass` : 1, 2 ou 3 ; `pinned` = placée à la main, gardée par le planificateur |
+| `RevisionTask` (séance) | `id`, `deadlineId`, `ficheId?` ou `chapterId?` (exactement un des deux, V2.1), `date`, `start`, `end`, `pass`, `done`, `pinned?` | `pass` : 1, 2 ou 3 ; `pinned` = placée à la main, gardée par le planificateur |
 | `SlotException` (exception de créneau) | `id`, `slotId`, `date`, `action`, `start?`, `end?`, `label?` | `action` : `skip` (pas ce jour-là) ou `override` (autres horaires ce jour-là, `start` < `end`) ; une par créneau et par date |
 | `Holiday` (vacances) | `id`, `label`, `start`, `end` | bornes incluses ; les créneaux `cours` et `schoolDaysOnly` n'ont pas lieu pendant la période |
 | `CalendarEvent` (événement d'agenda) | `id`, `title`, `date`, `start?`, `end?`, `category`, `recurrence?`, `blocksRevision`, `subjectId?`, `done?`, `notes?` | `category` : `perso`, `rdv`, `sortie`, `anniversaire`, `devoir`, `autre` ; `recurrence` : `{ freq: weekly \| monthly \| yearly, until? }` ; `end` exige `start` ; un devoir = catégorie `devoir` |
 | `JournalEntry` (bilan du soir) | `id`, `date`, `text` | une entrée par date (`journal-AAAA-MM-JJ`) ; un texte vide la supprime |
 
 Ajouts de la phase 2 sur les entités existantes : `BusySlot.schoolDaysOnly?` (pas pendant les vacances, ex. trajet) et `BusySlot.weeks?` (`paire` / `impaire`) ; `Settings.referenceEvenWeek?` (un jour d'une semaine paire ; sans lui, une semaine paire fixe (lundi 2026-01-05) sert de référence : même parité que le numéro ISO jusqu'à fin 2026, alternance sans rupture ensuite).
+
+Chapitres (V2.1, `SCHEMA_VERSION` 8, 2026-11-25) : nouvelle collection `chapters` (vide au départ) ; `Fiche.chapterId?` range une fiche dans un chapitre ; `Deadline.chapterIds?` = chapitres au programme : non vide, l'échéance se révise **chapitre par chapitre** (§6.1), sinon par fiches comme avant ; une séance révise une fiche (`ficheId`) ou un chapitre entier (`chapterId`). Logique pure : [`chapters.ts`](../src/features/chapters/chapters.ts) (tri, libellé « Ch4 – … », programme suggéré depuis le dernier DS, cible d'une séance).
 
 Parité par numéro de semaine (`SCHEMA_VERSION` 7, 2026-11-25) : `Settings.parityByWeekNumber?` (booléen). Quand il vaut `true`, la parité suit le numéro de semaine ISO, alignée sur `referenceEvenWeek` (les semaines dont le numéro a la même parité que la référence sont paires) : après une année de 53 semaines, deux semaines de suite ont la même parité au Nouvel An, comme au lycée de Romain (« paire » le 14/12/2026 et le 04/01/2027). Absent = alternance chaque semaine, comme avant. Réglage : Paramètres → Calendrier scolaire → « Suivre le numéro de semaine » ; logique : `weekParity` et `referenceForParity` ([`dates.ts`](../src/lib/dates.ts)).
 
@@ -256,16 +259,17 @@ Préférences du planificateur (P2-M6, `SCHEMA_VERSION` 6), toutes facultatives 
 Format des valeurs : dates `YYYY-MM-DD` (vérifiées comme vraies dates), heures `HH:mm` sur 24 h, identifiants non vides (160 caractères maximum).
 
 Données dérivées, dans [`data.ts`](../src/store/data.ts) :
-- `AppData` regroupe les 11 collections (`subjects`, `teachers`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, `slotExceptions`, `holidays`, `events`, `journal`) et `settings` : c'est ce qui est exporté.
+- `AppData` regroupe les 12 collections (`subjects`, `teachers`, `chapters`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, `slotExceptions`, `holidays`, `events`, `journal`) et `settings` : c'est ce qui est exporté.
 - `PlanMeta` = `{ generatedAt, alerts: { deadlineId, missingMin }[], fingerprint }` décrit la dernière génération du planning. Il est persisté mais **pas exporté**.
 
 ### §5.2 Relations et suppressions en cascade ([`operations.ts`](../src/store/operations.ts))
 - **Supprimer une matière** supprime ses fiches, son profil de prof, ses échéances et les séances qui en dépendent ; les créneaux fixes et les événements qui la citaient perdent leur `subjectId`.
 - **Supprimer un créneau fixe** supprime ses exceptions.
 - **Supprimer une fiche** la retire du périmètre des échéances et supprime ses séances.
+- **Supprimer un chapitre** (V2.1) garde ses fiches (elles ne sont plus rangées), le retire du programme des échéances et supprime ses séances. Supprimer une matière supprime aussi ses chapitres.
 - **Supprimer une échéance** supprime ses séances.
 - **Enregistrer un profil de prof** remplit `Subject.teacherId` ; supprimer le profil le vide.
-- **Cocher une séance** marque aussi la fiche comme révisée aujourd'hui (`lastReviewedAt`) ; la décocher ne touche pas à la fiche.
+- **Cocher une séance** marque aussi sa fiche ou son chapitre comme révisé aujourd'hui (`lastReviewedAt`) ; la décocher n'y touche pas.
 
 ### §5.3 Identifiants
 - **Créés dans l'interface** : `newId(libellé)` donne un slug suivi de 8 caractères aléatoires (`histoire-geo-1a2b3c4d`), via [`ids.ts`](../src/lib/ids.ts).
@@ -273,7 +277,7 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 - **Séances** : id déterministe `${deadlineId}__${ficheId}__p${pass}`, stable d'une régénération à l'autre.
 
 ### §5.4 Persistance ([`migrations.ts`](../src/store/migrations.ts), [`useAppStore.ts`](../src/store/useAppStore.ts))
-- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **7** : 2 = exceptions et séances épinglées, 3 = vacances et parité, 4 = événements, 5 = journal, 6 = préférences du planificateur, 7 = parité par numéro de semaine).
+- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **8** : 2 = exceptions et séances épinglées, 3 = vacances et parité, 4 = événements, 5 = journal, 6 = préférences du planificateur, 7 = parité par numéro de semaine, 8 = chapitres).
 - Sont enregistrées les données (`AppData`) et `planMeta` (`partialize`), jamais les actions.
 - `migrate(persisted, fromVersion)` repart des valeurs par défaut, reprend chaque collection présente, complète `settings`, valide `planMeta` et ignore les clés inconnues.
 - Une sauvegarde est un export JSON au format d'import (§6.2), nommé `dashboard-AAAA-MM-JJ.json`.
@@ -305,6 +309,8 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 ### §6.1 Le planificateur ([`planner.ts`](../src/features/planner/planner.ts))
 Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePlan(input) → { tasks, alerts }`.
 - **Entrée** : `PlanInput` = `today`, `now?` (heure actuelle `HH:mm`), `deadlines`, `fiches`, `subjects`, `busySlots`, `manualBlocks`, `settings`, `existingTasks`.
+
+**Unités de révision (V2.1)** : une échéance dont `chapterIds` n'est pas vide se révise **chapitre par chapitre** (un chapitre compte pour `CHAPTER_FACTOR` = 2 fiches dans le calcul des durées, toujours bornées par les séances min. et max.) ; sinon, par fiches comme avant. Ids stables : `<échéance>__<fiche>__p<passe>` et `<échéance>__chapitre-<chapitre>__p<passe>`. Les empreintes du planning ne changent pas tant qu'aucun chapitre n'existe.
 
 **Règles (SPEC §6, et ce que le code fait en plus)**
 1. **Temps libre d'un jour** : fenêtre `[dayStart, dayEnd]`, moins :
@@ -926,3 +932,4 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-24 | V2, demande de Romain en cours de mission : identité bleu → violet → rouge (au lieu de menthe et pêche), fond noir teinté indigo, icônes refaites ; rouge de la marque séparé du rouge d'urgence (§9.1, §13) | Claude |
 | 2026-11-25 | Parité par numéro de semaine (`Settings.parityByWeekNumber`, `SCHEMA_VERSION` 7, migration et tests) ; mise en page de la carte Calendrier scolaire sur téléphone ; §5.1, §5.4, §10.4, §13 | Claude |
 | 2026-11-25 | V2.1-a : formules LaTeX (KaTeX + mhchem à la demande), alerte d'import sur les antislashs, consigne du chat en LaTeX, exemple 03 réécrit ; §4.1, §6.4, §11, §12, §14 Q4 | Claude |
+| 2026-11-25 | V2.1-b : chapitres (cours complet, statut de maîtrise, fiches rangées), `SCHEMA_VERSION` 8 et migration, planificateur par unités (fiche ou chapitre), import et export, contexte pour Claude, écrans Chapitre et Matière, exemple `06-chapitres.json`, consigne du chat ; test figé adapté à la nouvelle collection vide (données V1 toujours comparées à l'identique) ; §5.1, §5.2, §5.4, §6.1 | Claude |
