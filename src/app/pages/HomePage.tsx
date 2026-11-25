@@ -25,6 +25,7 @@ import { TaskRow } from '../../features/planner/TaskRow';
 import { usePlanGenerator } from '../../features/planner/usePlanGenerator';
 import { HomeworkCard } from '../../features/agenda/HomeworkCard';
 import { revisionTarget } from '../../features/chapters/chapters';
+import { CoachCard } from '../../features/importer/CoachCard';
 
 const UPCOMING_LIMIT = 5;
 const TITLE = "Aujourd’hui";
@@ -311,6 +312,8 @@ export function HomePage() {
           )}
         </Card>
       </div>
+
+      {data.subjects.length > 0 && <CoachCard className="mt-6" />}
     </>
   );
 }

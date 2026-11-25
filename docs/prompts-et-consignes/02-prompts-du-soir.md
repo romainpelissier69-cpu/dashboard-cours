@@ -8,17 +8,36 @@ Ensuite : copie la réponse de Claude → App → **Importer** → colle → vé
 
 ---
 
+## 0. Le cours complet d'un chapitre (V2.1, une fois par chapitre)
+
+```text
+[COLLE ICI LE CONTEXTE COPIÉ DANS L'APP]
+
+Voici le chapitre [NUMÉRO] de [MATIÈRE] : « [TITRE] » (photos ou PDF du cours ci-dessous).
+Écris le COURS COMPLET de ce chapitre pour mon Dashboard Cours (un élément "chapters") :
+- toutes les définitions, propriétés et théorèmes avec leurs conditions, les démonstrations au programme,
+  les méthodes, des exemples et un exercice type corrigé, dans l'ordre du cours, avec des titres ## I., ## II.… ;
+- toutes les formules en LaTeX ($…$ dans le texte, $$…$$ pour les formules importantes), jamais « a/b » ;
+- suis fidèlement mon cours et complète seulement ce qui manque.
+Si le chapitre existe déjà dans le contexte, réutilise son id et renvoie-le en entier.
+Réponds uniquement avec le bloc json.
+
+[AJOUTE TES PHOTOS OU TES PDF]
+```
+
+Dans l'aperçu de l'import, laisse cochée **« Garder mes statuts de révision actuels »**.
+
 ## 1. Fiches du cours du jour (le plus courant)
 
 ```text
 [COLLE ICI LE CONTEXTE COPIÉ DANS L'APP]
 
 Voici mes notes du cours de [MATIÈRE] du [JJ/MM] (texte ou photos ci-dessous).
-Fais-en une fiche de révision claire et complète pour mon Dashboard Cours :
-- l'essentiel à retenir en premier, puis le détail (définitions, formules, dates, exemples, méthodes) ;
+Fais-en une fiche de révision courte pour mon Dashboard Cours, rangée dans son chapitre ("chapterId" du contexte) :
+- l'essentiel à retenir (définitions, formules en LaTeX, méthodes) ;
 - les pièges ou erreurs fréquentes s'il y en a ;
 - 3 à 5 questions d'auto-évaluation à la fin.
-Si plusieurs chapitres différents ont été vus, fais une fiche par chapitre.
+Si le cours de ce jour complète le chapitre, renvoie aussi le chapitre entier mis à jour.
 Réponds uniquement avec le bloc json.
 
 [COLLE TES NOTES OU AJOUTE TES PHOTOS]
@@ -33,8 +52,8 @@ Plusieurs matières le même soir : refais ce prompt pour chaque matière, dans 
 
 Ajoute une échéance : [DS / composition / bac blanc / oral] de [MATIÈRE] le [JJ/MM] à [HH:MM], durée [DURÉE].
 Importance : [normal / important / très important].
-Ça porte sur : [les chapitres, ou « tout le programme vu »].
-Rattache les fiches correspondantes du contexte (ficheIds). Si ça porte sur toute la matière, mets ficheIds vide.
+Ça porte sur les chapitres : [NUMÉROS OU TITRES].
+Mets ces chapitres dans "chapterIds" (ids du contexte) et laisse "ficheIds" vide.
 Réponds uniquement avec le bloc json.
 ```
 
@@ -96,3 +115,11 @@ Date du cours : [JJ/MM] (ou la date d'aujourd'hui si je ne sais pas).
 N'invente rien qui ne soit pas dans le document ou dans le programme officiel.
 Réponds uniquement avec le bloc json.
 ```
+
+## 8. Demander conseil (V2.1)
+
+Dans l'app, sur **Aujourd'hui** ou **Importer**, carte **« Demander conseil à Claude »** : choisis *Que réviser ce soir ?*,
+*Bilan de la semaine* ou *Préparer la prochaine échéance*. L'app copie tout ce dont Claude a besoin : les identifiants,
+tes révisions faites et manquées des 14 derniers jours, les chapitres pas revus depuis longtemps, la préparation de tes
+échéances, ton planning des 7 prochains jours et tes derniers bilans du soir, suivis de la question. Colle le tout dans
+une conversation de ton Projet. Si Claude propose des changements, il termine par un bloc json à importer.
