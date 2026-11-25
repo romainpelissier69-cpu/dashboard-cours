@@ -8,7 +8,7 @@ import { ProgressBar } from '../../ui/ProgressBar';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
 import { formatLongDate } from '../../lib/dates';
-import type { Deadline, Fiche, Subject } from '../../lib/schemas';
+import type { Chapter, Deadline, Fiche, Subject } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
 import { countdown, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
 
@@ -24,6 +24,7 @@ type Props = {
   deadline: Deadline;
   subject?: Subject;
   fiches: Fiche[];
+  chapters?: Chapter[];
   today: string;
   onEdit: () => void;
   onDelete: () => void;
@@ -53,11 +54,12 @@ function CountdownTile({ date, today }: { date: string; today: string }) {
   );
 }
 
-export function DeadlineCard({ deadline, subject, fiches, today, onEdit, onDelete }: Props) {
+export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, onEdit, onDelete }: Props) {
   const remaining = countdown(deadline.date, today);
   const timing = formatTimeAndDuration(deadline);
   const past = remaining.days < 0;
-  const readiness = deadlineReadiness(deadline, fiches);
+  const readiness = deadlineReadiness(deadline, fiches, chapters);
+  const byChapters = readiness.unit === 'chapitre';
   const color = subjectDisplay(subject?.color, useTheme()).color;
 
   return (
@@ -85,7 +87,9 @@ export function DeadlineCard({ deadline, subject, fiches, today, onEdit, onDelet
           {formatLongDate(deadline.date)}
           {timing && ` · ${timing}`}
         </p>
-        <p className="mt-1 text-caption text-muted">Périmètre : {describeScope(deadline, fiches)}</p>
+        <p className="mt-1 text-caption text-muted">
+          {byChapters ? 'Programme' : 'Périmètre'} : {describeScope(deadline, fiches, chapters)}
+        </p>
         {readiness.total > 0 && (
           <div className="mt-3 flex max-w-sm items-center gap-3">
             <ProgressBar
@@ -96,7 +100,8 @@ export function DeadlineCard({ deadline, subject, fiches, today, onEdit, onDelet
               delay={0.3}
             />
             <span className="shrink-0 text-caption font-semibold tabular-nums text-muted">
-              {readiness.mastered}/{readiness.total} maîtrisée{readiness.mastered > 1 ? 's' : ''}
+              {readiness.mastered}/{readiness.total} {byChapters ? 'maîtrisé' : 'maîtrisée'}
+              {readiness.mastered > 1 ? 's' : ''}
             </span>
           </div>
         )}

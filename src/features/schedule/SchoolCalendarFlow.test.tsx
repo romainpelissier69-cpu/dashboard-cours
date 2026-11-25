@@ -40,3 +40,22 @@ describe('school calendar', () => {
     expect(weekParity(today, useAppStore.getState().settings.referenceEvenWeek)).toBe(other);
   });
 });
+
+describe('parity from the week number', () => {
+  beforeEach(() => resetStore());
+
+  it('switches to the week number without changing the parity of the current week', () => {
+    renderAt('/parametres');
+    const today = todayLocal();
+    const before = weekParity(today);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Suivre le numéro de semaine/ }));
+    const { referenceEvenWeek, parityByWeekNumber } = useAppStore.getState().settings;
+    expect(parityByWeekNumber).toBe(true);
+    expect(weekParity(today, referenceEvenWeek, true)).toBe(before);
+    expect(screen.getByRole('checkbox', { name: /Suivre le numéro de semaine/ })).toBeChecked();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Suivre le numéro de semaine/ }));
+    expect(useAppStore.getState().settings.parityByWeekNumber).toBeUndefined();
+    expect(weekParity(today, useAppStore.getState().settings.referenceEvenWeek)).toBe(before);
+  });
+});

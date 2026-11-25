@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Field } from '../../ui/Field';
 import { inputClass } from '../../ui/styles';
 import { showToast } from '../../ui/toast';
-import { addDays, formatShortDate, startOfWeek, todayLocal, weekParity } from '../../lib/dates';
+import { addDays, formatShortDate, referenceForParity, todayLocal, weekParity } from '../../lib/dates';
 import { newId } from '../../lib/ids';
 import { holidaySchema, type Holiday } from '../../lib/schemas';
 import { deleteHoliday, upsertHoliday } from '../../store/operations';
@@ -68,6 +68,7 @@ const undoAction = { label: 'Annuler', run: () => useAppStore.getState().undo() 
 export function SchoolCalendarSection() {
   const holidays = useAppStore((s) => s.holidays);
   const reference = useAppStore((s) => s.settings.referenceEvenWeek);
+  const byWeekNumber = useAppStore((s) => s.settings.parityByWeekNumber === true);
   const update = useAppStore((s) => s.update);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const [creating, setCreating] = useState(false);
@@ -79,7 +80,7 @@ export function SchoolCalendarSection() {
   const upcoming = sorted.filter((h) => h.end >= today);
   const pastCount = sorted.length - upcoming.length;
   const current = holidayOn(today, holidays);
-  const parity = weekParity(today, reference);
+  const parity = weekParity(today, reference, byWeekNumber);
 
   const save = (holiday: Holiday) => {
     update((d) => upsertHoliday(d, holiday));
@@ -89,8 +90,8 @@ export function SchoolCalendarSection() {
 
   return (
     <Card aria-labelledby="school-calendar-title">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-[14rem] flex-1">
           <h2 id="school-calendar-title" className="text-heading text-brand">
             Calendrier scolaire
           </h2>
@@ -128,9 +129,9 @@ export function SchoolCalendarSection() {
                 <HolidayForm initial={holiday} onSubmit={save} onCancel={() => setEditingId(null)} />
               </li>
             ) : (
-              <li key={holiday.id} className="flex items-center gap-2 px-2 py-1.5 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium">{holiday.label}</span>
-                <span className="shrink-0 tabular-nums text-muted">
+              <li key={holiday.id} className="flex flex-wrap items-center gap-x-2 px-2 py-1.5 text-sm">
+                <span className="min-w-[9rem] flex-1 truncate font-medium">{holiday.label}</span>
+                <span className="tabular-nums text-muted">
                   du {formatShortDate(holiday.start)} au {formatShortDate(holiday.end)}
                 </span>
                 <Button variant="ghost" className="px-2 py-1" onClick={() => setEditingId(holiday.id)} aria-label={`Modifier ${holiday.label}`}>
@@ -161,7 +162,7 @@ export function SchoolCalendarSection() {
           <Button
             variant="secondary"
             onClick={() => {
-              updateSettings({ referenceEvenWeek: startOfWeek(parity === 'paire' ? addDays(today, 7) : today) });
+              updateSettings({ referenceEvenWeek: referenceForParity(today, parity === 'paire' ? 'impaire' : 'paire', byWeekNumber) });
               showToast('Parité des semaines inversée', undoAction);
             }}
           >
@@ -179,6 +180,29 @@ export function SchoolCalendarSection() {
             </Button>
           )}
         </div>
+        <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
+            checked={byWeekNumber}
+            onChange={(event) => {
+              const checked = event.target.checked;
+              // Keep the parity of the current week: only the way the following weeks are counted changes.
+              updateSettings({
+                parityByWeekNumber: checked || undefined,
+                referenceEvenWeek: referenceForParity(today, parity, checked),
+              });
+              showToast(checked ? 'Parité selon le numéro de semaine' : 'Parité en alternance chaque semaine', undoAction);
+            }}
+          />
+          <span>
+            <span className="font-semibold text-text">Suivre le numéro de semaine</span>
+            <span className="block text-muted">
+              Pour les lycées qui comptent avec le numéro de la semaine : au Nouvel An, deux semaines de suite peuvent avoir
+              la même parité quand l’année compte 53 semaines (comme 2026).
+            </span>
+          </span>
+        </label>
       </div>
 
       {toDelete && (

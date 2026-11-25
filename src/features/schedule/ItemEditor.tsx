@@ -11,6 +11,7 @@ import { PASS_LABELS, type DayItemRef } from './schedule';
 import { TaskMoveForm } from './TaskMoveForm';
 import { EventForm } from '../agenda/EventForm';
 import { saveEvent, toggleEventDone } from '../agenda/eventActions';
+import { revisionTarget } from '../chapters/chapters';
 
 type Props = {
   itemRef: DayItemRef;
@@ -29,6 +30,7 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
   const task = useAppStore((s) => (itemRef.type === 'task' ? s.revisionTasks.find((x) => x.id === itemRef.id) : undefined));
   const event = useAppStore((s) => (itemRef.type === 'event' ? s.events.find((x) => x.id === itemRef.id) : undefined));
   const fiches = useAppStore((s) => s.fiches);
+  const chapters = useAppStore((s) => s.chapters);
   const allDeadlines = useAppStore((s) => s.deadlines);
   const upsertBusySlots = useAppStore((s) => s.upsertBusySlots);
   const upsertManualBlock = useAppStore((s) => s.upsertManualBlock);
@@ -131,7 +133,7 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
   }
 
   if (task) {
-    const fiche = fiches.find((f) => f.id === task.ficheId);
+    const target = revisionTarget(task, new Map(fiches.map((f) => [f.id, f])), new Map(chapters.map((c) => [c.id, c])));
     const taskDeadline = allDeadlines.find((d) => d.id === task.deadlineId);
     return (
       <>
@@ -154,12 +156,12 @@ export function ItemEditor({ itemRef, date, onClose, onDelete }: Props) {
             {task.done ? <Circle size={15} aria-hidden="true" /> : <CheckCircle2 size={15} aria-hidden="true" />}
             {task.done ? 'Marquer à faire' : 'Marquer faite'}
           </Button>
-          {fiche && (
+          {target && (
             <Link
-              to={`/fiches/${fiche.id}`}
+              to={target.href}
               className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-sm font-medium hover:bg-surface-sunken"
             >
-              <ExternalLink size={15} aria-hidden="true" /> Ouvrir la fiche
+              <ExternalLink size={15} aria-hidden="true" /> {target.kind === 'chapter' ? 'Ouvrir le chapitre' : 'Ouvrir la fiche'}
             </Link>
           )}
           {task.pinned && (

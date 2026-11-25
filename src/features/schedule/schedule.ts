@@ -1,5 +1,6 @@
 // Week view helpers (SPEC §5 écran 2). Pure functions, no React.
 import type {
+  Chapter,
   BusySlot,
   CalendarEvent,
   Deadline,
@@ -12,6 +13,7 @@ import type {
   Subject,
   Weekday,
 } from '../../lib/schemas';
+import { revisionTarget } from '../chapters/chapters';
 import { addDays, weekdayOf, weekParity } from '../../lib/dates';
 import { fromMinutes, toMinutes } from '../../lib/time';
 import { EVENT_CATEGORY_LABELS, eventEnd, eventsOn } from '../agenda/agenda';
@@ -79,6 +81,8 @@ export type OccurrenceContext = {
   holidays?: Holiday[];
   /** See `Settings.referenceEvenWeek`. */
   referenceEvenWeek?: string;
+  /** See `Settings.parityByWeekNumber`. */
+  parityByWeekNumber?: boolean;
 };
 
 export const WEEK_PARITY_LABELS: Record<NonNullable<BusySlot['weeks']>, string> = {
@@ -118,7 +122,7 @@ export function slotOccurrences(date: string, ctx: OccurrenceContext): SlotOccur
   );
   const result: SlotOccurrence[] = [];
   const onHoliday = holidayOn(date, ctx.holidays) !== undefined;
-  const parity = weekParity(date, ctx.referenceEvenWeek);
+  const parity = weekParity(date, ctx.referenceEvenWeek, ctx.parityByWeekNumber);
   for (const slot of ctx.busySlots) {
     if (slot.weekday !== weekday) continue;
     if (onHoliday && isSchoolDaySlot(slot)) continue;
@@ -157,7 +161,8 @@ export type DayItem = {
   overridden?: boolean;
   /** Agenda category of an event (for its color and the filters). */
   category?: CalendarEvent['category'];
-  ficheId?: string;
+  /** Revision session: page of the fiche or chapter revised. */
+  target?: { kind: 'fiche' | 'chapter'; href: string };
 };
 
 type DayData = OccurrenceContext & {
@@ -167,6 +172,7 @@ type DayData = OccurrenceContext & {
   revisionTasks: RevisionTask[];
   subjects: Subject[];
   fiches: Fiche[];
+  chapters?: Chapter[];
 };
 
 /** Everything happening on `date`: timed items for the grid, deadlines and events without a start time. */
@@ -176,6 +182,7 @@ export function dayItems(
 ): { timed: DayItem[]; allDay: Deadline[]; allDayEvents: CalendarEvent[] } {
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
+  const chapterById = new Map((data.chapters ?? []).map((c) => [c.id, c]));
   const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
   const timed: DayItem[] = [];
   const allDay: Deadline[] = [];
@@ -249,7 +256,7 @@ export function dayItems(
 
   for (const task of data.revisionTasks) {
     if (task.date !== date) continue;
-    const fiche = ficheById.get(task.ficheId);
+    const target = revisionTarget(task, ficheById, chapterById);
     const deadline = deadlineById.get(task.deadlineId);
     timed.push({
       key: `task-${task.id}`,
@@ -257,12 +264,12 @@ export function dayItems(
       kind: 'revision',
       start: toMinutes(task.start),
       end: toMinutes(task.end),
-      label: fiche?.title ?? 'Révision',
+      label: target?.title ?? 'Révision',
       detail: [PASS_LABELS[task.pass], deadline?.title, task.pinned ? 'épinglée' : undefined].filter(Boolean).join(' · '),
-      color: fiche ? subjectById.get(fiche.subjectId)?.color : undefined,
+      color: target ? subjectById.get(target.subjectId)?.color : undefined,
       done: task.done,
       pinned: task.pinned,
-      ficheId: task.ficheId,
+      ...(target ? { target: { kind: target.kind, href: target.href } } : {}),
     });
   }
 

@@ -12,6 +12,7 @@ import { todayLocal } from '../../lib/dates';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { usePlanGenerator } from '../planner/usePlanGenerator';
 import { ChatContextCard } from './ChatContextCard';
+import { CoachCard } from './CoachCard';
 import { ImportPreviewCard } from './ImportPreviewCard';
 import { formatSummaryLine, MAX_IMPORT_BYTES, parseImport, previewImport } from './importFormat';
 
@@ -181,7 +182,10 @@ export function ImportPage() {
           )}
         </div>
 
-        <ChatContextCard />
+        <div className="flex min-w-0 flex-col gap-6">
+          <ChatContextCard />
+          <CoachCard />
+        </div>
       </div>
     </>
   );

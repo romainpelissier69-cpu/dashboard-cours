@@ -14,6 +14,7 @@ import { formatMinutes } from '../../lib/time';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { activeAlerts, deadlinesWithoutFiches, groupByDate, pinnedConflicts, planFingerprint } from './planner';
 import { TaskRow } from './TaskRow';
+import { revisionTarget } from '../chapters/chapters';
 import { WeekChart } from './WeekChart';
 import { FreeDayArt } from '../../ui/illustrations';
 import { usePlanGenerator } from './usePlanGenerator';
@@ -38,8 +39,9 @@ export function PlanningPage() {
   const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
+  const chapterById = new Map(data.chapters.map((c) => [c.id, c]));
   const alerts = activeAlerts(planMeta?.alerts ?? [], data.deadlines, today);
-  const withoutFiches = deadlinesWithoutFiches(data.deadlines, data.fiches, today);
+  const withoutFiches = deadlinesWithoutFiches(data.deadlines, data.fiches, today, data.chapters);
   const conflicts = pinnedConflicts(data, today);
   const upcomingDays = groupByDate(data.revisionTasks.filter((t) => t.date >= today));
   const pastDays = groupByDate(data.revisionTasks.filter((t) => t.date < today)).reverse();
@@ -53,13 +55,13 @@ export function PlanningPage() {
   );
 
   const renderTask = (task: RevisionTask) => {
-    const fiche = ficheById.get(task.ficheId);
+    const target = revisionTarget(task, ficheById, chapterById);
     return (
       <TaskRow
         key={task.id}
         task={task}
-        fiche={fiche}
-        subject={fiche ? subjectById.get(fiche.subjectId) : undefined}
+        target={target}
+        subject={target ? subjectById.get(target.subjectId) : undefined}
         deadline={deadlineById.get(task.deadlineId)}
         onToggle={(done) => setTaskDone(task.id, done)}
       />
@@ -125,7 +127,7 @@ export function PlanningPage() {
           <ul className="mt-2 list-disc pl-5 text-sm">
             {conflicts.map(({ task, reason }) => (
               <li key={task.id}>
-                « {ficheById.get(task.ficheId)?.title ?? 'Séance'} » le {formatShortDate(task.date)} à {task.start} : {reason}.
+                « {revisionTarget(task, ficheById, chapterById)?.title ?? 'Séance'} » le {formatShortDate(task.date)} à {task.start} : {reason}.
               </li>
             ))}
           </ul>
@@ -141,7 +143,7 @@ export function PlanningPage() {
           <h2 id="no-fiche-title" className="flex items-center gap-2 font-semibold">
             <Info size={16} className="text-primary" aria-hidden="true" /> Rien à réviser pour l’instant
           </h2>
-          <p className="mt-1 text-sm text-muted">Ces échéances n’ont aucune fiche : ajoute des fiches à leur matière pour planifier des révisions.</p>
+          <p className="mt-1 text-sm text-muted">Ces échéances n’ont rien à réviser : ajoute des fiches à leur matière, ou des chapitres à leur programme.</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {withoutFiches.map((deadline) => (
               <li key={deadline.id}>

@@ -28,7 +28,7 @@ export const navItems: NavItem[] = [
   { to: '/agenda', label: 'Agenda', icon: CalendarRange, inBottomBar: true },
   { to: '/planning', label: 'Planning', icon: ListChecks, inBottomBar: true },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock, inBottomBar: true },
-  { to: '/matieres', label: 'Matières', icon: BookOpen, alsoActiveOn: ['/fiches/'], inBottomBar: true },
+  { to: '/matieres', label: 'Matières', icon: BookOpen, alsoActiveOn: ['/fiches/', '/chapitres/'], inBottomBar: true },
   { to: '/import', label: 'Importer', icon: ClipboardPaste },
   { to: '/parametres', label: 'Paramètres', icon: Settings },
 ];

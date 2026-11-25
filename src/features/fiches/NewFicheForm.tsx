@@ -8,9 +8,15 @@ import { ficheSchema } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
 import { createFiche } from './fiches';
 
-type Props = { subjectId: string; onCreated: (ficheId: string) => void; onCancel: () => void };
+type Props = {
+  subjectId: string;
+  /** Chapter the new fiche belongs to (when created from a chapter). */
+  chapterId?: string;
+  onCreated: (ficheId: string) => void;
+  onCancel: () => void;
+};
 
-export function NewFicheForm({ subjectId, onCreated, onCancel }: Props) {
+export function NewFicheForm({ subjectId, chapterId, onCreated, onCancel }: Props) {
   const upsertFiche = useAppStore((s) => s.upsertFiche);
   const [title, setTitle] = useState('');
   const [courseDate, setCourseDate] = useState(todayLocal());
@@ -18,7 +24,8 @@ export function NewFicheForm({ subjectId, onCreated, onCancel }: Props) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const result = ficheSchema.safeParse(createFiche({ id: newId(title), subjectId, title, courseDate }));
+    const fiche = createFiche({ id: newId(title), subjectId, title, courseDate });
+    const result = ficheSchema.safeParse(chapterId ? { ...fiche, chapterId } : fiche);
     if (!result.success) {
       const next: typeof errors = {};
       for (const issue of result.error.issues) {

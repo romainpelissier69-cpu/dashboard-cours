@@ -9,16 +9,10 @@ import { FichesArt, NotFoundArt } from '../../ui/illustrations';
 import { Markdown } from '../../ui/Markdown';
 import { PageHeader } from '../../ui/PageHeader';
 import { formatLongDate, todayLocal } from '../../lib/dates';
-import { FICHE_STATUSES } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { chapterLabel } from '../chapters/chapters';
 import { FicheEditor } from './FicheEditor';
-import { STATUS_LABELS } from './fiches';
-
-const statusActive: Record<(typeof FICHE_STATUSES)[number], string> = {
-  a_revoir: 'bg-danger-soft text-danger border-danger/40',
-  moyen: 'bg-warning-soft text-warning border-warning/40',
-  maitrise: 'bg-success-soft text-success border-success/40',
-};
+import { StatusPicker } from './StatusPicker';
 
 export function FichePage() {
   const { ficheId } = useParams();
@@ -26,6 +20,7 @@ export function FichePage() {
   const location = useLocation();
   const fiche = useAppStore((s) => s.fiches.find((f) => f.id === ficheId));
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === fiche?.subjectId));
+  const chapter = useAppStore((s) => s.chapters.find((c) => c.id === fiche?.chapterId));
   const upsertFiche = useAppStore((s) => s.upsertFiche);
   const deleteFiche = useAppStore((s) => s.deleteFiche);
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
@@ -61,7 +56,11 @@ export function FichePage() {
     );
   }
 
-  const back = subject ? (
+  const back = chapter ? (
+    <Link to={`/chapitres/${chapter.id}`} className="inline-flex items-center gap-1 text-muted hover:text-text">
+      <ArrowLeft size={14} aria-hidden="true" /> {chapterLabel(chapter)}
+    </Link>
+  ) : subject ? (
     <Link to={`/matieres/${subject.id}`} className="inline-flex items-center gap-1 text-muted hover:text-text">
       <ArrowLeft size={14} aria-hidden="true" /> {subject.name}
     </Link>
@@ -112,24 +111,7 @@ export function FichePage() {
       />
 
       <Card className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div role="group" aria-label="Statut de la fiche" className="flex flex-wrap gap-1.5">
-          {FICHE_STATUSES.map((status) => {
-            const active = fiche.status === status;
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={active}
-                onClick={() => upsertFiche({ ...fiche, status })}
-                className={`fx-press rounded-full border px-3.5 py-1.5 text-caption font-semibold ${
-                  active ? statusActive[status] : 'border-border text-muted hover:border-border-strong/60 hover:text-text'
-                }`}
-              >
-                {STATUS_LABELS[status]}
-              </button>
-            );
-          })}
-        </div>
+        <StatusPicker label="Statut de la fiche" value={fiche.status} onChange={(status) => upsertFiche({ ...fiche, status })} />
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted">
             Dernière révision : {fiche.lastReviewedAt ? formatLongDate(fiche.lastReviewedAt) : 'jamais'}

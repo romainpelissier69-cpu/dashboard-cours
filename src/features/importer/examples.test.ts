@@ -17,6 +17,7 @@ describe('docs/examples', () => {
       '03-mise-a-jour.json',
       '04-emploi-du-temps.json',
       '05-agenda-et-vacances.json',
+      '06-chapitres.json',
       'erreurs-exemple.json',
     ]);
   });
@@ -36,7 +37,9 @@ describe('docs/examples', () => {
       'exemple-histoire-2026-11-17-chine',
       'exemple-histoire-2026-11-17-japon',
       'exemple-maths-2026-11-19-suites',
+      'exemple-maths-2026-11-25-recurrence-methode',
     ]);
+    expect(data.chapters.map((c) => c.id)).toEqual(['exemple-maths-ch1-suites-recurrence']);
   });
 
   it('the update example updates a fiche of the evening example', () => {

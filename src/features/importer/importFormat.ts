@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   busySlotSchema,
   calendarEventSchema,
+  chapterSchema,
   deadlineSchema,
   ficheSchema,
   formatPath,
@@ -14,6 +15,7 @@ import {
   slotExceptionSchema,
   subjectSchema,
   teacherProfileSchema,
+  type Chapter,
   type Fiche,
 } from '../../lib/schemas';
 import { formatShortDate } from '../../lib/dates';
@@ -33,6 +35,7 @@ export const importPayloadSchema = z
     createdAt: z.string().optional(),
     subjects: z.array(subjectSchema).optional(),
     teachers: z.array(teacherProfileSchema).optional(),
+    chapters: z.array(chapterSchema).optional(),
     fiches: z.array(ficheSchema).optional(),
     deadlines: z.array(deadlineSchema).optional(),
     busySlots: z.array(busySlotSchema).optional(),
@@ -115,12 +118,31 @@ function describeJsonError(error: unknown, source: string, text = source): strin
     column = before.length - before.lastIndexOf('\n');
   }
   const where = line !== undefined ? ` à la ligne ${line}, colonne ${column}` : '';
+  // « \underline » or « \vec » written with a single backslash: invalid JSON escape.
+  if (/unicode|escape/i.test(message)) {
+    return `JSON invalide${where} : un antislash n’est pas doublé. Dans le bloc, chaque \\ d’une formule s’écrit \\\\ (par exemple \\\\frac).`;
+  }
   return `JSON invalide${where} : vérifie les virgules, les guillemets et les accolades à cet endroit.`;
+}
+
+/**
+ * True when a text holds a LaTeX command broken by a single backslash in the JSON block: « \frac »
+ * becomes a form feed + « rac », « \beta » a backspace, « \times » a tab + « imes », and so on.
+ */
+export function hasBrokenFormula(text: string): boolean {
+  return (
+    text.includes('\u0008') ||
+    text.includes('\u000c') ||
+    /\t(?:imes|heta|ext|an\b|au\b|ilde|riangle|o\b|op\b)/.test(text) ||
+    /\r(?:ight|ho\b|angle|Vert|vert|floor|ceil)/.test(text) ||
+    /\n(?:abla|eq\b|eg\b|otin|u\b|ewline)/.test(text)
+  );
 }
 
 const ITEM_LABELS: Record<CollectionKey, string> = {
   subjects: 'Matière',
   teachers: 'Profil de prof',
+  chapters: 'Chapitre',
   fiches: 'Fiche',
   deadlines: 'Échéance',
   busySlots: 'Créneau',
@@ -155,6 +177,10 @@ const FIELD_LABELS: Record<string, string> = {
   durationMin: 'durée en minutes',
   weight: 'importance',
   ficheIds: 'fiches du périmètre (ficheIds)',
+  chapterIds: 'chapitres au programme (chapterIds)',
+  chapterId: 'chapitre (chapterId)',
+  number: 'numéro',
+  startDate: 'date de début',
   weekday: 'jour',
   start: 'début',
   end: 'fin',
@@ -259,10 +285,10 @@ export type ApplyOptions = {
   keepProgress?: boolean;
 };
 
-function withProgressOf(incoming: Fiche, existing: Fiche): Fiche {
+function withProgressOf<T extends Fiche | Chapter>(incoming: T, existing: T): T {
   const { lastReviewedAt: _ignored, ...rest } = incoming;
   void _ignored;
-  return { ...rest, status: existing.status, ...(existing.lastReviewedAt ? { lastReviewedAt: existing.lastReviewedAt } : {}) };
+  return { ...rest, status: existing.status, ...(existing.lastReviewedAt ? { lastReviewedAt: existing.lastReviewedAt } : {}) } as T;
 }
 
 /** Upserts every item of the payload by id. Never deletes anything. */
@@ -274,6 +300,10 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
     next.subjects = upsertById(next.subjects, { ...subject, ...(teacherId ? { teacherId } : {}) });
   }
   for (const teacher of payload.teachers ?? []) next = upsertTeacher(next, teacher);
+  for (const chapter of payload.chapters ?? []) {
+    const existing = options.keepProgress ? next.chapters.find((c) => c.id === chapter.id) : undefined;
+    next.chapters = upsertById(next.chapters, existing ? withProgressOf(chapter, existing) : chapter);
+  }
   for (const fiche of payload.fiches ?? []) {
     const existing = options.keepProgress ? next.fiches.find((f) => f.id === fiche.id) : undefined;
     next.fiches = upsertById(next.fiches, existing ? withProgressOf(fiche, existing) : fiche);
@@ -296,6 +326,7 @@ export function checkReferences(data: AppData): string[] {
   const errors: string[] = [];
   const subjectIds = new Set(data.subjects.map((s) => s.id));
   const ficheIds = new Set(data.fiches.map((f) => f.id));
+  const chapterIds = new Set(data.chapters.map((c) => c.id));
   const deadlineIds = new Set(data.deadlines.map((d) => d.id));
   const teacherIds = new Set(data.teachers.map((t) => t.id));
 
@@ -306,13 +337,21 @@ export function checkReferences(data: AppData): string[] {
   for (const t of data.teachers) {
     if (!subjectIds.has(t.subjectId)) errors.push(`Profil « ${t.name} » : matière « ${t.subjectId} » introuvable`);
   }
+  for (const c of data.chapters) {
+    if (!subjectIds.has(c.subjectId)) errors.push(`Chapitre « ${c.title} » : matière « ${c.subjectId} » introuvable`);
+  }
   for (const f of data.fiches) {
     if (!subjectIds.has(f.subjectId)) errors.push(`Fiche « ${f.title} » : matière « ${f.subjectId} » introuvable`);
+    if (f.chapterId !== undefined && !chapterIds.has(f.chapterId))
+      errors.push(`Fiche « ${f.title} » : chapitre « ${f.chapterId} » introuvable`);
   }
   for (const d of data.deadlines) {
     if (!subjectIds.has(d.subjectId)) errors.push(`Échéance « ${d.title} » : matière « ${d.subjectId} » introuvable`);
     for (const id of d.ficheIds) {
       if (!ficheIds.has(id)) errors.push(`Échéance « ${d.title} » : fiche « ${id} » introuvable`);
+    }
+    for (const id of d.chapterIds ?? []) {
+      if (!chapterIds.has(id)) errors.push(`Échéance « ${d.title} » : chapitre « ${id} » introuvable`);
     }
   }
   for (const b of data.busySlots) {
@@ -321,7 +360,9 @@ export function checkReferences(data: AppData): string[] {
   }
   for (const t of data.revisionTasks) {
     if (!deadlineIds.has(t.deadlineId)) errors.push(`Tâche « ${t.id} » : échéance « ${t.deadlineId} » introuvable`);
-    if (!ficheIds.has(t.ficheId)) errors.push(`Tâche « ${t.id} » : fiche « ${t.ficheId} » introuvable`);
+    if (t.ficheId !== undefined && !ficheIds.has(t.ficheId)) errors.push(`Tâche « ${t.id} » : fiche « ${t.ficheId} » introuvable`);
+    if (t.chapterId !== undefined && !chapterIds.has(t.chapterId))
+      errors.push(`Tâche « ${t.id} » : chapitre « ${t.chapterId} » introuvable`);
   }
   const slotIds = new Set(data.busySlots.map((b) => b.id));
   for (const e of data.slotExceptions) {
@@ -337,6 +378,7 @@ export function checkReferences(data: AppData): string[] {
 export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   subjects: 'Matières',
   teachers: 'Profils de profs',
+  chapters: 'Chapitres',
   fiches: 'Fiches',
   deadlines: 'Échéances',
   busySlots: 'Créneaux fixes',
@@ -439,14 +481,28 @@ export function previewImport(
       if (d.date < options.today) warnings.push(`Échéance « ${d.title} » : date déjà passée (${formatShortDate(d.date)}).`);
     }
   }
+  for (const c of payload.chapters ?? []) {
+    if (hasBrokenFormula(c.contentMd)) {
+      warnings.push(`Chapitre « ${c.title} » : formule probablement abîmée (antislash non doublé dans le bloc). Demande au chat de doubler les \\.`);
+    }
+  }
   for (const f of payload.fiches ?? []) {
     if (!f.contentMd.trim()) warnings.push(`Fiche « ${f.title} » : contenu vide.`);
+    if (hasBrokenFormula(f.contentMd)) {
+      warnings.push(`Fiche « ${f.title} » : formule probablement abîmée (antislash non doublé dans le bloc). Demande au chat de doubler les \\.`);
+    }
   }
 
-  const existingFiches = new Map(data.fiches.map((f) => [f.id, f]));
-  const progressConflicts = (payload.fiches ?? []).filter((f) => {
-    const existing = existingFiches.get(f.id);
-    return existing && (existing.status !== f.status || existing.lastReviewedAt !== f.lastReviewedAt);
+  const existingProgress = new Map<string, Fiche | Chapter>([
+    ...data.fiches.map((f) => [`fiche:${f.id}`, f] as const),
+    ...data.chapters.map((c) => [`chapter:${c.id}`, c] as const),
+  ]);
+  const progressConflicts = [
+    ...(payload.fiches ?? []).map((f) => [`fiche:${f.id}`, f] as const),
+    ...(payload.chapters ?? []).map((c) => [`chapter:${c.id}`, c] as const),
+  ].filter(([key, item]) => {
+    const existing = existingProgress.get(key);
+    return existing && (existing.status !== item.status || existing.lastReviewedAt !== item.lastReviewedAt);
   }).length;
 
   const settingsReplaced =
@@ -471,6 +527,7 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     createdAt,
     subjects: data.subjects,
     teachers: data.teachers,
+    chapters: data.chapters,
     fiches: data.fiches,
     deadlines: data.deadlines,
     busySlots: data.busySlots,

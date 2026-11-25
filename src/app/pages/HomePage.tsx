@@ -24,6 +24,8 @@ import { activeAlerts, daySummary, nextSession, planFingerprint } from '../../fe
 import { TaskRow } from '../../features/planner/TaskRow';
 import { usePlanGenerator } from '../../features/planner/usePlanGenerator';
 import { HomeworkCard } from '../../features/agenda/HomeworkCard';
+import { revisionTarget } from '../../features/chapters/chapters';
+import { CoachCard } from '../../features/importer/CoachCard';
 
 const UPCOMING_LIMIT = 5;
 const TITLE = "Aujourd’hui";
@@ -150,6 +152,7 @@ export function HomePage() {
   const stale = planMeta !== null && planMeta.fingerprint !== planFingerprint(data);
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
+  const chapterById = new Map(data.chapters.map((c) => [c.id, c]));
   const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
   const ratio = minutes > 0 ? doneMinutes / minutes : 0;
   const stats = homeStats(data, today);
@@ -211,13 +214,13 @@ export function HomePage() {
             <>
               <ul className="divide-y divide-border">
                 {tasks.map((task) => {
-                  const fiche = ficheById.get(task.ficheId);
+                  const target = revisionTarget(task, ficheById, chapterById);
                   return (
                     <TaskRow
                       key={task.id}
                       task={task}
-                      fiche={fiche}
-                      subject={fiche ? subjectById.get(fiche.subjectId) : undefined}
+                      target={target}
+                      subject={target ? subjectById.get(target.subjectId) : undefined}
                       deadline={deadlineById.get(task.deadlineId)}
                       onToggle={(done) => setTaskDone(task.id, done)}
                     />
@@ -309,6 +312,8 @@ export function HomePage() {
           )}
         </Card>
       </div>
+
+      {data.subjects.length > 0 && <CoachCard className="mt-6" />}
     </>
   );
 }

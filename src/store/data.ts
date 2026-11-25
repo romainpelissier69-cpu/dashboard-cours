@@ -2,6 +2,7 @@ import {
   DEFAULT_SETTINGS,
   type BusySlot,
   type CalendarEvent,
+  type Chapter,
   type Deadline,
   type Fiche,
   type Holiday,
@@ -23,6 +24,8 @@ export type PlanMeta = { generatedAt: string; alerts: PlanAlert[]; fingerprint: 
 export type AppData = {
   subjects: Subject[];
   teachers: TeacherProfile[];
+  /** Chapters (complete courses), since V2.1. */
+  chapters: Chapter[];
   fiches: Fiche[];
   deadlines: Deadline[];
   busySlots: BusySlot[];
@@ -38,6 +41,7 @@ export type AppData = {
 export const COLLECTION_KEYS = [
   'subjects',
   'teachers',
+  'chapters',
   'fiches',
   'deadlines',
   'busySlots',
@@ -55,6 +59,7 @@ export function createEmptyData(): AppData {
   return {
     subjects: [],
     teachers: [],
+    chapters: [],
     fiches: [],
     deadlines: [],
     busySlots: [],
@@ -69,5 +74,5 @@ export function createEmptyData(): AppData {
 }
 
 export function hasUserData(data: AppData): boolean {
-  return data.subjects.length + data.fiches.length + data.deadlines.length + data.teachers.length > 0;
+  return data.subjects.length + data.chapters.length + data.fiches.length + data.deadlines.length + data.teachers.length > 0;
 }

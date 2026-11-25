@@ -30,6 +30,7 @@ export function EveningReview({ date }: { date: string }) {
       slotExceptions: s.slotExceptions,
       holidays: s.holidays,
       referenceEvenWeek: s.settings.referenceEvenWeek,
+      parityByWeekNumber: s.settings.parityByWeekNumber,
     })),
   );
   const update = useAppStore((s) => s.update);

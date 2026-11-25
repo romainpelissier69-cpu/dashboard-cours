@@ -256,12 +256,14 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
       slotExceptions: s.slotExceptions,
       holidays: s.holidays,
       referenceEvenWeek: s.settings.referenceEvenWeek,
+      parityByWeekNumber: s.settings.parityByWeekNumber,
       events: s.events,
       manualBlocks: s.manualBlocks,
       deadlines: s.deadlines,
       revisionTasks: s.revisionTasks,
       subjects: s.subjects,
       fiches: s.fiches,
+      chapters: s.chapters,
       settings: s.settings,
     })),
   );
@@ -447,7 +449,11 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
             icon: CheckCircle2,
             onSelect: () => toggleTaskDone(entry.ref.id),
           },
-          { label: 'Ouvrir la fiche', icon: ExternalLink, onSelect: () => entry.ficheId && navigate(`/fiches/${entry.ficheId}`) },
+          {
+            label: entry.target?.kind === 'chapter' ? 'Ouvrir le chapitre' : 'Ouvrir la fiche',
+            icon: ExternalLink,
+            onSelect: () => entry.target && navigate(entry.target.href),
+          },
           move,
           ...(entry.pinned
             ? [{ label: 'Laisser le planificateur la placer', icon: PinOff, onSelect: () => unpinTask(entry.ref.id) }]

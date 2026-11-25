@@ -46,6 +46,21 @@ export const teacherProfileSchema = z.strictObject({
 export const FICHE_STATUSES = ['a_revoir', 'moyen', 'maitrise'] as const;
 export const ficheStatusSchema = z.enum(FICHE_STATUSES);
 
+/** A chapter: the complete course of one part of the program, with its own mastery status (V2.1). */
+export const chapterSchema = z.strictObject({
+  id: idSchema,
+  subjectId: idSchema,
+  /** Number in the year's progression (Ch1, Ch2…), for ordering. */
+  number: z.number().int('Nombre entier attendu').min(0).max(99).optional(),
+  title: nameSchema,
+  /** First lesson of the chapter. */
+  startDate: dateSchema.optional(),
+  /** The whole course, in Markdown (formulas in LaTeX). */
+  contentMd: z.string(),
+  status: ficheStatusSchema,
+  lastReviewedAt: dateSchema.optional(),
+});
+
 export const ficheSchema = z.strictObject({
   id: idSchema,
   subjectId: idSchema,
@@ -55,6 +70,8 @@ export const ficheSchema = z.strictObject({
   tags: z.array(z.string()),
   status: ficheStatusSchema,
   lastReviewedAt: dateSchema.optional(),
+  /** Chapter this fiche belongs to (V2.1). */
+  chapterId: idSchema.optional(),
 });
 
 export const DEADLINE_TYPES = ['DS', 'composition', 'bac_blanc', 'oral', 'autre'] as const;
@@ -71,6 +88,8 @@ export const deadlineSchema = z.strictObject({
   durationMin: z.number().int().positive('La durée doit être positive').max(24 * 60).optional(),
   weight: weightSchema,
   ficheIds: z.array(idSchema),
+  /** Chapters on the program (V2.1): when not empty, the revision is planned chapter by chapter. */
+  chapterIds: z.array(idSchema).optional(),
 });
 
 export const weekdaySchema = z.union([
@@ -123,6 +142,8 @@ export const settingsSchema = z
     lastExportAt: dateSchema.optional(),
     /** A day of a week known to be even; without it, the week of 2026-01-05 is the even reference. */
     referenceEvenWeek: dateSchema.optional(),
+    /** Parity follows the ISO week number (aligned on `referenceEvenWeek`) instead of alternating every week. */
+    parityByWeekNumber: z.boolean().optional(),
     // Planner preferences (P2-M6). All optional: without them, the planner behaves as before.
     /** Start of the planning window on Saturday and Sunday (`dayStart` when absent). */
     dayStartWeekend: timeSchema.optional(),
@@ -148,18 +169,25 @@ export const settingsSchema = z
     path: ['sessionMaxMin'],
   });
 
-export const revisionTaskSchema = z.strictObject({
-  id: idSchema,
-  deadlineId: idSchema,
-  ficheId: idSchema,
-  date: dateSchema,
-  start: timeSchema,
-  end: timeSchema,
-  pass: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  done: z.boolean(),
-  /** Placed by hand: regenerating the plan keeps it where it is. */
-  pinned: z.boolean().optional(),
-});
+export const revisionTaskSchema = z
+  .strictObject({
+    id: idSchema,
+    deadlineId: idSchema,
+    /** What is revised: a fiche, or (V2.1) a whole chapter. Exactly one of the two. */
+    ficheId: idSchema.optional(),
+    chapterId: idSchema.optional(),
+    date: dateSchema,
+    start: timeSchema,
+    end: timeSchema,
+    pass: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    done: z.boolean(),
+    /** Placed by hand: regenerating the plan keeps it where it is. */
+    pinned: z.boolean().optional(),
+  })
+  .refine((t) => (t.ficheId === undefined) !== (t.chapterId === undefined), {
+    message: 'Une séance révise soit une fiche (ficheId), soit un chapitre (chapterId)',
+    path: ['ficheId'],
+  });
 
 /** Change of one occurrence of a weekly slot: skipped that day, or moved to other hours that day. */
 export const slotExceptionSchema = z
@@ -233,6 +261,7 @@ export type Subject = z.infer<typeof subjectSchema>;
 export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
 export type FicheStatus = z.infer<typeof ficheStatusSchema>;
 export type Fiche = z.infer<typeof ficheSchema>;
+export type Chapter = z.infer<typeof chapterSchema>;
 export type DeadlineType = z.infer<typeof deadlineTypeSchema>;
 export type Weight = z.infer<typeof weightSchema>;
 export type Deadline = z.infer<typeof deadlineSchema>;

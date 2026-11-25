@@ -97,6 +97,7 @@ export function AgendaPage() {
   useUndoShortcut();
 
   const reference = useAppStore((s) => s.settings.referenceEvenWeek);
+  const byWeekNumber = useAppStore((s) => s.settings.parityByWeekNumber);
   const usesParity = useAppStore((s) => s.busySlots.some((slot) => slot.weeks !== undefined));
   const data = useAppStore(
     useShallow((s) => ({
@@ -104,6 +105,7 @@ export function AgendaPage() {
       deadlines: s.deadlines,
       revisionTasks: s.revisionTasks,
       fiches: s.fiches,
+      chapters: s.chapters,
       subjects: s.subjects,
       holidays: s.holidays,
     })),
@@ -136,7 +138,7 @@ export function AgendaPage() {
   const monday = startOfWeek(anchor);
   const subtitle = {
     jour: dayTitle(anchor),
-    semaine: `Semaine ${formatWeekRange(monday)}${usesParity ? ` · semaine ${weekParity(monday, reference)}` : ''}`,
+    semaine: `Semaine ${formatWeekRange(monday)}${usesParity ? ` · semaine ${weekParity(monday, reference, byWeekNumber)}` : ''}`,
     mois: capitalizeFirst(formatMonthYear(anchor)),
     liste: `Du ${formatShortDate(anchor)} au ${formatShortDate(addDays(anchor, LIST_DAYS - 1))}`,
   }[view];

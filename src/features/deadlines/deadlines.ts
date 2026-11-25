@@ -1,4 +1,4 @@
-import type { Deadline, DeadlineType, Fiche, Weight } from '../../lib/schemas';
+import type { Chapter, Deadline, DeadlineType, Fiche, Weight } from '../../lib/schemas';
 import { daysBetween } from '../../lib/dates';
 import { formatMinutes } from '../../lib/time';
 import type { BadgeTone } from '../../ui/Badge';
@@ -52,7 +52,15 @@ export function scopeFiches(deadline: Deadline, fiches: Fiche[]): Fiche[] {
   return fiches.filter((f) => ids.has(f.id));
 }
 
-export function describeScope(deadline: Deadline, fiches: Fiche[]): string {
+export function describeScope(deadline: Deadline, fiches: Fiche[], chapters: Chapter[] = []): string {
+  if (deadline.chapterIds && deadline.chapterIds.length > 0) {
+    const ids = new Set(deadline.chapterIds);
+    const program = chapters
+      .filter((c) => ids.has(c.id))
+      .sort((a, b) => (a.number ?? 99) - (b.number ?? 99) || a.title.localeCompare(b.title, 'fr'));
+    const names = program.map((c) => (c.number !== undefined ? `Ch${c.number}` : c.title));
+    return `${names.join(', ')} (${program.length} chapitre${program.length > 1 ? 's' : ''})`;
+  }
   const total = fiches.filter((f) => f.subjectId === deadline.subjectId).length;
   if (deadline.ficheIds.length === 0) {
     return total === 0 ? 'Toutes les fiches de la matière (aucune pour l’instant)' : `Toutes les fiches (${total})`;

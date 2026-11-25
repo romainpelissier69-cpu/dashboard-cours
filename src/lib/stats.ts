@@ -1,5 +1,5 @@
 // Figures shown by the V2 charts and counters, computed from the existing data only (nothing stored).
-import type { Deadline, Fiche, FicheStatus, RevisionTask } from './schemas';
+import type { Chapter, Deadline, Fiche, FicheStatus, RevisionTask } from './schemas';
 import { daysBetween, weekDates } from './dates';
 import { toMinutes } from './time';
 import { scopeFiches, splitDeadlines } from '../features/deadlines/deadlines';
@@ -54,13 +54,19 @@ export function weekLoad(tasks: RevisionTask[], monday: string): DayLoad[] {
   });
 }
 
-export type Readiness = { mastered: number; total: number; ratio: number };
+export type Readiness = { mastered: number; total: number; ratio: number; unit: 'fiche' | 'chapitre' };
 
-/** Preparation of a deadline: fiches of its scope already mastered. */
-export function deadlineReadiness(deadline: Deadline, fiches: Fiche[]): Readiness {
+/** Preparation of a deadline: chapters on its program (or fiches of its scope) already mastered. */
+export function deadlineReadiness(deadline: Deadline, fiches: Fiche[], chapters: Chapter[] = []): Readiness {
+  if (deadline.chapterIds && deadline.chapterIds.length > 0) {
+    const ids = new Set(deadline.chapterIds);
+    const program = chapters.filter((c) => ids.has(c.id));
+    const done = program.filter((c) => c.status === 'maitrise').length;
+    return { mastered: done, total: program.length, ratio: program.length > 0 ? done / program.length : 0, unit: 'chapitre' };
+  }
   const scope = scopeFiches(deadline, fiches);
   const mastered = scope.filter((f) => f.status === 'maitrise').length;
-  return { mastered, total: scope.length, ratio: scope.length > 0 ? mastered / scope.length : 0 };
+  return { mastered, total: scope.length, ratio: scope.length > 0 ? mastered / scope.length : 0, unit: 'fiche' };
 }
 
 export type StatusBreakdown = Record<FicheStatus, number> & { total: number };

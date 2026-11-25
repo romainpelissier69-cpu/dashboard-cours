@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
   BusySlot,
+  Chapter,
   Deadline,
   Fiche,
   ManualBlock,
@@ -21,6 +22,8 @@ type Actions = {
   deleteSubject: (subjectId: string) => void;
   upsertTeacher: (teacher: TeacherProfile) => void;
   deleteTeacher: (teacherId: string) => void;
+  upsertChapter: (chapter: Chapter) => void;
+  deleteChapter: (chapterId: string) => void;
   upsertFiche: (fiche: Fiche) => void;
   deleteFiche: (ficheId: string) => void;
   upsertDeadline: (deadline: Deadline) => void;
@@ -49,6 +52,7 @@ export function pickData(state: AppData): AppData {
   return {
     subjects: state.subjects,
     teachers: state.teachers,
+    chapters: state.chapters,
     fiches: state.fiches,
     deadlines: state.deadlines,
     busySlots: state.busySlots,
@@ -86,6 +90,8 @@ export const useAppStore = create<AppState>()(
         deleteSubject: (id) => apply((d) => ops.deleteSubject(d, id)),
         upsertTeacher: (teacher) => apply((d) => ops.upsertTeacher(d, teacher)),
         deleteTeacher: (id) => apply((d) => ops.deleteTeacher(d, id)),
+        upsertChapter: (chapter) => apply((d) => ops.upsertChapter(d, chapter)),
+        deleteChapter: (id) => apply((d) => ops.deleteChapter(d, id)),
         upsertFiche: (fiche) => apply((d) => ops.upsertFiche(d, fiche)),
         deleteFiche: (id) => apply((d) => ops.deleteFiche(d, id)),
         upsertDeadline: (deadline) => apply((d) => ops.upsertDeadline(d, deadline)),

@@ -2,6 +2,7 @@
 import type {
   BusySlot,
   CalendarEvent,
+  Chapter,
   Deadline,
   Fiche,
   FicheStatus,
@@ -18,6 +19,7 @@ import type { AppData, PlanAlert } from '../../store/data';
 import { scopeFiches } from '../deadlines/deadlines';
 import { blockingEventsOn } from '../agenda/agenda';
 import { isSchoolDaySlot, slotOccurrences } from '../schedule/schedule';
+import { revisionUnitKey, scopeChapters } from '../chapters/chapters';
 
 export type { PlanAlert } from '../../store/data';
 
@@ -29,6 +31,8 @@ export type PlanInput = {
   now?: string;
   deadlines: Deadline[];
   fiches: Fiche[];
+  /** Chapters (V2.1): a deadline with `chapterIds` is revised chapter by chapter. */
+  chapters?: Chapter[];
   subjects: Subject[];
   busySlots: BusySlot[];
   manualBlocks: ManualBlock[];
@@ -54,9 +58,12 @@ export const STATUS_FACTOR: Record<FicheStatus, number> = { a_revoir: 1.5, moyen
 /** Time blocked for a deadline that has a start time but no duration. */
 export const DEFAULT_DEADLINE_MIN = 60;
 
+/** A whole chapter (course and fiches) weighs as much as this many fiches. */
+export const CHAPTER_FACTOR = 2;
+
 /** Duration of one pass, rounded to 5 minutes and kept within the session bounds. */
-export function passDuration(status: FicheStatus, pass: Pass, settings: Settings): number {
-  const raw = settings.baseMinutesPerFiche * STATUS_FACTOR[status] * PASS_SHARE[pass];
+export function passDuration(status: FicheStatus, pass: Pass, settings: Settings, factor = 1): number {
+  const raw = settings.baseMinutesPerFiche * factor * STATUS_FACTOR[status] * PASS_SHARE[pass];
   const rounded = Math.round(raw / 5) * 5;
   return Math.min(settings.sessionMaxMin, Math.max(settings.sessionMinMin, rounded));
 }
@@ -64,6 +71,33 @@ export function passDuration(status: FicheStatus, pass: Pass, settings: Settings
 /** Stable id, so regenerating the plan keeps the same ids. */
 export function taskId(deadlineId: string, ficheId: string, pass: Pass): string {
   return `${deadlineId}__${ficheId}__p${pass}`;
+}
+
+/** Stable id of a session that revises a whole chapter. */
+export function chapterTaskId(deadlineId: string, chapterId: string, pass: Pass): string {
+  return `${deadlineId}__chapitre-${chapterId}__p${pass}`;
+}
+
+/** One thing to revise for a deadline: a fiche, or a whole chapter. */
+export type RevisionUnit = {
+  /** Same key as `revisionUnitKey` of its sessions. */
+  key: string;
+  ref: { ficheId: string } | { chapterId: string };
+  status: FicheStatus;
+  factor: number;
+};
+
+/** What a deadline asks to revise: its chapters when it has some, otherwise its fiches (as before V2.1). */
+export function revisionUnits(deadline: Deadline, fiches: Fiche[], chapters: Chapter[] = []): RevisionUnit[] {
+  if (deadline.chapterIds && deadline.chapterIds.length > 0) {
+    return scopeChapters(deadline, chapters).map((c) => ({
+      key: revisionUnitKey({ chapterId: c.id }),
+      ref: { chapterId: c.id },
+      status: c.status,
+      factor: CHAPTER_FACTOR,
+    }));
+  }
+  return scopeFiches(deadline, fiches).map((f) => ({ key: f.id, ref: { ficheId: f.id }, status: f.status, factor: 1 }));
 }
 
 /**
@@ -106,7 +140,11 @@ type Busy = Interval & { label: string; kind?: BusySlot['kind'] };
 /** Busy time of a day for the planner: weekly slots (with exceptions), one-off blocks, timed deadlines. */
 export function busyIntervals(date: string, input: BusyInput): Busy[] {
   const busy: Busy[] = [];
-  const ctx = { ...input, referenceEvenWeek: input.settings.referenceEvenWeek };
+  const ctx = {
+    ...input,
+    referenceEvenWeek: input.settings.referenceEvenWeek,
+    parityByWeekNumber: input.settings.parityByWeekNumber,
+  };
   for (const occurrence of slotOccurrences(date, ctx)) {
     busy.push({
       start: toMinutes(occurrence.start),
@@ -139,12 +177,12 @@ function isUpcoming(deadline: Deadline, today: string, now?: string): boolean {
   return now === undefined || deadline.startTime === undefined || deadline.startTime > now;
 }
 
-const pairKey = (deadlineId: string, ficheId: string) => `${deadlineId}|${ficheId}`;
+const pairKey = (deadlineId: string, unitKey: string) => `${deadlineId}|${unitKey}`;
 
 type Candidate = {
   id: string;
   deadline: Deadline;
-  fiche: Fiche;
+  unit: RevisionUnit;
   pass: Pass;
   target: string;
   duration: number;
@@ -163,7 +201,7 @@ export function generatePlan(input: PlanInput): PlanResult {
   const locked = input.existingTasks.filter((task) => isLockedTask(task, today, now) && !replanned(task));
   const handled = new Map<string, Set<Pass>>();
   for (const task of locked) {
-    const key = pairKey(task.deadlineId, task.ficheId);
+    const key = pairKey(task.deadlineId, revisionUnitKey(task));
     if (!handled.has(key)) handled.set(key, new Set());
     handled.get(key)!.add(task.pass);
   }
@@ -171,7 +209,7 @@ export function generatePlan(input: PlanInput): PlanResult {
   // Occupancy of each day by tasks (kept ones first, then placed ones).
   const occupied = new Map<string, Interval[]>();
   const usedMinutes = new Map<string, number>();
-  const ficheDays = new Map<string, Set<string>>();
+  const unitDays = new Map<string, Set<string>>();
   const lastPass = new Map<string, { date: string; end: number }>();
   const occupy = (task: RevisionTask) => {
     const interval = { start: toMinutes(task.start), end: toMinutes(task.end) };
@@ -179,9 +217,10 @@ export function generatePlan(input: PlanInput): PlanResult {
       occupied.set(task.date, [...(occupied.get(task.date) ?? []), interval]);
       usedMinutes.set(task.date, (usedMinutes.get(task.date) ?? 0) + interval.end - interval.start);
     }
-    if (!ficheDays.has(task.ficheId)) ficheDays.set(task.ficheId, new Set());
-    ficheDays.get(task.ficheId)!.add(task.date);
-    const key = pairKey(task.deadlineId, task.ficheId);
+    const unitKey = revisionUnitKey(task);
+    if (!unitDays.has(unitKey)) unitDays.set(unitKey, new Set());
+    unitDays.get(unitKey)!.add(task.date);
+    const key = pairKey(task.deadlineId, unitKey);
     const previous = lastPass.get(key);
     if (!previous || task.date > previous.date || (task.date === previous.date && interval.end > previous.end)) {
       lastPass.set(key, { date: task.date, end: interval.end });
@@ -197,16 +236,16 @@ export function generatePlan(input: PlanInput): PlanResult {
   for (const deadline of upcoming) {
     const coef = subjectById.get(deadline.subjectId)?.coef ?? 1;
     const score = (deadline.weight * coef) / Math.max(1, daysBetween(today, deadline.date));
-    for (const fiche of scopeFiches(deadline, input.fiches)) {
-      const done = handled.get(pairKey(deadline.id, fiche.id)) ?? new Set<Pass>();
+    for (const unit of revisionUnits(deadline, input.fiches, input.chapters)) {
+      const done = handled.get(pairKey(deadline.id, unit.key)) ?? new Set<Pass>();
       for (const { pass, target } of planPasses(deadline.date, today, done)) {
         candidates.push({
-          id: taskId(deadline.id, fiche.id, pass),
+          id: 'chapterId' in unit.ref ? chapterTaskId(deadline.id, unit.ref.chapterId, pass) : taskId(deadline.id, unit.ref.ficheId, pass),
           deadline,
-          fiche,
+          unit,
           pass,
           target,
-          duration: passDuration(fiche.status, pass, settings),
+          duration: passDuration(unit.status, pass, settings, unit.factor),
           score,
         });
       }
@@ -257,8 +296,8 @@ export function generatePlan(input: PlanInput): PlanResult {
   const placed: RevisionTask[] = [];
   const missing = new Map<string, number>();
   for (const candidate of candidates) {
-    const { deadline, fiche, duration } = candidate;
-    const known = lastPass.get(pairKey(deadline.id, fiche.id));
+    const { deadline, unit, duration } = candidate;
+    const known = lastPass.get(pairKey(deadline.id, unit.key));
     // A later pass never goes before an earlier one of the same fiche for the same deadline
     // (unless that earlier pass was already done after this pass's target date).
     const previous = known && known.date <= candidate.target ? known : undefined;
@@ -268,7 +307,7 @@ export function generatePlan(input: PlanInput): PlanResult {
     // First try to keep passes of the same fiche on different days, then accept the same day.
     for (const spread of [true, false]) {
       for (let day = candidate.target; day >= lowestDay && !slot; day = addDays(day, -1)) {
-        if (spread && ficheDays.get(fiche.id)?.has(day)) continue;
+        if (spread && unitDays.get(unit.key)?.has(day)) continue;
         const cap = isWeekendDate(day) ? settings.maxMinutesPerDayWeekend : settings.maxMinutesPerDayWeek;
         if ((usedMinutes.get(day) ?? 0) + duration > cap) continue;
         const earliestStart = previous && previous.date === day ? previous.end : 0;
@@ -287,7 +326,7 @@ export function generatePlan(input: PlanInput): PlanResult {
     const task: RevisionTask = {
       id: candidate.id,
       deadlineId: deadline.id,
-      ficheId: fiche.id,
+      ...unit.ref,
       date: slot.date,
       start: fromMinutes(slot.interval.start),
       end: fromMinutes(slot.interval.end),
@@ -319,6 +358,7 @@ export function buildPlanInput(data: AppData, today: string, now?: string): Plan
     now,
     deadlines: data.deadlines,
     fiches: data.fiches,
+    chapters: data.chapters,
     subjects: data.subjects,
     busySlots: data.busySlots,
     manualBlocks: data.manualBlocks,
@@ -365,10 +405,10 @@ export function activeAlerts(alerts: PlanAlert[], deadlines: Deadline[], today: 
   return alerts.filter((a) => (dateOf.get(a.deadlineId) ?? '') >= today);
 }
 
-/** Upcoming deadlines whose scope has no fiche: nothing can be planned for them. */
-export function deadlinesWithoutFiches(deadlines: Deadline[], fiches: Fiche[], today: string): Deadline[] {
+/** Upcoming deadlines with nothing to revise (no fiche, or no chapter left): nothing can be planned for them. */
+export function deadlinesWithoutFiches(deadlines: Deadline[], fiches: Fiche[], today: string, chapters: Chapter[] = []): Deadline[] {
   return deadlines
-    .filter((d) => d.date >= today && scopeFiches(d, fiches).length === 0)
+    .filter((d) => d.date >= today && revisionUnits(d, fiches, chapters).length === 0)
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
 
@@ -386,10 +426,21 @@ export function planFingerprint(data: AppData): string {
   const s = data.settings;
   const relevant = [
     data.deadlines
-      .map((d) => [d.id, d.subjectId, d.date, d.startTime ?? '', d.durationMin ?? 0, d.weight, [...d.ficheIds].sort().join(',')])
+      .map((d) => [
+        d.id,
+        d.subjectId,
+        d.date,
+        d.startTime ?? '',
+        d.durationMin ?? 0,
+        d.weight,
+        [...d.ficheIds].sort().join(','),
+        // V2.1, only when used so that older plans keep their fingerprint.
+        ...(d.chapterIds && d.chapterIds.length > 0 ? [[...d.chapterIds].sort().join(',')] : []),
+      ])
       .map((parts) => parts.join('|'))
       .sort(),
     data.fiches.map((f) => `${f.id}|${f.subjectId}|${f.status}`).sort(),
+    ...(data.chapters.length > 0 ? [data.chapters.map((c) => `${c.id}|${c.subjectId}|${c.status}`).sort()] : []),
     data.subjects.map((x) => `${x.id}|${x.coef}`).sort(),
     data.busySlots
       .map((b) => {
@@ -415,6 +466,8 @@ export function planFingerprint(data: AppData): string {
     );
   }
   if (s.referenceEvenWeek && data.busySlots.some((b) => b.weeks)) relevant.push([s.referenceEvenWeek]);
+  // Added in version 7, only when used so that older plans keep their fingerprint.
+  if (s.parityByWeekNumber && data.busySlots.some((b) => b.weeks)) relevant.push(['parity-by-week-number']);
   // Planner preferences (P2-M6), only when used so that older plans keep their fingerprint.
   if (s.dayStartWeekend || s.breakMin || s.afterSportMin || s.preferredWindow || s.replanMissed) {
     relevant.push([

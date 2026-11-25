@@ -145,6 +145,7 @@ Voir §11.
 | Validation | zod ^4.6.7 (locale française) |
 | Dates | date-fns ^4.4.0 (locale `fr`) |
 | Animations | framer-motion ^14.14.0 |
+| Formules | katex ^0.19.1 (+ son extension `mhchem` pour la chimie), chargé à la demande, hors du JS initial (V2.1) |
 | Police | @fontsource-variable/manrope ^5.3.0 (fichier latin seul, auto-hébergé, V2) |
 | Icônes | lucide-react ^1.75.0 |
 | PWA | vite-plugin-pwa ^1.3.0 (Workbox) |
@@ -235,12 +236,13 @@ Source : [`src/lib/schemas.ts`](../src/lib/schemas.ts). Tous les objets sont **s
 |---|---|---|
 | `Subject` (matière) | `id`, `name`, `color`, `coef`, `teacherId?` | couleur `#RRGGBB` ; coef > 0 et ≤ 100 |
 | `TeacherProfile` (profil de prof) | `id`, `name`, `subjectId`, `expectations[]`, `pitfalls[]`, `methodNotes` (Markdown), `updatedAt` | un profil par matière, relié par `Subject.teacherId` |
-| `Fiche` | `id`, `subjectId`, `title`, `courseDate`, `contentMd`, `tags[]`, `status`, `lastReviewedAt?` | `status` : `a_revoir`, `moyen` ou `maitrise` |
-| `Deadline` (échéance) | `id`, `subjectId`, `title`, `type`, `date`, `startTime?`, `durationMin?`, `weight`, `ficheIds[]` | `type` : `DS`, `composition`, `bac_blanc`, `oral`, `autre` ; `weight` : 1, 2 ou 3 ; `ficheIds` vide = toutes les fiches de la matière |
+| `Chapter` (chapitre, V2.1) | `id`, `subjectId`, `number?`, `title`, `startDate?`, `contentMd` (cours complet), `status`, `lastReviewedAt?` | `number` entier de 0 à 99 (ordre de l'année) ; `status` comme les fiches |
+| `Fiche` | `id`, `subjectId`, `title`, `courseDate`, `contentMd`, `tags[]`, `status`, `lastReviewedAt?`, `chapterId?` | `status` : `a_revoir`, `moyen` ou `maitrise` ; `chapterId` = chapitre où elle est rangée (V2.1) |
+| `Deadline` (échéance) | `id`, `subjectId`, `title`, `type`, `date`, `startTime?`, `durationMin?`, `weight`, `ficheIds[]`, `chapterIds?` | `type` : `DS`, `composition`, `bac_blanc`, `oral`, `autre` ; `weight` : 1, 2 ou 3 ; `ficheIds` vide = toutes les fiches de la matière |
 | `BusySlot` (créneau fixe) | `id`, `weekday`, `start`, `end`, `kind`, `label`, `subjectId?` | `weekday` 1 (lundi) à 7 ; `kind` : `cours`, `sport`, `autre` ; `start` < `end` |
 | `ManualBlock` (indisponibilité ponctuelle) | `id`, `date`, `start`, `end`, `label` | `start` < `end` |
 | `Settings` (réglages) | `dayStart`, `dayEnd`, `maxMinutesPerDayWeek`, `maxMinutesPerDayWeekend`, `sessionMinMin`, `sessionMaxMin`, `baseMinutesPerFiche`, `lastExportAt?` | valeurs par défaut : 07:30, 21:30, 120, 240, 20, 45, 30 ; `dayStart` < `dayEnd` ; session min ≤ max |
-| `RevisionTask` (séance) | `id`, `deadlineId`, `ficheId`, `date`, `start`, `end`, `pass`, `done`, `pinned?` | `pass` : 1, 2 ou 3 ; `pinned` = placée à la main, gardée par le planificateur |
+| `RevisionTask` (séance) | `id`, `deadlineId`, `ficheId?` ou `chapterId?` (exactement un des deux, V2.1), `date`, `start`, `end`, `pass`, `done`, `pinned?` | `pass` : 1, 2 ou 3 ; `pinned` = placée à la main, gardée par le planificateur |
 | `SlotException` (exception de créneau) | `id`, `slotId`, `date`, `action`, `start?`, `end?`, `label?` | `action` : `skip` (pas ce jour-là) ou `override` (autres horaires ce jour-là, `start` < `end`) ; une par créneau et par date |
 | `Holiday` (vacances) | `id`, `label`, `start`, `end` | bornes incluses ; les créneaux `cours` et `schoolDaysOnly` n'ont pas lieu pendant la période |
 | `CalendarEvent` (événement d'agenda) | `id`, `title`, `date`, `start?`, `end?`, `category`, `recurrence?`, `blocksRevision`, `subjectId?`, `done?`, `notes?` | `category` : `perso`, `rdv`, `sortie`, `anniversaire`, `devoir`, `autre` ; `recurrence` : `{ freq: weekly \| monthly \| yearly, until? }` ; `end` exige `start` ; un devoir = catégorie `devoir` |
@@ -248,21 +250,26 @@ Source : [`src/lib/schemas.ts`](../src/lib/schemas.ts). Tous les objets sont **s
 
 Ajouts de la phase 2 sur les entités existantes : `BusySlot.schoolDaysOnly?` (pas pendant les vacances, ex. trajet) et `BusySlot.weeks?` (`paire` / `impaire`) ; `Settings.referenceEvenWeek?` (un jour d'une semaine paire ; sans lui, une semaine paire fixe (lundi 2026-01-05) sert de référence : même parité que le numéro ISO jusqu'à fin 2026, alternance sans rupture ensuite).
 
+Chapitres (V2.1, `SCHEMA_VERSION` 8, 2026-11-25) : nouvelle collection `chapters` (vide au départ) ; `Fiche.chapterId?` range une fiche dans un chapitre ; `Deadline.chapterIds?` = chapitres au programme : non vide, l'échéance se révise **chapitre par chapitre** (§6.1), sinon par fiches comme avant ; une séance révise une fiche (`ficheId`) ou un chapitre entier (`chapterId`). Logique pure : [`chapters.ts`](../src/features/chapters/chapters.ts) (tri, libellé « Ch4 – … », programme suggéré depuis le dernier DS, cible d'une séance).
+
+Parité par numéro de semaine (`SCHEMA_VERSION` 7, 2026-11-25) : `Settings.parityByWeekNumber?` (booléen). Quand il vaut `true`, la parité suit le numéro de semaine ISO, alignée sur `referenceEvenWeek` (les semaines dont le numéro a la même parité que la référence sont paires) : après une année de 53 semaines, deux semaines de suite ont la même parité au Nouvel An, comme au lycée de Romain (« paire » le 14/12/2026 et le 04/01/2027). Absent = alternance chaque semaine, comme avant. Réglage : Paramètres → Calendrier scolaire → « Suivre le numéro de semaine » ; logique : `weekParity` et `referenceForParity` ([`dates.ts`](../src/lib/dates.ts)).
+
 Préférences du planificateur (P2-M6, `SCHEMA_VERSION` 6), toutes facultatives dans `Settings` : `dayStartWeekend?` (début de journée le samedi et le dimanche), `breakMin?` (pause entre deux séances), `afterSportMin?` (temps libre après chaque créneau de sport), `preferredWindow?` (`{ start, end }`, plage où les séances vont d'abord), `replanMissed?` (reproposer les séances manquées). Absentes = comportement d'avant.
 
 Format des valeurs : dates `YYYY-MM-DD` (vérifiées comme vraies dates), heures `HH:mm` sur 24 h, identifiants non vides (160 caractères maximum).
 
 Données dérivées, dans [`data.ts`](../src/store/data.ts) :
-- `AppData` regroupe les 11 collections (`subjects`, `teachers`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, `slotExceptions`, `holidays`, `events`, `journal`) et `settings` : c'est ce qui est exporté.
+- `AppData` regroupe les 12 collections (`subjects`, `teachers`, `chapters`, `fiches`, `deadlines`, `busySlots`, `manualBlocks`, `revisionTasks`, `slotExceptions`, `holidays`, `events`, `journal`) et `settings` : c'est ce qui est exporté.
 - `PlanMeta` = `{ generatedAt, alerts: { deadlineId, missingMin }[], fingerprint }` décrit la dernière génération du planning. Il est persisté mais **pas exporté**.
 
 ### §5.2 Relations et suppressions en cascade ([`operations.ts`](../src/store/operations.ts))
 - **Supprimer une matière** supprime ses fiches, son profil de prof, ses échéances et les séances qui en dépendent ; les créneaux fixes et les événements qui la citaient perdent leur `subjectId`.
 - **Supprimer un créneau fixe** supprime ses exceptions.
 - **Supprimer une fiche** la retire du périmètre des échéances et supprime ses séances.
+- **Supprimer un chapitre** (V2.1) garde ses fiches (elles ne sont plus rangées), le retire du programme des échéances et supprime ses séances. Supprimer une matière supprime aussi ses chapitres.
 - **Supprimer une échéance** supprime ses séances.
 - **Enregistrer un profil de prof** remplit `Subject.teacherId` ; supprimer le profil le vide.
-- **Cocher une séance** marque aussi la fiche comme révisée aujourd'hui (`lastReviewedAt`) ; la décocher ne touche pas à la fiche.
+- **Cocher une séance** marque aussi sa fiche ou son chapitre comme révisé aujourd'hui (`lastReviewedAt`) ; la décocher n'y touche pas.
 
 ### §5.3 Identifiants
 - **Créés dans l'interface** : `newId(libellé)` donne un slug suivi de 8 caractères aléatoires (`histoire-geo-1a2b3c4d`), via [`ids.ts`](../src/lib/ids.ts).
@@ -270,7 +277,7 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 - **Séances** : id déterministe `${deadlineId}__${ficheId}__p${pass}`, stable d'une régénération à l'autre.
 
 ### §5.4 Persistance ([`migrations.ts`](../src/store/migrations.ts), [`useAppStore.ts`](../src/store/useAppStore.ts))
-- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **6** : 2 = exceptions et séances épinglées, 3 = vacances et parité, 4 = événements, 5 = journal, 6 = préférences du planificateur).
+- Zustand `persist` dans localStorage, sous la clé `dashboard-cours:v1`, avec `version: SCHEMA_VERSION` (actuellement **8** : 2 = exceptions et séances épinglées, 3 = vacances et parité, 4 = événements, 5 = journal, 6 = préférences du planificateur, 7 = parité par numéro de semaine, 8 = chapitres).
 - Sont enregistrées les données (`AppData`) et `planMeta` (`partialize`), jamais les actions.
 - `migrate(persisted, fromVersion)` repart des valeurs par défaut, reprend chaque collection présente, complète `settings`, valide `planMeta` et ignore les clés inconnues.
 - Une sauvegarde est un export JSON au format d'import (§6.2), nommé `dashboard-AAAA-MM-JJ.json`.
@@ -302,6 +309,8 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 ### §6.1 Le planificateur ([`planner.ts`](../src/features/planner/planner.ts))
 Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePlan(input) → { tasks, alerts }`.
 - **Entrée** : `PlanInput` = `today`, `now?` (heure actuelle `HH:mm`), `deadlines`, `fiches`, `subjects`, `busySlots`, `manualBlocks`, `settings`, `existingTasks`.
+
+**Unités de révision (V2.1)** : une échéance dont `chapterIds` n'est pas vide se révise **chapitre par chapitre** (un chapitre compte pour `CHAPTER_FACTOR` = 2 fiches dans le calcul des durées, toujours bornées par les séances min. et max.) ; sinon, par fiches comme avant. Ids stables : `<échéance>__<fiche>__p<passe>` et `<échéance>__chapitre-<chapitre>__p<passe>`. Les empreintes du planning ne changent pas tant qu'aucun chapitre n'existe.
 
 **Règles (SPEC §6, et ce que le code fait en plus)**
 1. **Temps libre d'un jour** : fenêtre `[dayStart, dayEnd]`, moins :
@@ -365,14 +374,19 @@ Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePl
 - Le **contexte** (`buildChatContext`, [`chatContext.ts`](../src/features/importer/chatContext.ts)) est un texte à copier depuis l'écran Importer. Il liste les matières (id, coefficient, prof), les profils, les 60 fiches les plus récentes (id, titre, matière, statut) et les échéances à venir (id, périmètre). Il est à coller avant chaque demande au chat.
 - **Boucle de correction** : quand un bloc est refusé, le bouton « Copier les erreurs pour Claude » prépare un message à recoller dans le chat.
 
+- **Demander conseil (V2.1-d)** : la carte « Demander conseil à Claude » copie le contexte, puis un **bilan d'activité** (`buildActivityReport`, pur et testé) : séances faites et manquées des 14 derniers jours (par matière), séances manquées à rattraper, chapitres jamais révisés ou pas depuis 14 jours, préparation des 6 prochaines échéances (programme, maîtrise, séances faites), planning des 7 prochains jours et 3 derniers bilans du soir (500 caractères chacun), suivis d'une question prête (« Que réviser ce soir ? », « Bilan de la semaine », « Préparer la prochaine échéance »). Rien n'est envoyé : l'utilisateur colle le texte dans son Projet. Un accès direct de Claude aux données demandera un serveur (V3).
+
 ### §6.4 Le Markdown ([`markdown.ts`](../src/lib/markdown.ts) et [`Markdown.tsx`](../src/ui/Markdown.tsx))
 - Parseur maison : il produit un arbre, ensuite rendu en éléments React. **Aucun HTML brut** n'est interprété : `<script>` reste du texte.
 - **Pris en charge** :
   - titres, paragraphes, gras, italique (sans confondre `2 * 3` ou `snake_case`), code ;
   - liens, seulement en `http(s)` et `mailto` ;
   - listes à puces et numérotées (avec profondeur d'indentation), citations, blocs de code, séparateurs, tableaux ;
-  - caractères échappés.
-- **Non pris en charge** : formules mathématiques, images, listes complexes à plusieurs paragraphes (§11, n° 7 ; §14 Q4).
+  - caractères échappés ;
+  - **formules LaTeX** (V2.1) : `$…$` ou `\(…\)` dans le texte, `$$…$$` ou `\[…\]` pour une formule centrée (sur une ou plusieurs lignes), chimie avec `\ce{…}`. « 5 $ » et `\$` restent du texte ; rien n'est lu comme formule dans le code.
+- **Rendu des formules** ([`MathTex.tsx`](../src/ui/MathTex.tsx)) : KaTeX (+ `mhchem`) et sa feuille de style sont chargés au premier affichage d'une formule (morceau séparé, en précache pour le hors-ligne). Seule exception à « aucun HTML » : le balisage produit par KaTeX lui-même, avec `trust: false` (pas de `\href`, `\url` ni commande HTML) ; jamais le HTML d'une fiche. Sortie HTML + MathML (lecteurs d'écran). Avant le chargement, la source TeX reste lisible.
+- **Import** : en JSON, un antislash simple abîme une formule sans erreur (`\frac` devient un saut de page + « rac »). L'aperçu d'import le signale (`hasBrokenFormula`) et une erreur JSON d'échappement l'explique ; la consigne du chat demande des antislashs doublés.
+- **Non pris en charge** : images, listes complexes à plusieurs paragraphes (§11, n° 7).
 
 ### §6.5 Exemples et leur test
 [`docs/examples`](examples) contient :
@@ -693,7 +707,7 @@ Les propositions de modèle de données ci-dessous sont **à confirmer au début
 | Évolution | Proposition |
 |---|---|
 | **Vacances scolaires** | Liste de périodes `{ id, label, start, end }` saisies à la main (ou importées). Pendant une période, les créneaux de type `cours` ne s'appliquent plus, ni ceux marqués « jour de cours », comme les trajets (champ `BusySlot.schoolDaysOnly?`). Le planificateur utilise donc ce temps libre. Un bandeau « Vacances » s'affiche dans la grille |
-| **Semaines paires / impaires** | `BusySlot.weeks?: 'paire' \| 'impaire'`, plus un réglage « une semaine paire de référence » (date d'un lundi). La parité d'une semaine se calcule à partir de cette référence, car les établissements ne suivent pas tous la numérotation ISO |
+| **Semaines paires / impaires** | `BusySlot.weeks?: 'paire' \| 'impaire'`, plus un réglage « une semaine paire de référence » (date d'un lundi). La parité d'une semaine se calcule à partir de cette référence, car les établissements ne suivent pas tous la numérotation ISO ; depuis la version 7, la case « Suivre le numéro de semaine » la fait suivre le numéro ISO (parité répétée au Nouvel An après une année de 53 semaines) |
 | **Préférences horaires du planificateur** | Début de journée le week-end, pause entre deux séances, délai après le sport, plages préférées. Placement « dans la plage préférée d'abord » au lieu de « au plus tôt » |
 | **Séances manquées** | Option « replanifier les séances non faites des N derniers jours » : ces séances ne sont plus considérées comme traitées |
 | **Décision Markdown** | Garder le moteur maison, ou passer à react-markdown (+ formules : remark-math et KaTeX) (§14 Q4) |
@@ -735,13 +749,13 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 | 4 | ~~Séances manquées non replanifiées~~ | — | Réglé par P2-M6 : option « Reproposer les séances manquées » |
 | 5 | Planning régénéré seulement à la demande | Il peut être périmé (un bandeau le signale) | Choix assumé (§13) ; régénération proposée après chaque import |
 | 6 | Données liées à un navigateur et à un appareil | Perte si le cache est vidé ou si l'on change d'appareil | Export + rappel + `storage.persist()` ; §10.4 (sauvegarde auto, synchronisation) |
-| 7 | Markdown maison limité | Ni formules, ni images, ni listes complexes | §14 Q4 ; idée n° 13 |
+| 7 | Markdown maison limité | Ni images, ni listes complexes (les formules sont gérées depuis la V2.1) | §14 Q4 ; idée n° 13 |
 | 8 | Créneaux gérés seulement par des formulaires sous la grille | Peu pratique | §10.1 |
 | 9 | Échéance sans heure | Le planificateur ne bloque aucune plage ce jour-là ; elle apparaît seulement dans l'en-tête du jour | Le formulaire l'explique depuis V1-F (« bloque ce créneau », « 60 min si vide ») ; aucune séance n'est placée le jour J, sauf pour une échéance du jour |
 | 10 | ~~Mise à jour PWA silencieuse~~ | — | Réglé le 2026-11-23 : bandeau « Nouvelle version disponible » + Recharger ([`UpdateNotice.tsx`](../src/app/UpdateNotice.tsx)) |
 | 11 | Agenda semaine et mois sur téléphone | Depuis la V2, la navigation et les écrans sont adaptés au téléphone (barre du bas, 390 px sans débordement), mais les vues semaine et mois de l'Agenda défilent encore dans leur cadre | V3.1 (P2-M16) |
 | 12 | Pas de tests de bout en bout ni de tests visuels automatiques | Les régressions visuelles sont vues par des captures Playwright lancées à la main (V2 : navigateur préinstallé de la session cloud, aucun ajout à `package.json`) | Ajouter un script de captures au dépôt si le besoin revient |
-| 13 | Bundle JS unique d'environ 680 kB (212 kB gzip) depuis la V2 | Premier chargement plus lourd (Vite affiche un avertissement) | Découpage par écran (`React.lazy`) écarté en V2 : il obligeait à réécrire une soixantaine de tests de parcours synchrones ; à faire avec la V3 |
+| 13 | Bundle JS unique de 711 kB (222 kB gzip) depuis la V2.1, soit +10,8 % par rapport à la V1 (KaTeX est à part, chargé à la demande) | Premier chargement plus lourd (Vite affiche un avertissement) | Découpage par écran (`React.lazy`) écarté en V2 : il obligeait à réécrire une soixantaine de tests de parcours synchrones ; à faire avec la V3 |
 | 14 | ~~`formatIssues` inutilisé~~ | — | Réglé le 2026-11-23 : supprimé |
 | 15 | ~~`PROMPT_DEMARRAGE.md` périmé~~ | — | Réglé le 2026-11-19 : fichier supprimé |
 | 16 | Écarts avec la SPEC | — | Voir la liste ci-dessous |
@@ -762,6 +776,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 **Versions** (2026-11-23) : les identifiants de jalons ne changent pas, ils sont rangés par version.
 - **V1** = phase 1 (M0 à M8) + P2-M1 à P2-M5 + correctifs + finitions (V1-F). P2-M6 (V1.1) est livré avec elle, dans la même PR.
 - **V2** = refonte graphique premium en un bloc (P2-M7 à P2-M9) : thèmes clair et sombre manuels, animations, illustrations, interface déjà adaptée aux petits écrans. **Sans rien à ressaisir** : elle ne touche ni au store, ni aux schémas, ni à `persist` (§5.5).
+- **V2.1** (2026-11-25, demandes de Romain après usage) : V2.1-a formules (KaTeX, P2-M11 avancé) ; V2.1-b chapitres (cours complet, fiches rattachées) ; V2.1-c échéances par chapitres et planning par chapitre ; V2.1-d lien plus riche avec Claude (contexte et bilan). La V3 vient ensuite.
 - **V3** = stockage en ligne, comptes et synchronisation (P2-M14, P2-M15) : retrouver ses données sur plusieurs ordinateurs et navigateurs (§14 Q6, Q15).
 - **V3.1** = téléphone (P2-M16) : Agenda semaine et mois repensés, installation de l'app, export .ics (§14 Q3), lien avec le calendrier de l'iPhone. Faite **après** la synchronisation, puisque sans elle le téléphone n'aurait pas les données.
 - **V4** = idées validées (P2-M10 à P2-M13), à replacer selon le calendrier Parcoursup (§14 Q16).
@@ -788,9 +803,13 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M6** — Préférences du planificateur et séances manquées | V1.1 | Début de journée le week-end, pauses, délai après le sport, plages préférées ; replanification optionnelle des séances manquées | Tests : aucune séance avant l'heure de début du week-end, une pause respectée entre deux séances, une séance manquée reproposée si l'option est active | — | **fait** (2026-11-23, branche `v1-finitions`) |
 | **P2-M7** — Refonte : direction artistique et fondations | V2 | Palettes claire et sombre en variables CSS, thème manuel (clé `dashboard-cours:theme`, script anti-flash), police auto-hébergée, échelle typographique, élévation, rayons, règles de mouvement ; direction consignée en §9. **Plus de moodboard à faire valider** (2026-11-24) | Contrastes testés dans les deux thèmes ; lint, tests (301) et build verts ; `frozenBackup.test.ts` vert ; aucun changement du store | P2-M6 | **fait** (2026-11-24, `6657078`, PR n° 4) |
 | **P2-M8** — Refonte : composants `src/ui` v2 et animations | V2 | Composants refaits sans changer leur interface ; `Stagger`, `AnimatedNumber`, `AnimatedBars` (rejouable au clic), anneau et barres de progression, effets de survol, transition entre pages ; coque : navigation latérale et barre du bas | Tests des composants à logique ; mouvement réduit respecté ; survol réservé aux pointeurs précis ; JS initial +10 % au plus | P2-M7 | **fait** (2026-11-24, `f4eef62`, `158ae83`) |
-| **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | **fait, validé par Romain** (2026-11-24, `279545d`, `efcb22a`, `ae4d0c5`) |
+| **P2-M9** — Refonte : écrans | V2 | Tous les écrans (Aujourd'hui avec bandeau et compteurs, Agenda, Planning, Échéances, Matières et fiches, Importer, Paramètres), illustrations des états vides, barres et anneaux sur les données existantes ; puis retouches après le retour de Romain (même PR) | Écrans vus dans les deux thèmes à 1280 × 800 et 390 × 844 ; hors-ligne et mise à jour intacts ; `docs/journal-v2.md` avec la liste de contrôle ; Romain valide l'aperçu | P2-M8 | **fait** (2026-11-24, `279545d`, `efcb22a`, `ae4d0c5`, PR n° 4 mergée) |
+| **V2.1-a** — Formules | V2.1 | KaTeX (+ mhchem) à la demande, alerte d'import sur les antislashs, consigne du chat en LaTeX | Fractions, racines, vecteurs et équations chimiques lisibles dans les deux thèmes ; tests | V2 | **fait** (2026-11-25, `a75b26e`) |
+| **V2.1-b** — Chapitres | V2.1 | Collection `chapters` (cours complet, maîtrise), fiches rangées, écrans Chapitre et Matière, import / export, `SCHEMA_VERSION` 8 | Migration testée ; test figé vert ; un chapitre se crée, se rédige et se supprime sans perdre ses fiches | V2.1-a | **fait** (2026-11-25, `461398e`) |
+| **V2.1-c** — Échéances par chapitres | V2.1 | Programme d'un DS choisi chapitre par chapitre (pré-coché depuis le dernier DS), maîtrise réglée sur place, planning par chapitre, préparation en chapitres | Parcours testé ; annulation en une étape ; planning par chapitre | V2.1-b | **fait** (2026-11-25) |
+| **V2.1-d** — Lien avec Claude | V2.1 | Carte « Demander conseil à Claude » (Aujourd'hui, Importer) : contexte + révisions faites et manquées (14 jours), chapitres pas revus, préparation des échéances, planning (7 jours), bilans du soir, et trois questions prêtes ; prompts du soir pour les chapitres | Texte testé ligne à ligne ; copie testée ; rien ne quitte l'appareil sans l'utilisateur | V2.1-c | **fait** (2026-11-25) |
 | **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | V4 | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
-| **P2-M11** — Formules mathématiques (idée 13) | V4 | Rendu KaTeX dans les fiches (dépendance à confirmer au lancement) | À définir au lancement | — | à faire |
+| **P2-M11** — Formules mathématiques (idée 13) | V2.1 | Rendu KaTeX dans les fiches (dépendance validée par Romain le 2026-11-25) | Fractions, racines, vecteurs, chimie lisibles ; consigne du chat en LaTeX | — | **fait** (V2.1-a, 2026-11-25) |
 | **P2-M12** — Mode séance (idée 3) | V4 | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
 | **P2-M13** — Parcoursup (idée 1) | V4 | Vœux, dates clés, documents, rappels | À définir | — | à faire |
 | **P2-M14** — Stockage en ligne et comptes (cadrage puis construction) | V3 | Choix du service (§14 Q15), connexion sans mot de passe, un espace par utilisateur, règles de sécurité, données personnelles protégées ; **première synchronisation sans écraser les données locales** | Un compte vide retrouve les données envoyées depuis un autre navigateur ; accès refusé à un autre utilisateur (test) ; données locales intactes ; plan de cadrage validé avant de coder | P2-M9 conseillé | à cadrer |
@@ -844,6 +863,7 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-19 | `PROMPT_DEMARRAGE.md` supprimé | Périmé (§14 Q14) | Fait |
 | 2026-11-24 | Identité V2 bleu → violet → rouge, avec le rouge de la marque (framboise) distinct du rouge d'urgence (vermillon) | Goût de Romain (bleu et rouge ensemble, un peu de violet pour adoucir) ; le rouge signale déjà l'urgence dans l'app | En vigueur |
 | 2026-11-24 | V2 validée telle quelle : thème sombre par défaut, bandeau d'accueil toujours sombre, barre du bas à cinq entrées + « Plus » | Aperçu Vercel regardé par Romain, aucune retouche demandée | En vigueur |
+| 2026-11-25 | Parité des semaines : réglage facultatif « Suivre le numéro de semaine » (numéro ISO aligné sur la semaine de référence), inactif par défaut | Le lycée de Romain repart en « paire » le 04/01/2027 après le 14/12/2026 « paire » ; l'alternance simple se décalait après Noël | En vigueur |
 
 ---
 
@@ -854,7 +874,7 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | Q1 | L'Agenda remplace-t-il l'écran Semaine ? | **Oui** : un seul écran Agenda (vues mois, semaine, jour, liste), dont la vue semaine est la grille actuelle ; `/semaine` y mène | P2-M4 |
 | Q2 | Les événements de l'agenda bloquent-ils le temps de révision ? | **Oui par défaut** pour les événements avec horaire, avec une case « ne bloque pas » | P2-M4 |
 | Q3 | Faut-il un export vers le calendrier du téléphone (.ics) ? | **Oui**, en petit jalon après l'Agenda (fichier généré localement) | après P2-M5 |
-| Q4 | Garder le moteur Markdown maison ou passer à react-markdown ? Afficher des formules ? | Garder le moteur maison, mais **ajouter les formules (KaTeX)** rapidement : très utile pour les fiches de maths et de physique. C'est une dépendance à valider | idée 13 |
+| Q4 | Garder le moteur Markdown maison ou passer à react-markdown ? Afficher des formules ? | **Tranché le 2026-11-25** : moteur maison conservé, formules avec KaTeX (dépendance validée par Romain), chargé à la demande | idée 13 |
 | Q5 | Popover, menus et glisser-déposer : faits maison ou bibliothèque ? | Maison pour le popover, le menu et les messages ; bibliothèque (dnd-kit par exemple) seulement si le glisser-déposer maison est fragile au tactile ou au clavier | P2-M1, P2-M2 |
 | Q6 | Synchroniser PC et téléphone ? Avec ou sans serveur ? | **Tranché le 2026-11-24** : avec un serveur, en V3 (comptes, stockage en ligne, copie locale conservée) ; le téléphone suit en V3.1. Détails en Q15 | P2-M14 |
 | Q7 | Vacances : saisie manuelle ou calendrier officiel ? | Saisie manuelle des périodes (et import JSON), pas d'appel réseau | P2-M3 |
@@ -916,3 +936,8 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-24 | Plan de la V2 (refonte en un bloc, thèmes clair et sombre manuels, animations, illustrations, police) et de la suite : V3 = stockage et comptes, V3.1 = téléphone, V4 = idées ; §1, §10.3, §12, §13, §14 (Q6, Q10, Q15, Q16) ; prompt de la mission : `prompts-et-consignes/06-prompt-v2-refonte.md` | Claude |
 | 2026-11-24 | V2 livrée en PR n° 4 (P2-M7 à P2-M9) : palettes claire et sombre en variables CSS, thème manuel (`dashboard-cours:theme`, sombre par défaut), police Manrope, composants `src/ui` refaits, composants d'animation, coque avec barre du bas, bandeau d'accueil, graphiques et illustrations ; §4.1, §4.2, §7.4, §9, §11, §12 ; détail dans [`journal-v2.md`](journal-v2.md). Police choisie : Manrope, grotesque géométrique très lisible en petit, avec chiffres tabulaires, qui n'est ni Inter ni la police système | Claude |
 | 2026-11-24 | V2, demande de Romain en cours de mission : identité bleu → violet → rouge (au lieu de menthe et pêche), fond noir teinté indigo, icônes refaites ; rouge de la marque séparé du rouge d'urgence (§9.1, §13) | Claude |
+| 2026-11-25 | Parité par numéro de semaine (`Settings.parityByWeekNumber`, `SCHEMA_VERSION` 7, migration et tests) ; mise en page de la carte Calendrier scolaire sur téléphone ; §5.1, §5.4, §10.4, §13 | Claude |
+| 2026-11-25 | V2.1-a : formules LaTeX (KaTeX + mhchem à la demande), alerte d'import sur les antislashs, consigne du chat en LaTeX, exemple 03 réécrit ; §4.1, §6.4, §11, §12, §14 Q4 | Claude |
+| 2026-11-25 | V2.1-b : chapitres (cours complet, statut de maîtrise, fiches rangées), `SCHEMA_VERSION` 8 et migration, planificateur par unités (fiche ou chapitre), import et export, contexte pour Claude, écrans Chapitre et Matière, exemple `06-chapitres.json`, consigne du chat ; test figé adapté à la nouvelle collection vide (données V1 toujours comparées à l'identique) ; §5.1, §5.2, §5.4, §6.1 | Claude |
+| 2026-11-25 | V2.1-c : programme des échéances par chapitres (suggestion depuis le dernier DS, maîtrise réglée dans le formulaire, enregistrement et annulation en une étape), préparation et description du programme en chapitres ; §12 (lignes V2.1) | Claude |
+| 2026-11-25 | V2.1-d : « Demander conseil à Claude » ([`coach.ts`](../src/features/importer/coach.ts), [`CoachCard.tsx`](../src/features/importer/CoachCard.tsx)) ; prompts du soir 0 (cours complet d'un chapitre) et 8 (conseil) ; §6.3, §12 | Claude |

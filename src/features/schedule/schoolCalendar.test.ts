@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, weekParity } from '../../lib/dates';
+import { addDays, referenceForParity, weekdayOf, weekParity } from '../../lib/dates';
 import { DEFAULT_SETTINGS, type BusySlot, type Holiday } from '../../lib/schemas';
 import { makeData, makeDeadline, makeFiche } from '../../test/fixtures';
 import { generatePlan, buildPlanInput, planFingerprint } from '../planner/planner';
@@ -93,5 +93,62 @@ describe('planner and holidays', () => {
     const data = makeData({ busySlots: [lycee, gym] });
     expect(planFingerprint({ ...data, holidays: [] })).toBe(planFingerprint(data));
     expect(planFingerprint({ ...data, holidays: [toussaint] })).not.toBe(planFingerprint(data));
+  });
+});
+
+// Romain's school (2026-2027): « paire » on 30/11/2026 and 14/12/2026, then « paire » again on 04/01/2027
+// after the Christmas break, because it counts with the ISO week number (2026 has 53 weeks).
+describe('week parity from the week number', () => {
+  const REFERENCE = '2026-11-30'; // ISO week 49, « paire » at school
+
+  it('follows the ISO week number, aligned on the reference week', () => {
+    expect(weekParity('2026-11-27', REFERENCE, true)).toBe('impaire'); // week 48
+    expect(weekParity('2026-12-07', REFERENCE, true)).toBe('impaire');
+    expect(weekParity('2026-12-14', REFERENCE, true)).toBe('paire');
+    expect(weekParity('2027-01-04', REFERENCE, true)).toBe('paire'); // week 1, same parity as week 53
+    expect(weekParity('2027-01-11', REFERENCE, true)).toBe('impaire');
+    expect(weekParity('2027-05-31', REFERENCE, true)).toBe('impaire'); // last line of the school sheet
+  });
+
+  it('repeats the parity at New Year after a 53-week year, unlike the weekly alternation', () => {
+    expect(weekParity('2026-12-28', REFERENCE, true)).toBe(weekParity('2027-01-04', REFERENCE, true));
+    expect(weekParity('2026-12-28', REFERENCE)).not.toBe(weekParity('2027-01-04', REFERENCE));
+  });
+
+  it('is the plain ISO parity with the default reference', () => {
+    expect(weekParity('2026-11-23', undefined, true)).toBe('paire'); // week 48
+    expect(weekParity('2026-12-28', undefined, true)).toBe('impaire'); // week 53
+    expect(weekParity('2027-01-04', undefined, true)).toBe('impaire'); // week 1
+  });
+
+  it('finds a reference week giving the wanted parity, even between weeks 53 and 1', () => {
+    for (const byWeekNumber of [false, true]) {
+      for (const date of ['2026-11-25', '2026-12-30', '2027-01-06']) {
+        for (const wanted of ['paire', 'impaire'] as const) {
+          const reference = referenceForParity(date, wanted, byWeekNumber);
+          expect(weekParity(date, reference, byWeekNumber)).toBe(wanted);
+          expect(weekdayOf(reference)).toBe(1);
+        }
+      }
+    }
+  });
+
+  it('shows an odd-week slot on the school’s odd weeks only, also after New Year', () => {
+    const emc: BusySlot = { id: 'emc', weekday: 5, start: '12:50', end: '13:45', kind: 'cours', label: 'EMC', weeks: 'impaire' };
+    const ctx = { busySlots: [emc], referenceEvenWeek: REFERENCE, parityByWeekNumber: true };
+    const fridays = ['2026-11-27', '2026-12-04', '2026-12-11', '2027-01-08', '2027-01-15'];
+    expect(fridays.map((date) => slotOccurrences(date, ctx).length)).toEqual([1, 0, 1, 0, 1]);
+  });
+
+  it('changes the plan fingerprint only when the setting is used', () => {
+    const emc: BusySlot = { id: 'emc', weekday: 5, start: '12:50', end: '13:45', kind: 'cours', label: 'EMC', weeks: 'impaire' };
+    const data = makeData({ busySlots: [emc] });
+    const withReference = { ...data, settings: { ...DEFAULT_SETTINGS, referenceEvenWeek: REFERENCE } };
+    expect(planFingerprint({ ...withReference, settings: { ...withReference.settings, parityByWeekNumber: undefined } })).toBe(
+      planFingerprint(withReference),
+    );
+    expect(planFingerprint({ ...withReference, settings: { ...withReference.settings, parityByWeekNumber: true } })).not.toBe(
+      planFingerprint(withReference),
+    );
   });
 });

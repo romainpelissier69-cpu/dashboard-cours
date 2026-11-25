@@ -9,6 +9,7 @@ import { SettingsPage } from '../features/settings/SettingsPage';
 import { SubjectPage } from '../features/subjects/SubjectPage';
 import { SubjectsPage } from '../features/subjects/SubjectsPage';
 import { AgendaPage } from '../features/agenda/AgendaPage';
+import { ChapterPage } from '../features/chapters/ChapterPage';
 
 export function AppRoutes() {
   return (
@@ -21,6 +22,7 @@ export function AppRoutes() {
         <Route path="echeances" element={<DeadlinesPage />} />
         <Route path="matieres" element={<SubjectsPage />} />
         <Route path="matieres/:subjectId" element={<SubjectPage />} />
+        <Route path="chapitres/:chapterId" element={<ChapterPage />} />
         <Route path="fiches/:ficheId" element={<FichePage />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="parametres" element={<SettingsPage />} />

@@ -4,7 +4,7 @@ import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from '.
  * Bump when the persisted shape changes, and add a step in {@link migrate} with a test.
  * Never remove an old step: data saved by any earlier version must still load (conception §5.5).
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 8;
 
 /** NEVER CHANGE: the user's data lives under this key at the production address. */
 export const STORAGE_KEY = 'dashboard-cours:v1';
@@ -52,7 +52,12 @@ export function migrate(persisted: unknown, fromVersion: number): PersistedState
   // Version 4 -> 5: new `journal` collection (bilan du soir).
   // Version 5 -> 6: optional planner preferences in `settings` (`dayStartWeekend`, `breakMin`, `afterSportMin`,
   // `preferredWindow`, `replanMissed`). Absent means "as before": nothing to transform.
-  // Future steps go here, e.g. `if (fromVersion < 7) { ... }`.
+  // Version 6 -> 7: optional `Settings.parityByWeekNumber` (week parity from the ISO week number). Absent means
+  // "as before" (alternation every week): nothing to transform.
+  // Version 7 -> 8 (V2.1): new `chapters` collection (filled with [] below), optional `Fiche.chapterId` and
+  // `Deadline.chapterIds`, and a revision task may target a chapter (`chapterId`) instead of a fiche: every
+  // stored task still has its `ficheId`, so nothing to transform.
+  // Future steps go here, e.g. `if (fromVersion < 9) { ... }`.
   void fromVersion;
 
   for (const key of COLLECTION_KEYS) {
