@@ -30,6 +30,22 @@ describe('UpdateNotice', () => {
     expect(screen.getByRole('button', { name: 'Recharger' })).toBeInTheDocument();
   });
 
+  it('asks the browser for a new version when the app opens and when it comes back to the foreground', async () => {
+    const container = installContainer({});
+    let checks = 0;
+    Object.assign(container, {
+      getRegistration: async () => ({ installing: null, waiting: null, update: async () => void checks++ }),
+    });
+    render(<UpdateNotice />);
+    await act(async () => {});
+    expect(checks).toBe(1);
+    // Back to the foreground right away: no second request within 5 minutes.
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(checks).toBe(1);
+  });
+
   it('stays silent on the first install', () => {
     const container = installContainer(null);
     render(<UpdateNotice />);
