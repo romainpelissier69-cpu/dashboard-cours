@@ -525,6 +525,27 @@ Fais le jalon P2-M<n> (conception §12).
 Mode : autonomie (plan en une ligne) | plan d'abord, attends mon ok.
 Termine par lint, test, build, la mise à jour de la doc et un commit[, puis pousse sur main].
 ```
+Pour les missions de la feuille de route (§12), c'est le prompt détaillé de §8.6 qui s'applique, pas ce modèle court.
+
+### §8.6 Une mission = une session Claude Code (règle du 2026-11-29)
+**Règle.** Chaque mission du tableau §12 se fait dans **sa propre session Claude Code**, lancée avec un prompt dédié. Quand Romain demande le prompt d'une mission dans un chat normal, Claude écrit un **prompt très détaillé**, pensé pour que Claude Code conçoive et réalise la mission le plus efficacement possible, que Romain n'a qu'à **coller tel quel** dans une nouvelle session. Le prompt est donné en un seul bloc (en fichier joint s'il est long), précédé de la commande de titre (voir ci-dessous). Claude le range aussi dans `docs/prompts-et-consignes/` (numéro suivant) et l'ajoute à l'index du `README.md` de ce dossier, comme pour `06-prompt-v2-refonte.md`.
+
+**Titre de session** : `Mission M<n> V<version>`, avec `<n>` le numéro du jalon (P2-M14 donne `M14`) et `<version>` la version de §12 (`V2.2`). Exemples : `Mission M14 V2.2`, `Mission M17 V2.4`, `Mission M10 V2.7`. Les missions qui sortent ensemble (P2-M17 et P2-M18 ; P2-M20 à P2-M22) peuvent partager une session : `Mission M17-M18 V2.4`. Les titres de toutes les missions sont en §12.1.
+- **La première ligne du prompt est ce titre**, et sa première instruction demande à Claude Code d'appliquer ce titre à la session s'il en a le moyen.
+- **Limite connue** : au 2026-11-29, `/rename` est une commande que l'utilisateur tape lui-même ; Claude Code ne peut pas la lancer à sa place (à revérifier, la fonction évolue). Un prompt collé ne garantit donc pas le titre. Pour qu'il soit exact : taper `/rename Mission M14 V2.2` dans la session **avant** de coller le prompt, ou lancer `claude -n "Mission M14 V2.2"` sur le PC. Le chat Claude écrit cette commande, prête à copier, juste au-dessus du prompt.
+
+**Contenu minimal du prompt** (dans cet ordre) :
+1. **Titre** de session (première ligne).
+2. **Réglage de la session** à choisir avant de coller : modèle et effort de §12.1, et où la lancer (PC pour vérifier l'interface, cloud sinon).
+3. **À lire** : `CLAUDE.md`, `docs/conception-resume.md`, puis la liste exacte des sections de `conception.md` utiles à la mission.
+4. **Objectif, périmètre et hors-périmètre** : la ligne de la mission en §12, avec les mots de Romain.
+5. **Décisions déjà prises et questions ouvertes** qui concernent la mission (§13, §14) ; au besoin, UNE question courte.
+6. **Règles sur les données** : `SCHEMA_VERSION`, migration, test figé `frozenBackup.test.ts`, format d'import et consigne du Projet « Cours - App » (§5.5, §12).
+7. **Plan par étapes**, avec la logique pure et ses tests avant l'interface, un commit par étape.
+8. **Critères d'acceptation et vérifications** : `npm run lint`, `npm run test`, `npm run build`, captures d'écran à 390 px et 1280 px dans les deux thèmes, et ce qui ne peut pas être vérifié sans Romain.
+9. **Environnement et Git** : branche, pull request vers `main`, aperçu Vercel, pas de merge sauf demande de Romain (§8.4).
+10. **Documentation** : statut en §12, journal en §16, résumé, et §3, §11, §13, §14 si besoin (§0.3).
+11. **Compte rendu final** : ce qui est fait, ce qui n'est pas vérifié, ce que Romain doit regarder (téléphone compris), la prochaine décision à prendre.
 
 ---
 
@@ -799,7 +820,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 
 ⚠ **Parcoursup** (P2-M13) arrive après toutes les versions V2.x, donc **après les vœux de janvier à mars 2027**. S'il doit servir pour cette période, il faut le remonter (§14 Q16).
 
-**Règles pour toutes les missions** : (1) tout nouvel écran se dessine **mobile d'abord** ; (2) **aucune donnée supprimée** : changer la forme des données = `SCHEMA_VERSION` + migration + test (§5.5) ; (3) un changement du format d'import impose de mettre à jour la consigne du Projet « Cours - App » (`docs/prompts-et-consignes/01-consigne-projet-claude.md`) ; (4) le modèle et l'effort de chaque mission sont en §12.1.
+**Règles pour toutes les missions** : (1) tout nouvel écran se dessine **mobile d'abord** ; (2) **aucune donnée supprimée** : changer la forme des données = `SCHEMA_VERSION` + migration + test (§5.5) ; (3) un changement du format d'import impose de mettre à jour la consigne du Projet « Cours - App » (`docs/prompts-et-consignes/01-consigne-projet-claude.md`) ; (4) le modèle et l'effort de chaque mission sont en §12.1 ; (5) **une mission = une session Claude Code**, avec un prompt détaillé et le titre `Mission M<n> V<version>` (§8.6).
 
 | Jalon | Version | Objectif et périmètre | Critères d'acceptation | Dépend de | Statut |
 |---|---|---|---|---|---|
@@ -843,25 +864,25 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 - **Haiku 5.5** : non utilisé (seulement pour une retouche de texte sans code, si besoin).
 - **Effort moyen** par défaut ; **élevé** pour un changement de schéma avec migration, un retrait transversal ou une logique de calcul. **Jamais au-dessus d'élevé** (pas de niveau supérieur sauf blocage décidé par Romain).
 - Le **cadrage** (plans de P2-M14 et P2-M24) se fait dans le chat avec Claude, avant de lancer Claude Code.
-- P2-M20, P2-M21 et P2-M22 peuvent se lancer dans la même session.
+- P2-M20, P2-M21 et P2-M22 peuvent se lancer dans la même session (titre `Mission M20-M22 V2.5`) ; P2-M17 et P2-M18 aussi (`Mission M17-M18 V2.4`).
 
-| Jalon | Modèle | Effort | Pourquoi |
-|---|---|---|---|
-| P2-M14 — Stockage et comptes | Opus 5.5 | élevé | Sécurité des comptes, règles d'accès, migration des données de Romain sans perte |
-| P2-M15 — Synchronisation | Opus 5.5 | élevé | Conflits de synchronisation, risque de perte de données |
-| P2-M16 — Téléphone | Sonnet 5.5 | moyen | Mise en page adaptative ; à vérifier sur un vrai iPhone |
-| P2-M17 — Révisions sans horaires | Sonnet 5.5 | élevé | Retrait transversal du planificateur de l'interface, beaucoup de tests à réécrire, aucune donnée perdue |
-| P2-M18 — Chronomètre | Sonnet 5.5 | élevé | Nouvelle collection, migration, graphiques rebranchés |
-| P2-M19 — Niveaux de maîtrise | Sonnet 5.5 | moyen | Champs optionnels et écrans simples |
-| P2-M20 — Type « évaluation » | Sonnet 5.5 | moyen | Petite extension d'énumération, import et consigne |
-| P2-M21 — Aperçu et plein écran | Sonnet 5.5 | moyen | Interface seulement |
-| P2-M22 — Profil de prof résumé et complet | Sonnet 5.5 | moyen | Interface seulement, données existantes |
-| P2-M23 — Profil d'élève et copies | Opus 5.5 | élevé | Fichiers privés (copies), règles d'accès, limites de taille |
-| P2-M24 — Claude connecté | Opus 5.5 | élevé | Authentification d'un accès externe en écriture |
-| P2-M25 — Tâches planifiées du soir | Sonnet 5.5 | moyen | Surtout des consignes et un réglage, peu de code |
-| P2-M10 — Cycle et suivi | Sonnet 5.5 | élevé | Formules de moyenne, module activé par compte |
-| P2-M26 — Refonte graphique avancée | Sonnet 5.5 | élevé | Design et contrastes dans chaque palette ; passer à Opus 5.5 en effort moyen si le rendu déçoit |
-| P2-M13 — Parcoursup (V4) | à décider | à décider | Périmètre à définir au lancement |
+| Jalon | Modèle | Effort | Pourquoi | Titre de session |
+|---|---|---|---|---|
+| P2-M14 — Stockage et comptes | Opus 5.5 | élevé | Sécurité des comptes, règles d'accès, migration des données de Romain sans perte | `Mission M14 V2.2` |
+| P2-M15 — Synchronisation | Opus 5.5 | élevé | Conflits de synchronisation, risque de perte de données | `Mission M15 V2.2` |
+| P2-M16 — Téléphone | Sonnet 5.5 | moyen | Mise en page adaptative ; à vérifier sur un vrai iPhone | `Mission M16 V2.3` |
+| P2-M17 — Révisions sans horaires | Sonnet 5.5 | élevé | Retrait transversal du planificateur de l'interface, beaucoup de tests à réécrire, aucune donnée perdue | `Mission M17 V2.4` |
+| P2-M18 — Chronomètre | Sonnet 5.5 | élevé | Nouvelle collection, migration, graphiques rebranchés | `Mission M18 V2.4` |
+| P2-M19 — Niveaux de maîtrise | Sonnet 5.5 | moyen | Champs optionnels et écrans simples | `Mission M19 V2.4` |
+| P2-M20 — Type « évaluation » | Sonnet 5.5 | moyen | Petite extension d'énumération, import et consigne | `Mission M20 V2.5` |
+| P2-M21 — Aperçu et plein écran | Sonnet 5.5 | moyen | Interface seulement | `Mission M21 V2.5` |
+| P2-M22 — Profil de prof résumé et complet | Sonnet 5.5 | moyen | Interface seulement, données existantes | `Mission M22 V2.5` |
+| P2-M23 — Profil d'élève et copies | Opus 5.5 | élevé | Fichiers privés (copies), règles d'accès, limites de taille | `Mission M23 V2.5` |
+| P2-M24 — Claude connecté | Opus 5.5 | élevé | Authentification d'un accès externe en écriture | `Mission M24 V2.6` |
+| P2-M25 — Tâches planifiées du soir | Sonnet 5.5 | moyen | Surtout des consignes et un réglage, peu de code | `Mission M25 V2.6` |
+| P2-M10 — Cycle et suivi | Sonnet 5.5 | élevé | Formules de moyenne, module activé par compte | `Mission M10 V2.7` |
+| P2-M26 — Refonte graphique avancée | Sonnet 5.5 | élevé | Design et contrastes dans chaque palette ; passer à Opus 5.5 en effort moyen si le rendu déçoit | `Mission M26 V3` |
+| P2-M13 — Parcoursup (V4) | à décider | à décider | Périmètre à définir au lancement | `Mission M13 V4` |
 
 ---
 
@@ -919,6 +940,7 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | 2026-11-29 | **Planning = les 2 prochains DS**, glissants (dès qu'un DS est passé, le suivant entre) ; échelle de maîtrise commune de **0 à 4**, libellés littéraires donnés par Romain (excellent, bien, moyen, peu maîtrisé, non appris) | Romain a des DS tous les lundis : le planning couvre 8 à 14 jours, sans horizon fixe en jours | En vigueur (P2-M17, P2-M19) |
 | 2026-11-29 | **Plus de « passes »** (1re, 2e, 3e) : chaque fiche affiche « révisée N fois » | Romain ne s'en sert pas et ne les comprenait pas ; sans séances planifiées, elles n'ont plus de sens | En vigueur (P2-M17) |
 | 2026-11-29 | Versions réorganisées : V2.2 stockage, V2.3 téléphone, V2.4 révisions sans horaires, V2.5 agenda et matières, V2.6 Claude connecté, V2.7 suivi, **V3 = refonte graphique avancée**, V4 = Parcoursup. Chaque mission a un **modèle et un effort** fixés (§12.1) : Sonnet 5.5 par défaut, Opus 5.5 pour sécurité et fichiers, jamais au-dessus d'effort élevé | Priorités de Romain (stockage d'abord, téléphone au début) ; limites d'abonnement | En vigueur |
+| 2026-11-29 | **Une mission = une session Claude Code** : prompt détaillé écrit par Claude dans le chat, à coller tel quel ; titre de session `Mission M<n> V<version>` (§8.6, §12.1) | Une session par mission garde le contexte propre ; un prompt complet rend Claude Code efficace ; un titre fixe retrouve vite les sessions | En vigueur |
 
 ---
 
@@ -1004,3 +1026,4 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | 2026-11-29 | Feuille de route réorganisée à la demande de Romain (idées dictées le même jour) : V2.2 à V2.7 et V3 (§12), nouveaux jalons P2-M17 à P2-M26, P2-M10 redéfini (cycle et suivi), P2-M12 absorbé par le chronomètre, modèle et effort par mission (§12.1), décisions (§13), questions Q17 à Q20 (§14), avertissement sur le planificateur (§6.1) ; aucun code modifié | Claude |
 | 2026-11-29 | Réponses de Romain : Planning = 2 prochains DS glissants (Q20), échelle de maîtrise littéraire 0 à 4 (Q19), passes à confirmer (Q17), accès de Claude reporté à P2-M24 (Q18) ; §12 (P2-M17, P2-M19), §13, §14 | Claude |
 | 2026-11-29 | Q17 tranchée : passes remplacées par « révisée N fois » (§12 P2-M17, §13, §14) | Claude |
+| 2026-11-29 | Règle « une mission = une session Claude Code » : §8.6 (prompt détaillé, titre `Mission M<n> V<version>`, limite de `/rename`), §12 règle 5, §12.1 (colonne « Titre de session »), §13 | Claude |
