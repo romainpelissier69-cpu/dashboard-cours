@@ -2,7 +2,7 @@
 
 > Document maître du projet : ce qui existe, comment c'est construit, nos règles et tout ce qui est prévu.
 > Il se lit **par sections** (voir §0). Au début de chaque session, lire d'abord le résumé : [conception-resume.md](conception-resume.md).
-> Dernière mise à jour : 2026-11-24 (V2 : refonte graphique livrée en PR, à valider par Romain). Phase 1 terminée le 2026-11-18 (jalons M0 à M8, commit `eda99c8`).
+> Dernière mise à jour : 2026-11-29 (feuille de route réorganisée : V2.2 à V3, missions P2-M17 à P2-M26, modèle et effort par mission en §12.1). Phase 1 terminée le 2026-11-18 (jalons M0 à M8, commit `eda99c8`).
 
 **Sommaire** : §0 Mode d'emploi · §1 Vision et principes · §2 L'utilisateur · §3 État actuel (phase 1) · §4 Architecture · §5 Modèle de données · §6 Algorithmes et contrats · §7 Règles de code et qualité · §8 Collaboration Romain ↔ Claude · §9 Design system · §10 Phase 2 · §11 Limites connues · §12 Feuille de route · §13 Décisions · §14 Questions ouvertes · §15 Glossaire · §16 Journal
 
@@ -307,6 +307,8 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 ## §6 Algorithmes et contrats
 
 ### §6.1 Le planificateur ([`planner.ts`](../src/features/planner/planner.ts))
+
+> ⚠ **À retirer de l'interface** (décision du 2026-11-29, P2-M17, V2.4) : Romain ne veut plus de séances planifiées ni d'horaires de révision (§13). Cette section décrit le planificateur **tel qu'il est aujourd'hui**. Le code et les données (`revisionTasks`, préférences du planificateur) sont conservés : aucune donnée n'est supprimée (§5.5).
 Fonction pure et déterministe, sans React, sans horloge ni hasard : `generatePlan(input) → { tasks, alerts }`.
 - **Entrée** : `PlanInput` = `today`, `now?` (heure actuelle `HH:mm`), `deadlines`, `fiches`, `subjects`, `busySlots`, `manualBlocks`, `settings`, `existingTasks`.
 
@@ -696,9 +698,9 @@ Les propositions de modèle de données ci-dessous sont **à confirmer au début
 - Les couleurs de matières sont des données : jamais modifiées ; une fonction pure calcule la couleur d'affichage selon le thème.
 - Contrastes testés dans **les deux palettes** ; hors-ligne (police auto-hébergée, aucune ressource distante).
 - Performance : animations limitées à `transform` et `opacity` ; flou (`backdrop-filter`) seulement sur de petites surfaces ; JS initial en hausse de 10 % au plus ; mouvement réduit respecté ; survol réservé aux appareils à pointeur précis.
-- **Responsive dès la V2** : barre de navigation en bas sous la largeur `md`, aucun défilement horizontal de la page à 390 px. Les vues Semaine et Mois de l'Agenda sur téléphone sont repensées en V3.1.
+- **Responsive dès la V2** : barre de navigation en bas sous la largeur `md`, aucun défilement horizontal de la page à 390 px. Les vues Semaine et Mois de l'Agenda sur téléphone sont repensées en V2.3 (P2-M16).
 
-**Composants d'animation réutilisables** (`src/ui`) : cascade (`Stagger`), nombre animé, barres qui montent (rejouables au clic), anneau et barre de progression, effets de survol, transition entre pages. Ils servent ensuite au graphique de notes (P2-M10, V4).
+**Composants d'animation réutilisables** (`src/ui`) : cascade (`Stagger`), nombre animé, barres qui montent (rejouables au clic), anneau et barre de progression, effets de survol, transition entre pages. Ils servent ensuite au graphique de notes (P2-M10, V2.7) et au chronomètre (P2-M18).
 
 **Démarche** : fondations (tokens, thèmes, police) → composants `src/ui` v2 → coque et navigation → écrans un à un → finition et documentation. Un commit par étape.
 
@@ -753,7 +755,7 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 | 8 | Créneaux gérés seulement par des formulaires sous la grille | Peu pratique | §10.1 |
 | 9 | Échéance sans heure | Le planificateur ne bloque aucune plage ce jour-là ; elle apparaît seulement dans l'en-tête du jour | Le formulaire l'explique depuis V1-F (« bloque ce créneau », « 60 min si vide ») ; aucune séance n'est placée le jour J, sauf pour une échéance du jour |
 | 10 | ~~Mise à jour PWA silencieuse~~ | — | Réglé le 2026-11-23 : bandeau « Nouvelle version disponible » + Recharger ([`UpdateNotice.tsx`](../src/app/UpdateNotice.tsx)) |
-| 11 | Agenda semaine et mois sur téléphone | Depuis la V2, la navigation et les écrans sont adaptés au téléphone (barre du bas, 390 px sans débordement), mais les vues semaine et mois de l'Agenda défilent encore dans leur cadre | V3.1 (P2-M16) |
+| 11 | Agenda semaine et mois sur téléphone | Depuis la V2, la navigation et les écrans sont adaptés au téléphone (barre du bas, 390 px sans débordement), mais les vues semaine et mois de l'Agenda défilent encore dans leur cadre | V2.3 (P2-M16) |
 | 12 | Pas de tests de bout en bout ni de tests visuels automatiques | Les régressions visuelles sont vues par des captures Playwright lancées à la main (V2 : navigateur préinstallé de la session cloud, aucun ajout à `package.json`) | Ajouter un script de captures au dépôt si le besoin revient |
 | 13 | Bundle JS unique de 711 kB (222 kB gzip) depuis la V2.1, soit +10,8 % par rapport à la V1 (KaTeX est à part, chargé à la demande) | Premier chargement plus lourd (Vite affiche un avertissement) | Découpage par écran (`React.lazy`) écarté en V2 : il obligeait à réécrire une soixantaine de tests de parcours synchrones ; à faire avec la V3 |
 | 14 | ~~`formatIssues` inutilisé~~ | — | Réglé le 2026-11-23 : supprimé |
@@ -773,24 +775,31 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 ## §12 Feuille de route (phase 2)
 Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 
-**Versions** (2026-11-23) : les identifiants de jalons ne changent pas, ils sont rangés par version.
-- **V1** = phase 1 (M0 à M8) + P2-M1 à P2-M5 + correctifs + finitions (V1-F). P2-M6 (V1.1) est livré avec elle, dans la même PR.
-- **V2** = refonte graphique premium en un bloc (P2-M7 à P2-M9) : thèmes clair et sombre manuels, animations, illustrations, interface déjà adaptée aux petits écrans. **Sans rien à ressaisir** : elle ne touche ni au store, ni aux schémas, ni à `persist` (§5.5).
-- **V2.1** (2026-11-25, demandes de Romain après usage) : V2.1-a formules (KaTeX, P2-M11 avancé) ; V2.1-b chapitres (cours complet, fiches rattachées) ; V2.1-c échéances par chapitres et planning par chapitre ; V2.1-d lien plus riche avec Claude (contexte et bilan). La V3 vient ensuite.
-- **V3** = stockage en ligne, comptes et synchronisation (P2-M14, P2-M15) : retrouver ses données sur plusieurs ordinateurs et navigateurs (§14 Q6, Q15).
-- **V3.1** = téléphone (P2-M16) : Agenda semaine et mois repensés, installation de l'app, export .ics (§14 Q3), lien avec le calendrier de l'iPhone. Faite **après** la synchronisation, puisque sans elle le téléphone n'aurait pas les données.
-- **V4** = idées validées (P2-M10 à P2-M13), à replacer selon le calendrier Parcoursup (§14 Q16).
+**Versions** (réorganisées le 2026-11-29 à la demande de Romain). Les identifiants de jalons existants ne changent pas ; les nouveaux continuent la série (P2-M17 à P2-M26). ⚠ **« V3 » ne désigne plus le stockage en ligne** : le stockage passe en V2.2, et la V3 commence par la refonte graphique avancée. Les anciennes mentions de « V3 » et « V3.1 » dans §13, §14 et §16 sont de l'histoire.
+- **V1** = phase 1 (M0 à M8) + P2-M1 à P2-M5 + correctifs + finitions (V1-F) + P2-M6. **Fait.**
+- **V2** = refonte graphique premium en un bloc (P2-M7 à P2-M9), sans rien à ressaisir. **Fait** (PR n° 4).
+- **V2.1** = demandes de Romain après usage : formules KaTeX, chapitres, échéances par chapitres, « Demander conseil à Claude » (V2.1-a à V2.1-d). **Fait** (PR n° 5).
+- **V2.2 — Données partout** : stockage en ligne, comptes (**plusieurs comptes dès le départ**) et synchronisation (P2-M14, P2-M15). Prioritaire : tout le reste en profite.
+- **V2.3 — Téléphone** : P2-M16. Placé juste après le stockage : tout ce qui suit se construit pour le téléphone dès le départ (écran mobile d'abord).
+- **V2.4 — Révisions sans horaires** : P2-M17 (Aujourd'hui et Planning sans heures), P2-M18 (chronomètre), P2-M19 (niveaux de maîtrise). P2-M17 et P2-M18 sortent **ensemble** : sans le chronomètre, les graphiques de temps restent vides.
+- **V2.5 — Agenda et matières** : P2-M20 (type « évaluation »), P2-M21 (aperçu et plein écran), P2-M22 (profil de prof résumé / complet), P2-M23 (profil d'élève et copies numérisées).
+- **V2.6 — Claude connecté** : P2-M24 (accès de Claude aux données), P2-M25 (tâches planifiées du soir).
+- **V2.7 — Cycle et suivi** : P2-M10 redéfini (notes, moyennes, sommeil), module discret activé par compte.
+- **V3 — Refonte graphique avancée** : P2-M26 (thèmes et couleurs supplémentaires, couleur de matière partout). Placée en dernier pour ne pas redessiner deux fois.
+- **V4** = Parcoursup (P2-M13), à remonter si besoin (§14 Q16). Le mode séance (P2-M12) est absorbé par le chronomètre (P2-M18).
 
-**Ordre proposé et pourquoi**
-1. **Planning interactif** (P2-M1, P2-M2) en premier : c'est ta priorité, et ses composants (popover, menu, annulation) servent ensuite à l'Agenda.
-2. **Vacances scolaires** (P2-M3) tout de suite après : petit jalon à fort impact, qui rend le planning juste pendant les prochaines vacances.
-3. **Agenda** (P2-M4, P2-M5) : il réutilise la grille interactive.
-4. **Préférences du planificateur** (P2-M6) : améliore le quotidien.
-5. **Refonte** (P2-M7 à P2-M9, V2) quand les écrans sont stables : on ne redessine pas deux fois, et les nouveaux écrans seront construits directement avec le nouveau style.
-6. **Stockage en ligne et synchronisation** (P2-M14, P2-M15, V3), puis **téléphone** (P2-M16, V3.1).
-7. **Idées validées** (P2-M10 et suivants, V4), dans l'ordre que tu choisiras.
+**Ordre choisi et pourquoi** (proposé par Claude, accepté dans ses grandes lignes par Romain le 2026-11-29 : téléphone au début, refonte avancée = début de la V3)
+1. **Stockage et comptes** (V2.2) : c'est la priorité de Romain, et rien d'autre ne peut être partagé entre PC, téléphone et comptes sans lui. Avant de commencer : export de sauvegarde des données actuelles.
+2. **Téléphone** (V2.3) : tout ce qui est ajouté ensuite s'affiche aussi sur le téléphone.
+3. **Révisions sans horaires, chronomètre, maîtrise** (V2.4) : Romain ne peut pas tenir des horaires fixes (§13, 2026-11-29).
+4. **Agenda et matières** (V2.5) : changements d'écrans indépendants ; P2-M23 dépend du stockage (fichiers).
+5. **Claude connecté** (V2.6) : après le stockage, puisque Claude lit et écrit les données sur le serveur.
+6. **Cycle et suivi** (V2.7) : activé par compte, donc après les comptes.
+7. **Refonte graphique avancée** (V3), puis **Parcoursup** (V4).
 
-**Ordre des idées choisi par Romain (2026-11-19)** : notes et moyennes avec graphiques, formules, mode séance, puis Parcoursup (P2-M10 à P2-M13). Les vœux Parcoursup se font de janvier à mars : avec l'ordre V2 → V3 → V4 (2026-11-24), P2-M13 n'arrive qu'après les vœux. Si tu en as besoin pour cette période, il faut le remonter avant la V3 (§14 Q16).
+⚠ **Parcoursup** (P2-M13) arrive après toutes les versions V2.x, donc **après les vœux de janvier à mars 2027**. S'il doit servir pour cette période, il faut le remonter (§14 Q16).
+
+**Règles pour toutes les missions** : (1) tout nouvel écran se dessine **mobile d'abord** ; (2) **aucune donnée supprimée** : changer la forme des données = `SCHEMA_VERSION` + migration + test (§5.5) ; (3) un changement du format d'import impose de mettre à jour la consigne du Projet « Cours - App » (`docs/prompts-et-consignes/01-consigne-projet-claude.md`) ; (4) le modèle et l'effort de chaque mission sont en §12.1.
 
 | Jalon | Version | Objectif et périmètre | Critères d'acceptation | Dépend de | Statut |
 |---|---|---|---|---|---|
@@ -808,15 +817,51 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **V2.1-b** — Chapitres | V2.1 | Collection `chapters` (cours complet, maîtrise), fiches rangées, écrans Chapitre et Matière, import / export, `SCHEMA_VERSION` 8 | Migration testée ; test figé vert ; un chapitre se crée, se rédige et se supprime sans perdre ses fiches | V2.1-a | **fait** (2026-11-25, `461398e`) |
 | **V2.1-c** — Échéances par chapitres | V2.1 | Programme d'un DS choisi chapitre par chapitre (pré-coché depuis le dernier DS), maîtrise réglée sur place, planning par chapitre, préparation en chapitres | Parcours testé ; annulation en une étape ; planning par chapitre | V2.1-b | **fait** (2026-11-25) |
 | **V2.1-d** — Lien avec Claude | V2.1 | Carte « Demander conseil à Claude » (Aujourd'hui, Importer) : contexte + révisions faites et manquées (14 jours), chapitres pas revus, préparation des échéances, planning (7 jours), bilans du soir, et trois questions prêtes ; prompts du soir pour les chapitres | Texte testé ligne à ligne ; copie testée ; rien ne quitte l'appareil sans l'utilisateur | V2.1-c | **fait** (2026-11-25) |
-| **P2-M10** — Notes, moyennes et graphiques (idées 2 et 8) | V4 | Saisie des notes depuis les échéances passées, moyennes pondérées, graphiques des notes et du temps de révision | À définir au lancement | — | à faire |
+| **P2-M10** — Cycle et suivi : notes, moyennes et sommeil (idées 2 et 8 ; redéfini le 2026-11-29) | V2.7 | Onglet discret « Cycle et suivi » avec deux modules. **Notes** : saisie d'une note sur N avec son coefficient, moyenne de matière = Σ(note ramenée sur 20 × coefficient de la note) / Σ coefficients, moyenne générale pondérée par `Subject.coef`, affichée comme « estimation » (le calcul du lycée peut différer), graphiques avec `AnimatedBars` ; lien avec les échéances passées, évaluations comprises. **Sommeil** : saisie à la main (coucher, lever, qualité), graphique, croisement avec le temps révisé et les notes. Module activé par un réglage **par compte** (visible sur le compte de Romain seulement, masqué par défaut pour les autres) | Un compte sans le réglage ne voit ni l'onglet ni ses données ; une moyenne calculée à la main correspond à celle de l'app (test) ; graphiques avec cascade et mouvement réduit respecté ; données privées par compte (règles d'accès testées) | P2-M14 | à faire |
 | **P2-M11** — Formules mathématiques (idée 13) | V2.1 | Rendu KaTeX dans les fiches (dépendance validée par Romain le 2026-11-25) | Fractions, racines, vecteurs, chimie lisibles ; consigne du chat en LaTeX | — | **fait** (V2.1-a, 2026-11-25) |
-| **P2-M12** — Mode séance (idée 3) | V4 | Idée à approfondir avec Romain avant de la construire | À définir | — | à approfondir |
-| **P2-M13** — Parcoursup (idée 1) | V4 | Vœux, dates clés, documents, rappels | À définir | — | à faire |
-| **P2-M14** — Stockage en ligne et comptes (cadrage puis construction) | V3 | Choix du service (§14 Q15), connexion sans mot de passe, un espace par utilisateur, règles de sécurité, données personnelles protégées ; **première synchronisation sans écraser les données locales** | Un compte vide retrouve les données envoyées depuis un autre navigateur ; accès refusé à un autre utilisateur (test) ; données locales intactes ; plan de cadrage validé avant de coder | P2-M9 conseillé | à cadrer |
-| **P2-M15** — Synchronisation multi-navigateurs | V3 | Le navigateur reste la source d'usage (hors-ligne) ; envoi et réception du document `AppData` versionné ; détection et résolution des conflits (jamais d'écrasement silencieux) ; copie de sécurité avant chaque synchronisation | Deux navigateurs modifient chacun une fiche : aucune perte, conflit présenté clairement ; hors-ligne puis reconnexion ; `frozenBackup.test.ts` vert | P2-M14 | à faire |
-| **P2-M16** — Téléphone | V3.1 | Agenda semaine et mois repensés pour le téléphone, installation sur l'écran d'accueil, export .ics et lien avec le calendrier iPhone (§14 Q3) | Aucun défilement horizontal ; gestes tactiles fiables ; vu sur un vrai iPhone | P2-M15 | à faire |
+| **P2-M12** — Mode séance (idée 3) | — | **Absorbé par P2-M18 (chronomètre)** le 2026-11-29 | — | — | absorbé |
+| **P2-M13** — Parcoursup (idée 1) | V4 | Vœux, dates clés, documents, rappels | À définir ; à remonter si besoin pour les vœux de janvier à mars 2027 (§14 Q16) | — | à faire |
+| **P2-M14** — Stockage en ligne et comptes (cadrage puis construction) | V2.2 | Cadrage validé avant de coder, puis : choix du service (§14 Q15, recommandation Supabase), connexion sans mot de passe, **plusieurs comptes dès le départ** (Romain et 2 ou 3 amis, un espace isolé par utilisateur), règles de sécurité, secrets hors du dépôt ; **envoi des données locales de Romain vers son compte sans perte** (export de sauvegarde avant, copie brute avant migration) | Un compte vide retrouve les données envoyées depuis un autre navigateur ; un second compte ne voit rien du premier (test) ; données locales intactes ; `frozenBackup.test.ts` vert ; plan de cadrage validé avant de coder | P2-M9 (fait) | à cadrer |
+| **P2-M15** — Synchronisation multi-navigateurs | V2.2 | Le navigateur reste la source d'usage (hors-ligne) ; envoi et réception du document `AppData` versionné ; détection et résolution des conflits (jamais d'écrasement silencieux) ; copie de sécurité avant chaque synchronisation | Deux navigateurs modifient chacun une fiche : aucune perte, conflit présenté clairement ; hors-ligne puis reconnexion ; `frozenBackup.test.ts` vert | P2-M14 | à faire |
+| **P2-M16** — Téléphone | V2.3 | Agenda semaine et mois repensés pour le téléphone, installation sur l'écran d'accueil, export .ics et lien avec le calendrier iPhone (§14 Q3) ; **à partir d'ici, tout nouvel écran se dessine mobile d'abord** | Aucun défilement horizontal ; gestes tactiles fiables ; vu sur un vrai iPhone | P2-M15 | à faire |
+| **P2-M17** — Révisions sans horaires (Aujourd'hui et Planning) | V2.4 | **Aujourd'hui** : « Révisions du jour » devient une liste de fiches à cocher (fait / à faire), **sans heure** ; disparaissent les séances prévues ou non faites, « 2 h prévues », l'alerte « Surcharge » ; « Prochaines échéances » et « À revoir » restent. **Planning** : seulement le **prochain DS** (un seul) et les **fiches à faire ce week-end** liées à ce DS (par chapitres ou fiches de l'échéance), sans heure ni tâche ; plus de séances jusqu'en mai 2027 ; une fiche n'est proposée que si le DS a un programme précisé ou approche (horizon à fixer, §14 Q20). Cocher une fiche la marque révisée (date, `lastReviewedAt`). Le planificateur et `revisionTasks` ne sont plus utilisés par l'interface mais **restent dans les données et l'import** (anciens exports acceptés). Carte « Demander conseil à Claude » : plus de séances « manquées » ni de « planning », remplacés par les fiches cochées (et le temps chronométré une fois P2-M18 livré). Option : indice d'urgence par matière (poids du DS × proximité × maîtrise), sans horaire | Aucune heure de révision affichée nulle part ; cocher une fiche la marque révisée avec sa date ; import d'un ancien export toujours accepté ; `frozenBackup.test.ts` vert ; migration testée si le schéma change ; textes du bilan pour Claude testés ligne à ligne ; sortie **avec** P2-M18 | — (ordre choisi : après P2-M16) | à faire |
+| **P2-M18** — Chronomètre | V2.4 | Chronomètre façon Focus Tree : choisir matière, fiche ou chapitre et type d'activité (cours, exercices, fiche, entraînement), démarrer, mettre en pause, arrêter ; saisie manuelle si oubli ; alimente le graphique « Cette semaine », le temps par matière, le bloc révision (« fiche X, 30 min ») et un bilan de la semaine. Nouvelle collection `studySessions` (date, début `HH:mm`, durée en minutes, matière, fiche ou chapitre, type ; nouvelle `SCHEMA_VERSION`, 9 si rien ne la change avant). Le chronomètre en cours est gardé dans une clé à part (`dashboard-cours:timer`, heure de départ en millisecondes, hors des données et des exports) pour survivre à la fermeture de l'onglet ; à l'arrêt il est converti en date + début + durée (§7.3). Remplace P2-M12 et les idées 3 et 8 | Un chronomètre survit au rechargement ; une session saisie à la main apparaît dans les graphiques ; migration testée, test figé vert ; utilisable d'une main sur téléphone ; mouvement réduit respecté | P2-M17 (même sortie) | à faire |
+| **P2-M19** — Niveaux de maîtrise par chapitre | V2.4 | Quatre niveaux par chapitre : 1 appris, 2 exercices de base commencés, 3 approfondissement, 4 niveau bac et sujets difficiles. **Le niveau 1 est dérivé** (toutes les fiches du chapitre maîtrisées : pas de double saisie) ; les niveaux 2 à 4 se règlent à la main. Matières littéraires : liste d'entraînements (sujet, résultat : raté, difficile ou maîtrisé), échelle selon le type de matière (§14 Q19). `Chapter.status` existant conservé ; champs ajoutés optionnels, migration, import et export, consigne du Projet mise à jour | Le niveau 1 se met à jour tout seul ; migration testée, test figé vert ; un chapitre existant garde son statut | P2-M18 | à faire |
+| **P2-M20** — Type d'échéance « évaluation » | V2.5 | Nouveau type `evaluation` (petite évaluation en cours, contrôle sur 10, QCM) dans `DEADLINE_TYPES`, importance 1 par défaut ; choisi dans le formulaire d'échéance et d'agenda ; import, export et consigne du Projet mis à jour ; affichage dans Aujourd'hui, Échéances, Agenda et Planning (compté comme échéance, pas comme DS). Les échéances déjà saisies en « autre » (par exemple QCM Chimie) restent telles quelles, modifiables à la main | Une évaluation se crée, se range par matière et rattache des fiches ; ancien export accepté ; test figé vert | P2-M17 | à faire |
+| **P2-M21** — Aperçu et plein écran (chapitres et fiches) | V2.5 | Dans la page Matière, un chapitre ou une fiche affiche un **aperçu** (premières lignes) et un bouton **« Ouvrir en plein écran »** vers une page pleine largeur (route dédiée, retour au même endroit) ; même comportement sur téléphone. Aucune donnée nouvelle | Aperçu court sans coupure au milieu d'une formule ; plein écran lisible dans les deux thèmes à 1280 et 390 px ; retour conservant la position | — | à faire |
+| **P2-M22** — Profil de prof : résumé et profil complet | V2.5 | La carte du profil affiche un **résumé** (attentes et pièges, déjà dans les données) ; un bouton en haut à gauche de l'onglet ouvre le **profil complet** (`methodNotes`, Markdown) en pleine largeur. Aucune donnée nouvelle | Résumé tenant dans la carte ; profil complet lisible ; aucun changement du schéma | P2-M21 (composant plein écran) | à faire |
+| **P2-M23** — Profil d'élève et copies numérisées | V2.5 | Onglet « Mon profil » par matière, à côté du profil de prof : points forts et faibles, **copies numérisées** (évaluations, DS, compositions) avec note et analyse, **sujets d'entraînement** numérisés et corrigés. **Copies de référence** de très bons élèves : dans le profil du prof, avec ce qu'elles réussissent et ce dont s'inspirer ; **anonymisées** (pas de nom d'élève). Fichiers (images, PDF) dans le **stockage de fichiers du service en ligne**, jamais dans le stockage du navigateur (limite de taille) ; taille maximale, suppression et règles d'accès par compte | Un fichier déposé n'est visible que de son propriétaire (test) ; suppression effective ; limite de taille expliquée à l'utilisateur ; aucun fichier dans le dépôt | P2-M14, P2-M22 | à faire |
+| **P2-M24** — Claude connecté à l'app | V2.6 | Claude (chat, Projet « Cours - App ») lit et modifie les données de Romain **sans passer par l'import et l'export** (corriger une fiche, ajouter un DS) via un **accès authentifié** du serveur (connecteur ou API, choix au cadrage : §14 Q18). Jeton à portée limitée, révocable ; **compte de Romain seulement** ; consomme les limites de son abonnement Claude, pas d'API payante ; l'IA reste **hors de l'application** (§13, 2026-11-18). Remplace le copier-coller de « Demander conseil à Claude » (V2.1-d), gardé en secours | Claude modifie une fiche et le changement apparaît dans l'app ; un jeton révoqué ne marche plus ; aucun accès aux comptes des autres ; aucun secret dans le dépôt ; plan de cadrage validé avant de coder | P2-M14, P2-M15 | à cadrer |
+| **P2-M25** — Tâches planifiées du soir | V2.6 | Tâches planifiées côté Claude, en semaine, le soir : relire les fiches et les DS à venir, demander ce qui a été fait (cours, devoirs, révisions) et mettre à jour les données grâce à P2-M24. Une tâche planifiée ne peut pas attendre la réponse en direct : elle prépare les questions et prévient, et Romain répond dans le chat. Peu de code : surtout des consignes | Le soir, Romain reçoit le bilan à compléter ; ses réponses mettent à jour fiches, devoirs et temps ; aucune modification sans confirmation sur les éléments supprimés | P2-M24 | à faire |
+| **P2-M26** — Refonte graphique avancée (début de la V3) | V3 | Thèmes et couleurs supplémentaires, au choix manuel ; **couleur de matière partout** (échéances, DS, QCM, jours J-x, barres, graphiques) via `subjectDisplay` à partir de `Subject.color` (donnée existante : aucune migration) ; nouvelles palettes dans `tokens.ts` | Contrastes testés dans **chaque** palette ; chaque matière reconnaissable d'un coup d'œil dans la liste des échéances ; thème conservé hors du store ; mouvement réduit respecté | Toutes les V2.x | à faire |
 
 Petits jalons techniques à placer quand c'est utile : découpage du bundle, sauvegarde automatique. (Annonce de mise à jour et nettoyage de §11 n° 14 : faits en V1-F.)
+
+### §12.1 Modèle Claude et effort par mission
+Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation non mesurée** : à ajuster après les deux premières missions en notant la consommation réelle dans le journal) :
+- **Sonnet 5.5** par défaut. **Opus 5.5** pour ce qui touche la sécurité, les comptes, les fichiers privés ou le risque de perdre des données.
+- **Haiku 5.5** : non utilisé (seulement pour une retouche de texte sans code, si besoin).
+- **Effort moyen** par défaut ; **élevé** pour un changement de schéma avec migration, un retrait transversal ou une logique de calcul. **Jamais au-dessus d'élevé** (pas de niveau supérieur sauf blocage décidé par Romain).
+- Le **cadrage** (plans de P2-M14 et P2-M24) se fait dans le chat avec Claude, avant de lancer Claude Code.
+- P2-M20, P2-M21 et P2-M22 peuvent se lancer dans la même session.
+
+| Jalon | Modèle | Effort | Pourquoi |
+|---|---|---|---|
+| P2-M14 — Stockage et comptes | Opus 5.5 | élevé | Sécurité des comptes, règles d'accès, migration des données de Romain sans perte |
+| P2-M15 — Synchronisation | Opus 5.5 | élevé | Conflits de synchronisation, risque de perte de données |
+| P2-M16 — Téléphone | Sonnet 5.5 | moyen | Mise en page adaptative ; à vérifier sur un vrai iPhone |
+| P2-M17 — Révisions sans horaires | Sonnet 5.5 | élevé | Retrait transversal du planificateur de l'interface, beaucoup de tests à réécrire, aucune donnée perdue |
+| P2-M18 — Chronomètre | Sonnet 5.5 | élevé | Nouvelle collection, migration, graphiques rebranchés |
+| P2-M19 — Niveaux de maîtrise | Sonnet 5.5 | moyen | Champs optionnels et écrans simples |
+| P2-M20 — Type « évaluation » | Sonnet 5.5 | moyen | Petite extension d'énumération, import et consigne |
+| P2-M21 — Aperçu et plein écran | Sonnet 5.5 | moyen | Interface seulement |
+| P2-M22 — Profil de prof résumé et complet | Sonnet 5.5 | moyen | Interface seulement, données existantes |
+| P2-M23 — Profil d'élève et copies | Opus 5.5 | élevé | Fichiers privés (copies), règles d'accès, limites de taille |
+| P2-M24 — Claude connecté | Opus 5.5 | élevé | Authentification d'un accès externe en écriture |
+| P2-M25 — Tâches planifiées du soir | Sonnet 5.5 | moyen | Surtout des consignes et un réglage, peu de code |
+| P2-M10 — Cycle et suivi | Sonnet 5.5 | élevé | Formules de moyenne, module activé par compte |
+| P2-M26 — Refonte graphique avancée | Sonnet 5.5 | élevé | Design et contrastes dans chaque palette ; passer à Opus 5.5 en effort moyen si le rendu déçoit |
+| P2-M13 — Parcoursup (V4) | à décider | à décider | Périmètre à définir au lancement |
 
 ---
 
@@ -864,6 +909,14 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-24 | Identité V2 bleu → violet → rouge, avec le rouge de la marque (framboise) distinct du rouge d'urgence (vermillon) | Goût de Romain (bleu et rouge ensemble, un peu de violet pour adoucir) ; le rouge signale déjà l'urgence dans l'app | En vigueur |
 | 2026-11-24 | V2 validée telle quelle : thème sombre par défaut, bandeau d'accueil toujours sombre, barre du bas à cinq entrées + « Plus » | Aperçu Vercel regardé par Romain, aucune retouche demandée | En vigueur |
 | 2026-11-25 | Parité des semaines : réglage facultatif « Suivre le numéro de semaine » (numéro ISO aligné sur la semaine de référence), inactif par défaut | Le lycée de Romain repart en « paire » le 04/01/2027 après le 14/12/2026 « paire » ; l'alternance simple se décalait après Noël | En vigueur |
+| 2026-11-29 | **Révisions sans horaires** : plus de séances planifiées ni d'alerte de surcharge dans l'interface ; fiches à cocher (fait / à faire) ; Planning = prochain DS (un seul) + fiches du week-end liées, sans heure. Le planificateur et `revisionTasks` restent dans les données, sans suppression | Romain ne peut pas tenir des horaires (une fiche prend plus ou moins de temps), ne sait pas quels chapitres seront interrogés longtemps à l'avance, et le planning s'étendait jusqu'au 30 mai 2027 | En vigueur (P2-M17) |
+| 2026-11-29 | Le **temps de révision est mesuré** par un chronomètre (matière, fiche ou chapitre, type) au lieu d'être planifié ; remplace le mode séance (P2-M12) | Remplir les graphiques et le bilan avec le temps réel, sans planification | En vigueur (P2-M18) |
+| 2026-11-29 | **Stockage en ligne en premier, plusieurs comptes dès le départ** (Romain et 2 ou 3 amis), même si l'app reste personnelle pour l'instant | Ajouter les comptes après coup coûterait plus cher ; Romain veut pouvoir la partager à quelques amis | En vigueur (P2-M14) |
+| 2026-11-29 | **Pas d'agent IA dans l'application** (clé API payante, hors budget) ; Claude accède aux données **depuis l'extérieur** (Projet Claude) par un accès authentifié, sur le compte de Romain, avec les limites de son abonnement | « Aucune IA dans l'application » (2026-11-18) reste vrai ; coût de l'API | En vigueur (P2-M24) |
+| 2026-11-29 | Module « Cycle et suivi » (notes, sommeil) **activé par réglage de compte**, masqué par défaut pour les autres. Masquer n'est pas protéger : la confidentialité repose sur les comptes et les règles d'accès | Romain ne veut pas que son établissement ou ses amis voient ces outils | En vigueur (P2-M10) |
+| 2026-11-29 | Petites évaluations : **type d'échéance « évaluation »** (pas une catégorie d'événement) | Lien avec les fiches du programme, la note et les listes d'échéances | En vigueur (P2-M20) |
+| 2026-11-29 | Niveau de maîtrise « cours appris » d'un chapitre **dérivé** des fiches maîtrisées (fiche et cours = même chose pour Romain) ; niveaux supérieurs saisis à la main | Pas de double saisie | En vigueur (P2-M19) |
+| 2026-11-29 | Versions réorganisées : V2.2 stockage, V2.3 téléphone, V2.4 révisions sans horaires, V2.5 agenda et matières, V2.6 Claude connecté, V2.7 suivi, **V3 = refonte graphique avancée**, V4 = Parcoursup. Chaque mission a un **modèle et un effort** fixés (§12.1) : Sonnet 5.5 par défaut, Opus 5.5 pour sécurité et fichiers, jamais au-dessus d'effort élevé | Priorités de Romain (stockage d'abord, téléphone au début) ; limites d'abonnement | En vigueur |
 
 ---
 
@@ -885,8 +938,12 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | Q12 | De vraies notifications push ? | Non (il faudrait un serveur) ; des rappels locaux suffisent | idée 9 |
 | Q13 | Annoncer les nouvelles versions de l'application ? | Oui, avec un bouton Recharger, sans rechargement automatique | petit jalon |
 | Q14 | ~~Que faire de `PROMPT_DEMARRAGE.md` ?~~ | **Tranché le 2026-11-19** : supprimé | — |
-| Q15 | Quel service pour le stockage en ligne et les comptes (V3) ? | **Supabase** (comptes par lien magique, base Postgres, règles de sécurité par ligne, formule gratuite suffisante) : le plus court chemin pour un seul développeur ; alternative : Firebase. À cadrer en début de P2-M14 : modèle de synchronisation (un document `AppData` versionné par utilisateur, conflits présentés à Romain), vie privée, coût, sauvegarde | P2-M14 |
-| Q16 | Parcoursup (P2-M13) doit-il passer avant la V3 ? | Les vœux se font de janvier à mars 2027. Si l'outil doit servir pour cette période, le remonter avant la V3 ; sinon il n'arrivera qu'en V4, après les vœux | ordre des versions |
+| Q15 | Quel service pour le stockage en ligne et les comptes (V2.2) ? | **Supabase** (comptes par lien magique, base Postgres, règles de sécurité par ligne, formule gratuite suffisante) : le plus court chemin pour un seul développeur ; alternative : Firebase. À cadrer en début de P2-M14 : modèle de synchronisation (un document `AppData` versionné par utilisateur, conflits présentés à Romain), vie privée, coût, sauvegarde | P2-M14 |
+| Q16 | Parcoursup (P2-M13) doit-il passer avant la fin des versions V2.x ? | Les vœux se font de janvier à mars 2027. Si l'outil doit servir pour cette période, le remonter avant la V3 ; sinon il n'arrivera qu'en V4, après les vœux | ordre des versions |
+| Q17 | Garder la notion de **passes** (1re, 2e, 3e) d'une fiche maintenant que les séances disparaissent ? | Remplacer par un compteur « révisée N fois » (cases cochées, dates, minutes du chronomètre) ; garder `pass` dans les anciennes données | P2-M17 |
+| Q18 | Comment Claude accède-t-il aux données : connecteur distant authentifié ou API du serveur avec consigne dans le Projet ? | À cadrer en début de P2-M24 ; connecteur authentifié probable (jeton révocable, portée limitée) ; à confirmer sur ce que le Projet Claude de Romain permet | P2-M24 |
+| Q19 | Échelle de maîtrise des matières littéraires (entraînements : raté, difficile, maîtrisé) et choix de l'échelle par matière | Échelle par type de matière (scientifique ou littéraire), réglée dans la matière | P2-M19 |
+| Q20 | Jusqu'à combien de jours avant un DS propose-t-on ses fiches dans le Planning (programme non précisé) ? | 14 jours ; au-delà, seulement si le programme est précisé | P2-M17 |
 
 **Tranchées le 2026-11-19** (réponses de Romain, ou recommandation de Claude quand Romain s'y est fié) :
 - **Q1** : oui, l'Agenda remplace Semaine, avec des vues jour, semaine, mois (et liste).
@@ -942,3 +999,4 @@ Petits jalons techniques à placer quand c'est utile : découpage du bundle, sau
 | 2026-11-25 | V2.1-c : programme des échéances par chapitres (suggestion depuis le dernier DS, maîtrise réglée dans le formulaire, enregistrement et annulation en une étape), préparation et description du programme en chapitres ; §12 (lignes V2.1) | Claude |
 | 2026-11-25 | V2.1-d : « Demander conseil à Claude » ([`coach.ts`](../src/features/importer/coach.ts), [`CoachCard.tsx`](../src/features/importer/CoachCard.tsx)) ; prompts du soir 0 (cours complet d'un chapitre) et 8 (conseil) ; §6.3, §12 | Claude |
 | 2026-11-25 | Version affichée (Paramètres → Version : version de `package.json` passée à 2.1.0, commit, date de construction) et recherche de mise à jour (à l'ouverture, au retour au premier plan, toutes les heures, et bouton « Vérifier les mises à jour ») : l'app installée sur l'iPhone ne recevait pas la V2.1 | Claude |
+| 2026-11-29 | Feuille de route réorganisée à la demande de Romain (idées dictées le même jour) : V2.2 à V2.7 et V3 (§12), nouveaux jalons P2-M17 à P2-M26, P2-M10 redéfini (cycle et suivi), P2-M12 absorbé par le chronomètre, modèle et effort par mission (§12.1), décisions (§13), questions Q17 à Q20 (§14), avertissement sur le planificateur (§6.1) ; aucun code modifié | Claude |
