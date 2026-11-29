@@ -84,6 +84,11 @@ Menu **Authentication** :
    **Save**. Pourquoi un code : sur iPhone, l'app installée sur l'écran d'accueil n'est pas le même « navigateur » que
    Safari ; le lien ouvert depuis Mail ne la connecterait pas. Le code marche partout.
 
+   **Si Supabase refuse de modifier le modèle** (constaté le 2026-11-29 : le service d'e-mail gratuit semble bloquer les
+   modèles personnalisés) : saute ce point. L'e-mail contiendra seulement un **lien** : sur le PC, ouvre-le **dans le même
+   navigateur** que celui où tu as demandé l'e-mail. Le point 3 (adresses autorisées) devient alors **obligatoire**.
+   Le code (utile pour l'iPhone) viendra avec un service d'e-mail gratuit (Brevo), à brancher en V2.3.
+
 ## 5. T'ajouter comme utilisateur (dans les deux projets)
 
 **Authentication → Users → Add user → Create new user** :
