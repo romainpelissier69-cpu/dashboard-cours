@@ -13,6 +13,12 @@
 7. **V2.1** (demandes de Romain, **en production** depuis le merge de la PR n° 5) : V2.1-a formules LaTeX (KaTeX) **fait** ; V2.1-b chapitres (cours complet + fiches) **fait** ; V2.1-c échéances par chapitres **fait** ; V2.1-d « Demander conseil à Claude » (bilan d'activité copié avec une question) **fait**. Prochaine version : **V2.2** (P2-M14, P2-M15 : stockage en ligne, comptes, synchronisation ; export de sauvegarde avant de commencer).
 8. **Version et mises à jour** : Paramètres → Version affiche la version (`package.json`, ici 2.1.0), le commit et la date de construction (`define` dans `vite.config.ts`) et un bouton « Vérifier les mises à jour ». L'app demande aussi une nouvelle version à l'ouverture, au retour au premier plan et toutes les heures (au plus une fois par 5 min), car l'app installée sur l'iPhone n'est presque jamais rechargée. Monter `version` dans `package.json` à chaque version livrée.
 
+## Une mission = une session Claude Code (règle du 2026-11-29, conception §8.6)
+- Chaque mission de la feuille de route (§12) a **sa propre session** et son **prompt détaillé**, écrit par Claude dans le chat et collé tel quel.
+- **Titre de session** : `Mission M<n> V<version>` (par exemple `Mission M14 V2.2`), première ligne du prompt ; liste complète en conception §12.1. Applique-le à la session si tu en as le moyen ; sinon écris « Titre à appliquer : /rename <titre> » en une ligne et continue.
+- Le prompt contient : titre, réglage (modèle, effort, PC ou cloud), lectures, objectif et hors-périmètre, décisions et questions, règles sur les données, plan en étapes, critères et vérifications, Git, documentation, compte rendu (liste détaillée en §8.6).
+- Fin de mission : statut en §12, journal en §16, ce résumé.
+
 ## Les 10 règles d'or
 1. **Langues** : réponses et interface en français ; code, fichiers et commits en anglais.
 2. **Messages dictés à la voix** : interpréter les erreurs de transcription (« MC » = « M6 ») ; une seule question courte en cas de vraie ambiguïté.
@@ -90,6 +96,7 @@ Ensuite (conception §12, modèle et effort par mission en §12.1) : **V2.2** P2
 | Markdown des fiches | §6.4, §14 Q4 |
 | Règles de code, définition de « terminé », pièges | §7 |
 | Façon de travailler ensemble, modèle de prompt | §8 |
+| Prompt d'une mission, titre de session, modèle et effort | §8.6, §12.1 |
 | Couleurs, composants, accessibilité, refonte | §9, §10.3 |
 | Planning interactif | §10.1, §12 (P2-M1, P2-M2) |
 | Agenda | §10.2, §14 Q1 à Q3 |

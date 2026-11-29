@@ -14,6 +14,11 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - En cas d'ambiguïté sur le produit, pose UNE question courte plutôt que de deviner.
 - Ne jamais mettre de secret, de clé d'API ou de donnée personnelle dans le dépôt.
 
+## Missions : une mission = une session (règle du 2026-11-29, conception §8.6)
+- Chaque mission de la feuille de route (conception §12) se fait dans **sa propre session**, lancée avec un prompt détaillé écrit par Claude dans le chat.
+- **La première ligne du prompt est le titre de session** : `Mission M<n> V<version>` (par exemple `Mission M14 V2.2`). Premier geste : applique ce titre à la session si tu en as le moyen ; sinon écris en une ligne « Titre à appliquer : /rename Mission M14 V2.2 » et continue sans attendre.
+- Suis le prompt, puis mets à jour §12 (statut), §16 (journal) et `docs/conception-resume.md`.
+
 ## Données de Romain : ne jamais les perdre (règle permanente, conception §5.5)
 - Ne jamais changer `STORAGE_KEY` (`dashboard-cours:v1`) ni l'adresse de production : les données vivent là.
 - Tout changement de forme des données = nouvelle `SCHEMA_VERSION` + étape dans `migrate` + test. Ne jamais supprimer une ancienne étape.
