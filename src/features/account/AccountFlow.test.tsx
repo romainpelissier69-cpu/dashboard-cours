@@ -1,7 +1,8 @@
 // Account card, end to end on the real server rules (PGlite): one browser sends, a new browser gets
 // the same data back, another account sees nothing (P2-M14 acceptance criteria 1 to 3).
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { MemoryRouter } from 'react-router';
 import type { PGlite } from '@electric-sql/pglite';
 import frozen from '../../test/fixtures/v1-backup.json';
 import { makeData, makeFiche, makeSubject } from '../../test/fixtures';
@@ -14,6 +15,7 @@ import { pickData, useAppStore } from '../../store/useAppStore';
 import { AccountSection } from './AccountSection';
 import { cloudError, setCloudBackendLoader, type CloudBackend, type CloudUser } from './cloudBackend';
 import { readSyncBackup, readSyncLink, SYNC_LINK_KEY } from './cloudSync';
+import { resetSyncEngineForTests } from './autoSync';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -30,7 +32,11 @@ const romain = makeData({
 /** Opens the card in "a browser" signed in as `user` (or signed out). */
 function openAs(user: CloudUser | null, backend: CloudBackend = createPgliteBackend(db, user)) {
   setCloudBackendLoader(async () => backend);
-  render(<AccountSection />);
+  render(
+    <MemoryRouter>
+      <AccountSection />
+    </MemoryRouter>,
+  );
 }
 
 /** A new browser: nothing stored, not linked to any account. */
@@ -55,11 +61,24 @@ describe('account card', () => {
     resetStore();
   });
 
-  afterEach(() => setCloudBackendLoader());
+  afterEach(() => {
+    setCloudBackendLoader();
+    resetSyncEngineForTests();
+  });
+
+  /** Once linked, the automatic synchronisation takes over; these tests check the explicit exchanges. */
+  async function turnAutoOff() {
+    fireEvent.click(await screen.findByRole('switch', { name: /Synchronisation automatique/ }));
+    await screen.findByRole('button', { name: 'Actualiser l’état du compte' });
+  }
 
   it('explains that online storage is off when the site has no service configured', async () => {
     setCloudBackendLoader();
-    render(<AccountSection />);
+    render(
+      <MemoryRouter>
+        <AccountSection />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(/pas encore activé sur cette version du site/)).toBeInTheDocument();
   });
 
@@ -70,7 +89,11 @@ describe('account card', () => {
       if (attempts === 1) throw new Error('offline');
       return createPgliteBackend(db, null);
     });
-    render(<AccountSection />);
+    render(
+      <MemoryRouter>
+        <AccountSection />
+      </MemoryRouter>,
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByLabelText('Adresse e-mail')).toBeInTheDocument();
   });
@@ -141,7 +164,8 @@ describe('account card', () => {
     expect(await status()).toHaveTextContent('Ton compte est vide');
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer mes données vers mon compte' }));
     expect(await screen.findByText(/Données envoyées et vérifiées/)).toBeInTheDocument();
-    await waitFor(async () => expect(await status()).toHaveTextContent('À jour'));
+    // Linked: the automatic synchronisation takes over.
+    expect(await screen.findByText(/Ce navigateur et ton compte sont à jour/)).toBeInTheDocument();
     // The local data was not touched by the send.
     expect(pickData(useAppStore.getState())).toEqual(romain);
 
@@ -151,7 +175,7 @@ describe('account card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Récupérer depuis mon compte' }));
     expect(await screen.findByText(/Données du compte récupérées/)).toBeInTheDocument();
     expect(pickData(useAppStore.getState())).toEqual(romain);
-    await waitFor(async () => expect(await status()).toHaveTextContent('À jour'));
+    expect(await screen.findByText(/Ce navigateur et ton compte sont à jour/)).toBeInTheDocument();
   });
 
   it('shows a second account nothing of the first one', async () => {
@@ -184,6 +208,7 @@ describe('account card', () => {
     openAs(userA);
     fireEvent.click(await screen.findByRole('button', { name: 'Envoyer mes données vers mon compte' }));
     await screen.findByText(/Données envoyées et vérifiées/);
+    await turnAutoOff();
     act(() => useAppStore.getState().upsertFiche(makeFiche({ id: 'fiche-ici', title: 'Faite ici' })));
     expect(await status()).toHaveTextContent('Changements pas encore envoyés');
     const before = localStorage.getItem(STORAGE_KEY);
@@ -214,6 +239,7 @@ describe('account card', () => {
     openAs(userA);
     fireEvent.click(await screen.findByRole('button', { name: 'Envoyer mes données vers mon compte' }));
     await screen.findByText(/Données envoyées et vérifiées/);
+    await turnAutoOff();
     act(() => useAppStore.getState().upsertFiche(makeFiche({ id: 'fiche-ici' })));
     await screen.findByText('Changements pas encore envoyés');
 

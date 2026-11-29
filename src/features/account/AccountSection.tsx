@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { AlertTriangle, CheckCircle2, Cloud, CloudDownload, CloudUpload, Download, LogOut, Mail, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router';
+import { AlertTriangle, CheckCircle2, Cloud, CloudDownload, CloudUpload, Download, GitMerge, LogOut, Mail, RefreshCw } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { ChoiceDialog } from '../../ui/ChoiceDialog';
@@ -14,7 +15,21 @@ import { pickData, useAppStore } from '../../store/useAppStore';
 import { buildExport, exportFileName } from '../importer/importFormat';
 import { describeContent, describeStatus } from './accountView';
 import { isEmailLike, loadCloudBackend, normalizeCode, readAuthRedirect, type CloudBackend, type CloudUser } from './cloudBackend';
-import { canReceive, canSend, decideSync, formatDateTime, formatDifference, readSyncLink, settingsDiffer, summarizeDifferences } from './cloudSync';
+import {
+  canReceive,
+  canSend,
+  decideSync,
+  formatDateTime,
+  formatDifference,
+  parisDateTime,
+  readSyncLink,
+  settingsDiffer,
+  summarizeDifferences,
+  UNSENT_FINGERPRINT,
+  writeSyncLink,
+} from './cloudSync';
+import { describePhase } from './syncStatusText';
+import { getSyncEngine, useSyncView } from './autoSync';
 import { inspectAccount, receiveRemote, rememberInSync, sendLocal, type AccountSnapshot } from './syncActions';
 
 type Phase = 'loading' | 'unconfigured' | 'unavailable' | 'ready';
@@ -229,12 +244,109 @@ function SignInForm({ backend, onSignedIn }: { backend: CloudBackend; onSignedIn
 }
 
 function SignedIn({ backend, user, onSignedOut }: { backend: CloudBackend; user: CloudUser; onSignedOut: () => void }) {
+  const view = useSyncView();
+  const [busy, setBusy] = useState(false);
+  // Message of the last explicit exchange: kept when the automatic synchronisation takes over.
+  const [notice, setNotice] = useState<Notice>(null);
+  // Read at each render: the engine changes the link, and its view changes with it.
+  void view;
+  const link = readSyncLink(localStorage);
+  const linked = link?.userId === user.id;
+  const auto = linked && link.auto !== false;
+
+  // Signed in (again): the engine takes up the synchronisation.
+  useEffect(() => {
+    void getSyncEngine().syncNow('manual');
+  }, [user.id]);
+
+  async function signOut() {
+    setBusy(true);
+    await backend.signOut();
+    setBusy(false);
+    onSignedOut();
+    void getSyncEngine().syncNow('manual');
+  }
+
+  return (
+    <div className="mt-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted">
+          Connecté avec <strong className="break-all text-text">{user.email}</strong>
+        </p>
+        <Button variant="ghost" onClick={() => void signOut()} disabled={busy}>
+          <LogOut size={16} aria-hidden="true" /> Se déconnecter
+        </Button>
+      </div>
+      {linked && <AutoSyncSwitch enabled={auto} />}
+      {auto ? <AutoSyncState /> : <ManualExchange backend={backend} user={user} onNotice={setNotice} />}
+      <NoticeLine notice={notice} />
+    </div>
+  );
+}
+
+function AutoSyncSwitch({ enabled }: { enabled: boolean }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-control bg-surface-sunken p-3 text-sm">
+      <input
+        type="checkbox"
+        role="switch"
+        className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+        checked={enabled}
+        disabled={busy}
+        onChange={(event) => {
+          setBusy(true);
+          void getSyncEngine()
+            .setAuto(event.target.checked)
+            .finally(() => setBusy(false));
+        }}
+      />
+      <span>
+        <strong>Synchronisation automatique</strong>
+        <span className="block text-muted">
+          Tes changements partent tout seuls vers ton compte et ceux de tes autres appareils arrivent ici. Sans elle, les échanges se font
+          avec les boutons ci-dessous.
+        </span>
+      </span>
+    </label>
+  );
+}
+
+function AutoSyncState() {
+  const view = useSyncView();
+  const warning = view.phase !== 'idle' && view.phase !== 'pending' && view.phase !== 'syncing';
+  return (
+    <div className={`mt-3 rounded-control p-3 text-sm ${warning ? toneClasses.warning : toneClasses.success}`} role="status">
+      <p className="flex items-center gap-2 font-bold">
+        {warning ? <AlertTriangle size={16} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}
+        {warning ? 'À regarder' : 'Synchronisation active'}
+      </p>
+      <p className="mt-1">{describePhase(view)}</p>
+      {view.lastSyncedAt && <p className="mt-1 opacity-80">Dernière synchronisation {formatDateTime(view.lastSyncedAt)}.</p>}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <Button variant="secondary" disabled={view.phase === 'syncing'} onClick={() => void getSyncEngine().syncNow('manual')}>
+          <RefreshCw size={16} aria-hidden="true" /> Synchroniser maintenant
+        </Button>
+        {warning && (
+          <Link
+            to="/synchro"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-control bg-surface-raised px-3.5 text-sm font-semibold text-text"
+          >
+            Voir le détail
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Explicit exchanges (P2-M14): to link this browser the first time, or while the automatic synchronisation is off. */
+function ManualExchange({ backend, user, onNotice: setNotice }: { backend: CloudBackend; user: CloudUser; onNotice: (notice: Notice) => void }) {
   const local = useAppStore(useShallow(pickData));
   const markExported = useAppStore((s) => s.markExported);
   const [snapshot, setSnapshot] = useState<AccountSnapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   // Bumped after each exchange, so the link stored outside the store is read again.
   const [linkVersion, setLinkVersion] = useState(0);
@@ -281,6 +393,24 @@ function SignedIn({ backend, user, onSignedOut }: { backend: CloudBackend; user:
     setBusy(false);
     setNotice(result.ok ? { tone: 'success', text: result.message } : { tone: 'danger', text: result.error.message });
     await refresh();
+    // Linked now: the automatic synchronisation takes over (it takes its merge base right away).
+    if (result.ok) void getSyncEngine().syncNow('manual');
+  }
+
+  /** Never linked, data on both sides: links this browser without a base, so nothing is deleted and every difference is presented. */
+  async function mergeBoth() {
+    if (!snapshot?.remote) return;
+    writeSyncLink(localStorage, {
+      userId: user.id,
+      email: user.email,
+      revision: snapshot.remote.revision,
+      fingerprint: UNSENT_FINGERPRINT,
+      syncedAt: parisDateTime(new Date().toISOString()),
+    });
+    setLinkVersion((v) => v + 1);
+    setBusy(true);
+    await getSyncEngine().syncNow('manual');
+    setBusy(false);
   }
 
   function askSend() {
@@ -296,25 +426,12 @@ function SignedIn({ backend, user, onSignedOut }: { backend: CloudBackend; user:
     setDialog('receive-backup');
   }
 
-  async function signOut() {
-    await backend.signOut();
-    onSignedOut();
-  }
-
   return (
     <div className="mt-1">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">
-          Connecté avec <strong className="break-all text-text">{user.email}</strong>
-        </p>
-        <div className="flex gap-1">
-          <Button variant="ghost" onClick={() => void refresh()} disabled={busy} aria-label="Actualiser l’état du compte">
-            <RefreshCw size={16} aria-hidden="true" />
-          </Button>
-          <Button variant="ghost" onClick={() => void signOut()} disabled={busy}>
-            <LogOut size={16} aria-hidden="true" /> Se déconnecter
-          </Button>
-        </div>
+      <div className="flex justify-end">
+        <Button variant="ghost" onClick={() => void refresh()} disabled={busy} aria-label="Actualiser l’état du compte">
+          <RefreshCw size={16} aria-hidden="true" />
+        </Button>
       </div>
 
       {!snapshot && !loadError && <p className="mt-3 text-sm text-muted">Lecture du compte…</p>}
@@ -369,6 +486,11 @@ function SignedIn({ backend, user, onSignedOut }: { backend: CloudBackend; user:
 
       {status && (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {status === 'diverged' && link?.userId !== user.id && snapshot?.remoteData && (
+            <Button onClick={() => void mergeBoth()} disabled={busy}>
+              <GitMerge size={16} aria-hidden="true" /> Fusionner les deux (recommandé)
+            </Button>
+          )}
           {canSend(status) && (
             <Button onClick={askSend} disabled={busy} variant={status === 'diverged' ? 'secondary' : 'primary'}>
               <CloudUpload size={16} aria-hidden="true" />
@@ -398,7 +520,6 @@ function SignedIn({ backend, user, onSignedOut }: { backend: CloudBackend; user:
           Échange en cours…
         </p>
       )}
-      <NoticeLine notice={notice} />
 
       {dialog === 'send-backup' && (
         <ChoiceDialog

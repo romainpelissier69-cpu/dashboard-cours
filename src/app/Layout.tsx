@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { motion } from 'framer-motion';
 import { GraduationCap, MoreHorizontal } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
+import { SyncIndicator } from '../features/account/SyncIndicator';
 import { Stagger } from '../ui/Stagger';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { Toaster } from '../ui/Toaster';
@@ -62,7 +63,8 @@ function Sidebar({ pathname }: { pathname: string }) {
           );
         })}
       </nav>
-      <div className="mt-auto border-t border-border pt-4">
+      <div className="mt-auto flex flex-col gap-1 border-t border-border pt-4">
+        <SyncIndicator className="self-start" />
         <ThemeToggle withLabel className="w-full px-3 py-2.5" />
       </div>
     </aside>
@@ -190,7 +192,10 @@ export function Layout() {
               <LogoMark size="h-8 w-8" />
               <span className="text-[0.95rem] font-bold tracking-tight text-brand">Dashboard Cours</span>
             </Link>
-            <ThemeToggle className="h-11 w-11 justify-center" />
+            <div className="flex items-center gap-1">
+              <SyncIndicator />
+              <ThemeToggle className="h-11 w-11 justify-center" />
+            </div>
           </div>
           <UpdateNotice />
           <BackupReminder />

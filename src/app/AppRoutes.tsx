@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { HomePage } from './pages/HomePage';
@@ -10,6 +11,9 @@ import { SubjectPage } from '../features/subjects/SubjectPage';
 import { SubjectsPage } from '../features/subjects/SubjectsPage';
 import { AgendaPage } from '../features/agenda/AgendaPage';
 import { ChapterPage } from '../features/chapters/ChapterPage';
+
+// Loaded on demand: only a browser linked to an account ever opens it (keeps the first load light).
+const SyncPage = lazy(() => import('../features/account/SyncPage').then((module) => ({ default: module.SyncPage })));
 
 export function AppRoutes() {
   return (
@@ -26,6 +30,14 @@ export function AppRoutes() {
         <Route path="fiches/:ficheId" element={<FichePage />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="parametres" element={<SettingsPage />} />
+        <Route
+          path="synchro"
+          element={
+            <Suspense fallback={<p className="text-sm text-muted">Chargement…</p>}>
+              <SyncPage />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
