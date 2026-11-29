@@ -61,7 +61,7 @@ scripts/          generate-icons.mjs (icônes PWA)
 Ensuite (conception §12, modèle et effort par mission en §12.1) : **V2.2** P2-M14, P2-M15 (stockage, comptes, synchronisation) ; **V2.3** P2-M16 (téléphone) ; **V2.4** P2-M17 (Aujourd'hui et Planning sans horaires), P2-M18 (chronomètre), P2-M19 (niveaux de maîtrise) ; **V2.5** P2-M20 (type « évaluation »), P2-M21 (aperçu et plein écran), P2-M22 (profil de prof résumé), P2-M23 (profil d'élève et copies) ; **V2.6** P2-M24 (Claude connecté), P2-M25 (tâches du soir) ; **V2.7** P2-M10 (cycle et suivi : notes, sommeil) ; **V3** P2-M26 (refonte graphique avancée, couleur par matière) ; **V4** P2-M13 (Parcoursup, à remonter si besoin pour les vœux de janvier à mars : Q16). P2-M12 (mode séance) est absorbé par P2-M18.
 
 ## Décisions récentes (conception §13 et §14)
-- 2026-11-29 : **révisions sans horaires** (fiches à cocher, Planning = prochain DS + fiches du week-end, planificateur retiré de l'interface sans supprimer de données) ; chronomètre pour mesurer le temps ; stockage et comptes en premier, plusieurs comptes dès le départ ; pas d'agent IA dans l'app (Claude accède aux données de l'extérieur, compte de Romain) ; module « Cycle et suivi » activé par compte ; V3 = refonte graphique avancée.
+- 2026-11-29 : **révisions sans horaires** (fiches à cocher, Planning = les 2 prochains DS (glissants) + leurs fiches, planificateur retiré de l'interface sans supprimer de données) ; chronomètre pour mesurer le temps ; stockage et comptes en premier, plusieurs comptes dès le départ ; pas d'agent IA dans l'app (Claude accède aux données de l'extérieur, compte de Romain) ; module « Cycle et suivi » activé par compte ; V3 = refonte graphique avancée.
 - 2026-11-25 : parité des semaines « Suivre le numéro de semaine » (facultatif, version de données 7) pour les lycées qui repartent en « paire » au Nouvel An.
 - 2026-11-24 : identité V2 bleu → violet → rouge (goût de Romain), rouge de la marque distinct du rouge d'urgence.
 - 2026-11-24 : V2 en un bloc (clair + sombre manuel, police dédiée, illustrations, animations) ; le thème vit dans la clé `dashboard-cours:theme`, hors du store ; V3 = serveur et comptes, V3.1 = téléphone, V4 = idées.
@@ -74,7 +74,7 @@ Ensuite (conception §12, modèle et effort par mission en §12.1) : **V2.2** P2
 1. **Q3** : export .ics vers le calendrier du téléphone ? (V2.3)
 2. **Q4** : dépendance KaTeX pour les formules (à confirmer au jalon P2-M11).
 3. **Q15** : service de stockage et de comptes (V2.2, recommandation : Supabase) ; **Q16** : Parcoursup avant la fin des V2.x ?
-4. **Q17 à Q20** : passes d'une fiche (P2-M17), accès de Claude aux données (P2-M24), échelle de maîtrise littéraire (P2-M19), horizon d'affichage des fiches d'un DS (P2-M17).
+4. **Q17 à Q20** : passes d'une fiche (Q17, recommandation : les retirer, à confirmer) ; accès de Claude aux données (Q18, voir P2-M24). Tranchées le 2026-11-29 : échelle de maîtrise littéraire 0 à 4 (Q19), Planning = 2 prochains DS (Q20).
 
 ## Où lire quoi dans conception.md
 
