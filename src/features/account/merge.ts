@@ -398,7 +398,8 @@ export function canKeepBoth(conflict: Conflict): boolean {
 
 /**
  * Settles a conflict. The chosen version goes into this browser's data; the base takes the account's
- * version, so the next synchronisation sends the choice without asking again.
+ * version, so the next synchronisation sends the choice without asking again. Keeping this browser's
+ * version leaves its data as it is now (a change made since the conflict appeared is kept).
  */
 export function resolveConflict(
   local: AppData,
@@ -409,7 +410,7 @@ export function resolveConflict(
 ): { local: AppData; base: AppData } {
   const nextBaseData = withItem(base, conflict.scope, conflict.id, conflict.remote);
   if (choice === 'remote') return { local: withItem(local, conflict.scope, conflict.id, conflict.remote), base: nextBaseData };
-  let nextLocal = withItem(local, conflict.scope, conflict.id, conflict.local);
+  let nextLocal = local;
   if (choice === 'both' && canKeepBoth(conflict) && conflict.remote) {
     const title = `${String(conflict.remote.title)} (autre appareil)`;
     const copyId = makeId(title);

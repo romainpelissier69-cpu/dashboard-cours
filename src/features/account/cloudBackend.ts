@@ -32,6 +32,13 @@ export interface CloudBackend {
   signOut(): Promise<void>;
   /** The signed-in user's document, or null when the account has none yet. */
   fetchDocument(): Promise<CloudResult<RemoteDocument | null>>;
+  /** Only the revision of the document (a few bytes: to check often whether the account changed). */
+  fetchRevision(): Promise<CloudResult<number | null>>;
+  /**
+   * The document as it was at `revision` (the current one, or one of the previous versions kept by
+   * the server), or null when the server no longer has it. Used as merge base when this browser lost its own.
+   */
+  fetchVersion(revision: number): Promise<CloudResult<RemoteDocument | null>>;
   /** Replaces the document only if the account still holds `expectedRevision` (otherwise `conflict`). */
   saveDocument(input: SaveInput): Promise<CloudResult<SavedDocument>>;
 }

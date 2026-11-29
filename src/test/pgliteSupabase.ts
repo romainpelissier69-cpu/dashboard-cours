@@ -58,6 +58,10 @@ function iso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : value;
 }
 
+function toDocument(row: Row): RemoteDocument {
+  return { schemaVersion: Number(row.schema_version), revision: Number(row.revision), updatedAt: parisDateTime(iso(row.updated_at)), data: row.data };
+}
+
 /** The online service of the app, backed by this database for `user` (sign-in is not simulated). */
 export function createPgliteBackend(db: PGlite, user: CloudUser | null): CloudBackend {
   return {
@@ -73,14 +77,34 @@ export function createPgliteBackend(db: PGlite, user: CloudUser | null): CloudBa
           tx.query<Row>('select schema_version, revision, updated_at, data from public.app_documents where user_id = $1', [user.id]),
         );
         const row = rows[0];
-        if (!row) return { ok: true, value: null };
-        const document: RemoteDocument = {
-          schemaVersion: Number(row.schema_version),
-          revision: Number(row.revision),
-          updatedAt: parisDateTime(iso(row.updated_at)),
-          data: row.data,
-        };
-        return { ok: true, value: document };
+        return { ok: true, value: row ? toDocument(row) : null };
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+    async fetchRevision() {
+      if (!user) return { ok: false, error: cloudError('signed-out') };
+      try {
+        const { rows } = await asUser(db, user.id, (tx) => tx.query<{ revision: number | string }>('select revision from public.app_documents where user_id = $1', [user.id]));
+        return { ok: true, value: rows[0] ? Number(rows[0].revision) : null };
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+    async fetchVersion(revision) {
+      if (!user) return { ok: false, error: cloudError('signed-out') };
+      try {
+        // The same two reads as the real client: the current document, then the history (rules of the server apply).
+        const { rows } = await asUser(db, user.id, async (tx) => {
+          const current = await tx.query<Row>('select schema_version, revision, updated_at, data from public.app_documents where user_id = $1 and revision = $2', [user.id, revision]);
+          if (current.rows.length) return current;
+          return tx.query<Row>(
+            'select schema_version, revision, updated_at, data from public.app_document_history where user_id = $1 and revision = $2 order by id desc limit 1',
+            [user.id, revision],
+          );
+        });
+        const row = rows[0];
+        return { ok: true, value: row ? toDocument(row) : null };
       } catch (error) {
         return { ok: false, error: classifyError(error) };
       }

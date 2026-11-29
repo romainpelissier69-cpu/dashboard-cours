@@ -3,7 +3,7 @@
 // read nor write anything of the first one (P2-M14, acceptance criterion 2).
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
-import { addUser, asUser, createSupabaseLikeDb } from '../../test/pgliteSupabase';
+import { addUser, asUser, createPgliteBackend, createSupabaseLikeDb } from '../../test/pgliteSupabase';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -100,6 +100,19 @@ describe('row-level security of the account documents', () => {
     const history = await rowsOf(A, 'select revision, data from public.app_document_history order by revision');
     expect(history.map((row) => row.revision)).toEqual([3, 4, 5, 6, 7]);
     expect(history[0]!.data).toEqual({ step: 3 });
+  });
+
+  it('gives the previous versions (merge base of P2-M15) to their owner only', async () => {
+    await save(A, 1, { step: 2 });
+    await save(A, 2, { step: 3 });
+    const owner = createPgliteBackend(db, { id: A, email: 'a@example.test' });
+    const other = createPgliteBackend(db, { id: B, email: 'b@example.test' });
+    expect(await owner.fetchVersion(1)).toMatchObject({ ok: true, value: { revision: 1, data: { fiches: [{ id: 'secret-a' }] } } });
+    expect(await owner.fetchVersion(3)).toMatchObject({ ok: true, value: { revision: 3, data: { step: 3 } } });
+    expect(await owner.fetchRevision()).toEqual({ ok: true, value: 3 });
+    expect(await other.fetchVersion(1)).toEqual({ ok: true, value: null });
+    expect(await other.fetchRevision()).toEqual({ ok: true, value: null });
+    expect(await createPgliteBackend(db, null).fetchVersion(1)).toMatchObject({ ok: false, error: { kind: 'signed-out' } });
   });
 
   it('refuses content that is not an object', async () => {

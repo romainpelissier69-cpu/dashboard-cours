@@ -32,7 +32,14 @@ export type SyncLink = {
   fingerprint: string;
   /** Local time of the exchange, "YYYY-MM-DD HH:mm". */
   syncedAt: string;
+  /** Automatic synchronisation (P2-M15): false when the user turned it off. Absent = on. */
+  auto?: boolean;
+  /** Conflicts waiting for the user's choice at the last synchronisation (P2-M15). */
+  conflicts?: number;
 };
+
+/** Written in the link when this browser holds changes the account does not have yet (forces a full check). */
+export const UNSENT_FINGERPRINT = 'unsent';
 
 export type SyncBackup = { savedOn: string; reason: string; raw: string };
 
@@ -206,18 +213,26 @@ export function readSyncLink(storage: Storage): SyncLink | null {
   try {
     const value: unknown = JSON.parse(storage.getItem(SYNC_LINK_KEY) ?? 'null');
     if (!isRecord(value)) return null;
-    const { userId, email, revision, fingerprint, syncedAt } = value;
+    const { userId, email, revision, fingerprint, syncedAt, auto, conflicts } = value;
     if (typeof userId !== 'string' || typeof email !== 'string' || typeof revision !== 'number') return null;
     if (typeof fingerprint !== 'string' || typeof syncedAt !== 'string') return null;
-    return { userId, email, revision, fingerprint, syncedAt };
+    const link: SyncLink = { userId, email, revision, fingerprint, syncedAt };
+    if (auto === false) link.auto = false;
+    if (typeof conflicts === 'number' && conflicts > 0) link.conflicts = conflicts;
+    return link;
   } catch {
     return null;
   }
 }
 
+/** Saves the link; the user's choice about automatic synchronisation is kept unless `link` sets it. */
 export function writeSyncLink(storage: Storage, link: SyncLink): boolean {
   try {
-    storage.setItem(SYNC_LINK_KEY, JSON.stringify(link));
+    const previous = readSyncLink(storage);
+    const next: SyncLink = { ...link };
+    if (next.auto === undefined && previous?.auto === false) next.auto = false;
+    if (next.auto === true) delete next.auto;
+    storage.setItem(SYNC_LINK_KEY, JSON.stringify(next));
     return true;
   } catch {
     return false;
