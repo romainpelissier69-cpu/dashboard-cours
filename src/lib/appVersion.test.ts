@@ -4,7 +4,8 @@ import { checkForUpdate } from './serviceWorkerUpdate';
 
 describe('app version', () => {
   it('comes from the build', () => {
-    expect(BUILD_INFO.version).toMatch(/^\d+\.\d+\.\d+$/);
+    // A pre-release such as "2.2.0-pre" is allowed while a version is being built.
+    expect(BUILD_INFO.version).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/);
     expect(BUILD_INFO.builtAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   });
 
