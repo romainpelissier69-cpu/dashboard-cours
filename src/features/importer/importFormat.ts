@@ -397,7 +397,7 @@ export type PreviewItem = { id: string; label: string; change: ItemChange };
 export type ImportSummaryLine = { key: CollectionKey; created: number; updated: number; unchanged: number };
 
 /** JSON with sorted keys, to compare objects whatever their key order. */
-function stableStringify(value: unknown): string {
+export function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
   if (value && typeof value === 'object') {
     const entries = Object.entries(value as Record<string, unknown>)
