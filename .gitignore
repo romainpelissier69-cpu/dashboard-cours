@@ -6,3 +6,8 @@ coverage
 *.tsbuildinfo
 .vercel
 .DS_Store
+
+# Environment files: secrets never go in the repository (.env.example is the empty template).
+.env
+.env.*
+!.env.example
