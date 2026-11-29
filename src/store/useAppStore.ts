@@ -37,6 +37,11 @@ type Actions = {
   updateSettings: (patch: Partial<Settings>) => void;
   markExported: (date: string) => void;
   importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
+  /**
+   * Replaces all the data by a copy received from the account (P2-M14). The caller copies the stored
+   * data first (`backupBeforeSync`). Not undoable: undoing would make this browser differ from the account.
+   */
+  replaceData: (data: AppData) => void;
   /** Applies any pure transition (for changes made of several operations, undone in one step). */
   update: (transition: (data: AppData) => AppData) => void;
   /** Restores the data as it was before the last change (in-memory history, not persisted). */
@@ -79,6 +84,7 @@ export const useAppStore = create<AppState>()(
         planMeta: null,
         past: [],
         update: (transition) => apply(transition),
+        replaceData: (data) => set({ ...data, planMeta: null, past: [] }),
         undo: () => {
           const past = get().past ?? [];
           const previous = past[past.length - 1];

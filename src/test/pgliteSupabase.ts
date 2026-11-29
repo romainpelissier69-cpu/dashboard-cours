@@ -1,11 +1,13 @@
 // A real Postgres (PGlite, in memory) dressed like a Supabase project, to test the server rules of
 // docs/supabase/001-app-documents.sql without any account, network or Docker. Test code only.
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PGlite, type Transaction } from '@electric-sql/pglite';
 import { classifyError, cloudError, type CloudBackend, type CloudUser } from '../features/account/cloudBackend';
 import { parisDateTime, toCloudData, type RemoteDocument } from '../features/account/cloudSync';
 
-export const SCHEMA_SQL_PATH = new URL('../../docs/supabase/001-app-documents.sql', import.meta.url);
+// Tests run from the repository root (import.meta.url is not a file address under jsdom).
+export const SCHEMA_SQL_PATH = resolve(process.cwd(), 'docs/supabase/001-app-documents.sql');
 
 /** What a Supabase project already has before our script runs: roles, `auth.users`, `auth.uid()`. */
 const SUPABASE_BASE = `

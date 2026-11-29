@@ -58,9 +58,18 @@ const defaultLoader: Loader = async () => {
 let loader: Loader = defaultLoader;
 let loading: Promise<CloudBackend | null> | null = null;
 
-/** The online service, loaded once; null when this build has no service configured. */
+/**
+ * The online service, loaded once; null when this build has no service configured. Rejects when the
+ * client cannot be downloaded (first visit offline): the next call tries again.
+ */
 export function loadCloudBackend(): Promise<CloudBackend | null> {
-  loading ??= loader().catch(() => null);
+  if (!loading) {
+    const attempt = loader();
+    loading = attempt;
+    attempt.catch(() => {
+      if (loading === attempt) loading = null;
+    });
+  }
   return loading;
 }
 

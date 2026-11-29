@@ -114,6 +114,13 @@ describe('decideSync', () => {
     expect(decide({ local: third, remote: remoteOf(other, 4), remoteData: other, link: linkOf(local, 3) })).toBe('diverged');
   });
 
+  it('never offers to send an empty browser over an account that has data', () => {
+    const empty = createEmptyData();
+    // Even with a link saying the account did not change since this browser's last exchange.
+    expect(decide({ local: empty, remote: remoteOf(other, 3), remoteData: other, link: linkOf(other, 3) })).toBe('first-download');
+    expect(canSend('first-download')).toBe(false);
+  });
+
   it('never silently picks a side when both have different data and were never linked', () => {
     expect(decide({ remote: remoteOf(other), remoteData: other })).toBe('diverged');
   });

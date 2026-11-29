@@ -7,6 +7,7 @@ import { formatLongDate } from '../../lib/dates';
 import { downloadJson } from '../../lib/download';
 import { formatSize, STORAGE_QUOTA, storageEntries, storageUsage } from '../../lib/storage';
 import { readMigrationBackup } from '../../store/migrations';
+import { readSyncBackup } from '../account/cloudSync';
 import { useAppStore } from '../../store/useAppStore';
 
 export function StorageSection() {
@@ -15,6 +16,7 @@ export function StorageSection() {
   const usage = storageUsage(storageEntries(localStorage));
   const percent = Math.min(100, Math.round(usage.ratio * 100));
   const backup = readMigrationBackup(localStorage);
+  const syncBackup = readSyncBackup(localStorage);
   const [persisted, setPersisted] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -27,15 +29,18 @@ export function StorageSection() {
     };
   }, []);
 
-  function downloadBackup() {
-    if (!backup) return;
-    let content: unknown = backup.raw;
+  function downloadRaw(fileName: string, raw: string) {
+    let content: unknown = raw;
     try {
-      content = JSON.parse(backup.raw);
+      content = JSON.parse(raw);
     } catch {
       // Keep the text as it is.
     }
-    downloadJson(`dashboard-copie-avant-mise-a-jour-${backup.savedOn}.json`, content);
+    downloadJson(fileName, content);
+  }
+
+  function downloadBackup() {
+    if (backup) downloadRaw(`dashboard-copie-avant-mise-a-jour-${backup.savedOn}.json`, backup.raw);
   }
 
   return (
@@ -92,6 +97,23 @@ export function StorageSection() {
         <p className="mt-1 text-sm text-muted">
           Aucune pour l’instant. L’application en fait une automatiquement avant chaque mise à jour de tes données.
         </p>
+      )}
+
+      {syncBackup && (
+        <>
+          <h3 className="mt-5 text-sm font-bold text-brand">Copie avant récupération du compte</h3>
+          <p className="mt-1 text-sm text-muted">
+            Faite le {formatLongDate(syncBackup.savedOn)} ({syncBackup.reason.charAt(0).toLowerCase() + syncBackup.reason.slice(1)}). Pour
+            revenir aux données d’avant : télécharge-la, puis Importer → Charger un fichier.
+          </p>
+          <Button
+            variant="secondary"
+            className="mt-2"
+            onClick={() => downloadRaw(`dashboard-copie-avant-recuperation-${syncBackup.savedOn}.json`, syncBackup.raw)}
+          >
+            <Download size={16} aria-hidden="true" /> Télécharger la copie d’avant récupération
+          </Button>
+        </>
       )}
     </Card>
   );

@@ -46,9 +46,16 @@ describe('loadCloudBackend', () => {
     expect(loads).toBe(1);
   });
 
-  it('gives no service when it fails to load (offline first visit)', async () => {
-    setCloudBackendLoader(() => Promise.reject(new Error('chunk')));
-    expect(await loadCloudBackend()).toBeNull();
+  it('tries again after a failed load (offline first visit)', async () => {
+    let attempts = 0;
+    const fake = {} as CloudBackend;
+    setCloudBackendLoader(async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk');
+      return fake;
+    });
+    await expect(loadCloudBackend()).rejects.toThrow('chunk');
+    expect(await loadCloudBackend()).toBe(fake);
   });
 });
 

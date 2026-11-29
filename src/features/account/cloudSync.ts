@@ -128,6 +128,8 @@ export function decideSync({ userId, local, remote, remoteData, link }: SyncInpu
   if (!localHas && !remoteHas) return 'empty';
   const localPrint = dataFingerprint(local);
   if (remoteData && dataFingerprint(remoteData) === localPrint) return 'in-sync';
+  // An empty browser never sends over an account that has data, whatever the link says.
+  if (!localHas) return 'first-download';
 
   if (link && link.userId === userId && remote) {
     const localChanged = localPrint !== link.fingerprint;
@@ -138,7 +140,6 @@ export function decideSync({ userId, local, remote, remoteData, link }: SyncInpu
     return 'diverged';
   }
   if (!remoteHas) return 'first-upload';
-  if (!localHas) return 'first-download';
   return 'diverged';
 }
 
