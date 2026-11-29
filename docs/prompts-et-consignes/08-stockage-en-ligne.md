@@ -10,8 +10,9 @@ Ton navigateur (données utilisées, marche hors-ligne)
 Ton compte en ligne (Supabase) : une copie de tes données, visible par toi seul
 ```
 
-**Ce qui ne change pas** : l'app marche comme avant, avec tes données dans le navigateur. Le compte ne fait que garder une
-copie que tu envoies ou récupères **toi-même** (la synchronisation automatique arrive avec P2-M15).
+**Ce qui ne change pas** : l'app marche comme avant, avec tes données dans le navigateur. Le compte garde une copie.
+Le **premier** échange se fait à la main (« Envoyer » ou « Récupérer ») ; ensuite, depuis P2-M15, la **synchronisation
+automatique** prend le relais : voir [`10-synchronisation.md`](10-synchronisation.md).
 
 > Les noms de menus de Supabase changent souvent. Si un intitulé ne correspond pas exactement, cherche le mot-clé
 > indiqué entre guillemets ; en cas de doute, fais une capture et demande à Claude.
@@ -87,7 +88,8 @@ Menu **Authentication** :
    **Si Supabase refuse de modifier le modèle** (constaté le 2026-11-29 : le service d'e-mail gratuit semble bloquer les
    modèles personnalisés) : saute ce point. L'e-mail contiendra seulement un **lien** : sur le PC, ouvre-le **dans le même
    navigateur** que celui où tu as demandé l'e-mail. Le point 3 (adresses autorisées) devient alors **obligatoire**.
-   Le code (utile pour l'iPhone) viendra avec un service d'e-mail gratuit (Brevo), à brancher en V2.3.
+   Le code (utile pour l'iPhone) viendra avec un service d'e-mail gratuit (Brevo) : guide dans
+   [`10-synchronisation.md`](10-synchronisation.md), partie 4.
 
 ## 5. T'ajouter comme utilisateur (dans les deux projets)
 
@@ -142,9 +144,10 @@ Si tout est bon, tu peux merger la PR (après une nouvelle sauvegarde depuis le 
 
 ## Ce que l'app fait pour ne rien perdre
 
-- **Rien n'est automatique** : tu choisis chaque envoi et chaque récupération.
+- **Le premier échange est manuel** : tu choisis d'envoyer ou de récupérer. Ensuite la synchronisation est automatique
+  (et peut être coupée) : voir [`10-synchronisation.md`](10-synchronisation.md).
 - **Avant de remplacer les données du navigateur** par celles du compte, l'app en garde une copie
-  (**Paramètres → Stockage → Copie avant récupération du compte**, téléchargeable puis réimportable).
+  (**Paramètres → Stockage → Copie avant synchronisation**, téléchargeable puis réimportable).
 - **Avant de remplacer les données du compte**, le serveur garde la version précédente (les 5 dernières).
 - Si le compte a changé depuis que tu l'as regardé (envoi depuis un autre navigateur), l'envoi est **refusé** et l'app
   te montre les différences : « Garder les données de ce navigateur » ou « Prendre les données du compte ».
@@ -157,8 +160,8 @@ Si tout est bon, tu peux merger la PR (après une nouvelle sauvegarde depuis le 
 - **Formule gratuite** : un projet **sans aucune activité pendant une semaine** environ est mis en pause par Supabase.
   L'app continue de marcher en local ; pour relancer le projet : tableau de bord Supabase → **Restore project**.
 - **E-mails** : le service d'envoi par défaut de Supabase envoie **peu d'e-mails par heure** et peut ne les envoyer
-  qu'aux membres de ton organisation Supabase. Pour toi seul, ça suffit. Pour des amis, il faudra brancher un service
-  d'envoi gratuit (Brevo ou Resend) : *Authentication → Emails → SMTP Settings*. Demande à Claude le moment venu.
+  qu'aux membres de ton organisation Supabase. Pour toi seul, ça suffit. Pour le code à 6 chiffres et pour des amis,
+  branche Brevo (gratuit) : [`10-synchronisation.md`](10-synchronisation.md), partie 4.
 - **Vie privée** : tes données sont chez Supabase (entreprise américaine), dans la région Europe que tu as choisie.
   Les règles du point 3 empêchent les autres comptes de les voir ; elles ne sont pas chiffrées de bout en bout.
 

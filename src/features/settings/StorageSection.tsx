@@ -145,6 +145,7 @@ export function StorageSection() {
                   onClick={() => downloadRaw(`dashboard-copie-synchro-${snapshot.savedAt.replace(/[ :]/g, '-')}.json`, snapshot.raw)}
                 >
                   <Download size={16} aria-hidden="true" /> {formatDateTime(snapshot.savedAt)}
+                  {index === 0 ? ' (la plus récente)' : ''}
                 </Button>
               </li>
             ))}

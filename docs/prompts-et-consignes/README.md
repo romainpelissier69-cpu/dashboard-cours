@@ -13,6 +13,8 @@ Site : https://dashboard-cours.vercel.app
 | [`06-prompt-v2-refonte.md`](06-prompt-v2-refonte.md) | **Une seule fois** : le prompt à coller dans Claude Code pour lancer la refonte V2 |
 | [`07-prompt-m14-stockage.md`](07-prompt-m14-stockage.md) | Archive : le prompt de la mission P2-M14 (stockage en ligne et comptes, V2.2) |
 | [`08-stockage-en-ligne.md`](08-stockage-en-ligne.md) | **Une seule fois** : créer le service en ligne (Supabase), le brancher au site, envoyer tes données sur ton compte, ajouter un ami |
+| [`09-prompt-m15-synchronisation.md`](09-prompt-m15-synchronisation.md) | Archive : le prompt de la mission P2-M15 (synchronisation automatique, V2.2) |
+| [`10-synchronisation.md`](10-synchronisation.md) | La synchronisation automatique : le nuage, les éléments à régler, les copies de sécurité, le code par e-mail (Brevo), les essais sur deux appareils |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
 
@@ -31,8 +33,9 @@ Si l'import est refusé : bouton **Copier les erreurs pour Claude**, puis le pro
 
 ## À retenir
 
-- Les données restent **dans le navigateur de chaque appareil**. Le PC et le téléphone ne se synchronisent pas tout seuls :
-  voir [`03-transferer-ses-donnees.md`](03-transferer-ses-donnees.md), ou, depuis la V2.2, ton **compte en ligne**
-  (Paramètres → Compte en ligne : « Envoyer » puis « Récupérer » sur l'autre appareil, voir [`08-stockage-en-ligne.md`](08-stockage-en-ligne.md)).
+- Les données restent **dans le navigateur de chaque appareil** (l'app marche hors-ligne). Depuis la V2.2, ton **compte en
+  ligne** les synchronise tout seul entre tes appareils, une fois chacun relié (Paramètres → Compte en ligne) : voir
+  [`08-stockage-en-ligne.md`](08-stockage-en-ligne.md) puis [`10-synchronisation.md`](10-synchronisation.md). Sans compte :
+  [`03-transferer-ses-donnees.md`](03-transferer-ses-donnees.md).
 - L'import **ne supprime jamais rien**. Réimporter le même bloc ne change rien.
 - Fais une sauvegarde (**Paramètres → Exporter (JSON)**) au moins une fois par semaine.
