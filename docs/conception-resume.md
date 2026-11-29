@@ -1,16 +1,16 @@
 # Résumé de conception — à lire au début de chaque session
 
 > Résumé de [conception.md](conception.md), qui fait foi en cas de doute. Il est mis à jour à la fin de chaque jalon.
-> Dernière mise à jour : 2026-11-25 (V2.1 en production ; version affichée et recherche de mise à jour).
+> Dernière mise à jour : 2026-11-29 (feuille de route réorganisée : V2.2 à V3, modèle et effort par mission ; V2.1 en production).
 
 ## État actuel
-1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) depuis le merge de la PR `v1-finitions` (n° 2). Versions : V1, V2 = refonte graphique premium (P2-M7 à M9), V3 = stockage en ligne, comptes et synchronisation (P2-M14, M15), V3.1 = téléphone (P2-M16), V4 = idées (P2-M10 à M13), conception §12.
+1. **V1 terminée** : phase 1 (M0 à M8) + P2-M1 à P2-M5 + finitions (V1-F, détail dans [journal-finitions-v1.md](journal-finitions-v1.md)) + P2-M6 (préférences du planificateur). En ligne sur https://dashboard-cours.vercel.app (Vercel déploie `main`) depuis le merge de la PR `v1-finitions` (n° 2). Versions (réorganisées le 2026-11-29, conception §12) : V1 et V2 (refonte graphique) faites ; V2.1 faite ; **V2.2** stockage et comptes ; **V2.3** téléphone ; **V2.4** révisions sans horaires + chronomètre + maîtrise ; **V2.5** agenda et matières ; **V2.6** Claude connecté ; **V2.7** cycle et suivi ; **V3** refonte graphique avancée ; **V4** Parcoursup.
 2. **Stack** : PWA locale React 18 + TypeScript strict + Vite 7 + Tailwind 3 + Zustand `persist` + zod 4 + date-fns + framer-motion + police Manrope auto-hébergée (V2). Pas de serveur ; les données restent dans le navigateur.
 3. **Écrans** : Aujourd'hui (avec les devoirs), **Agenda** (jour, semaine, mois, liste ; `/semaine` y mène), Planning, Échéances, Matières (et fiches), Importer, Paramètres (avec le calendrier scolaire).
 4. **Qualité** : 478 tests Vitest (48 fichiers), lint et build verts. JS initial 711 kB (222 kB gzip) avec la V2.1, +10,8 % par rapport à la V1 : **découper par écran** (`React.lazy`, tests de parcours à rendre asynchrones) est la prochaine tâche technique ; KaTeX est à part (chargé à la demande).
 5. **Données** : `SCHEMA_VERSION` 8 (6 = préférences du planificateur, 7 = parité par numéro de semaine, 8 = collection `chapters` + `Fiche.chapterId?`, `Deadline.chapterIds?`, séance d'un chapitre `chapterId`) ; collections `slotExceptions`, `holidays`, `events`, `journal` (conception §5.1). Copie brute avant toute migration et test figé de la V1 (conception §5.4, §5.5).
 6. **V2 (refonte graphique)** : **en production** depuis le merge de la PR n° 4 (2026-11-24), validée par Romain sans retouche : thèmes clair et sombre au choix (clé `dashboard-cours:theme`, **sombre par défaut**), identité **bleu → violet → rouge** (demande de Romain ; rouge de la marque distinct du rouge d'urgence), police Manrope, composants d'animation (`Stagger`, `AnimatedNumber`, `AnimatedBars`, `AnimatedRing`, `ProgressBar`, `Pop`), bandeau d'accueil, graphiques sur les données existantes, illustrations SVG, barre du bas sur téléphone. Aucun changement du store. Détail et liste de contrôle : [journal-v2.md](journal-v2.md).
-7. **V2.1** (demandes de Romain, **en production** depuis le merge de la PR n° 5) : V2.1-a formules LaTeX (KaTeX) **fait** ; V2.1-b chapitres (cours complet + fiches) **fait** ; V2.1-c échéances par chapitres **fait** ; V2.1-d « Demander conseil à Claude » (bilan d'activité copié avec une question) **fait**. Puis V3 (P2-M14, P2-M15 : stockage en ligne, comptes, synchronisation).
+7. **V2.1** (demandes de Romain, **en production** depuis le merge de la PR n° 5) : V2.1-a formules LaTeX (KaTeX) **fait** ; V2.1-b chapitres (cours complet + fiches) **fait** ; V2.1-c échéances par chapitres **fait** ; V2.1-d « Demander conseil à Claude » (bilan d'activité copié avec une question) **fait**. Prochaine version : **V2.2** (P2-M14, P2-M15 : stockage en ligne, comptes, synchronisation ; export de sauvegarde avant de commencer).
 8. **Version et mises à jour** : Paramètres → Version affiche la version (`package.json`, ici 2.1.0), le commit et la date de construction (`define` dans `vite.config.ts`) et un bouton « Vérifier les mises à jour ». L'app demande aussi une nouvelle version à l'ouverture, au retour au premier plan et toutes les heures (au plus une fois par 5 min), car l'app installée sur l'iPhone n'est presque jamais rechargée. Monter `version` dans `package.json` à chaque version livrée.
 
 ## Les 10 règles d'or
@@ -58,9 +58,10 @@ scripts/          generate-icons.mjs (icônes PWA)
 | P2-M6 | Préférences du planificateur (week-end, pause, sport, plage préférée) et séances manquées | **fait** (même PR) |
 | P2-M7 à P2-M9 | V2 : fondations (thèmes, police), composants et animations, coque, écrans | **fait** (PR n° 4, mergée le 2026-11-24) |
 
-Ensuite : P2-M14 et P2-M15 (stockage en ligne, comptes, synchronisation, V3) ; P2-M16 (téléphone, V3.1) ; puis en V4 : P2-M10 (notes, moyennes et graphiques), P2-M11 (formules KaTeX), P2-M12 (mode séance), P2-M13 (Parcoursup, à remonter si besoin pour les vœux de janvier à mars : Q16).
+Ensuite (conception §12, modèle et effort par mission en §12.1) : **V2.2** P2-M14, P2-M15 (stockage, comptes, synchronisation) ; **V2.3** P2-M16 (téléphone) ; **V2.4** P2-M17 (Aujourd'hui et Planning sans horaires), P2-M18 (chronomètre), P2-M19 (niveaux de maîtrise) ; **V2.5** P2-M20 (type « évaluation »), P2-M21 (aperçu et plein écran), P2-M22 (profil de prof résumé), P2-M23 (profil d'élève et copies) ; **V2.6** P2-M24 (Claude connecté), P2-M25 (tâches du soir) ; **V2.7** P2-M10 (cycle et suivi : notes, sommeil) ; **V3** P2-M26 (refonte graphique avancée, couleur par matière) ; **V4** P2-M13 (Parcoursup, à remonter si besoin pour les vœux de janvier à mars : Q16). P2-M12 (mode séance) est absorbé par P2-M18.
 
 ## Décisions récentes (conception §13 et §14)
+- 2026-11-29 : **révisions sans horaires** (fiches à cocher, Planning = les 2 prochains DS (glissants) + leurs fiches, planificateur retiré de l'interface sans supprimer de données) ; chronomètre pour mesurer le temps ; stockage et comptes en premier, plusieurs comptes dès le départ ; pas d'agent IA dans l'app (Claude accède aux données de l'extérieur, compte de Romain) ; module « Cycle et suivi » activé par compte ; V3 = refonte graphique avancée.
 - 2026-11-25 : parité des semaines « Suivre le numéro de semaine » (facultatif, version de données 7) pour les lycées qui repartent en « paire » au Nouvel An.
 - 2026-11-24 : identité V2 bleu → violet → rouge (goût de Romain), rouge de la marque distinct du rouge d'urgence.
 - 2026-11-24 : V2 en un bloc (clair + sombre manuel, police dédiée, illustrations, animations) ; le thème vit dans la clé `dashboard-cours:theme`, hors du store ; V3 = serveur et comptes, V3.1 = téléphone, V4 = idées.
@@ -70,9 +71,10 @@ Ensuite : P2-M14 et P2-M15 (stockage en ligne, comptes, synchronisation, V3) ; P
 - Idées retenues après l'Agenda : notes et moyennes avec graphiques, formules (KaTeX), mode séance, Parcoursup.
 
 ## Questions encore ouvertes
-1. **Q3** : export .ics vers le calendrier du téléphone ? (V3.1)
+1. **Q3** : export .ics vers le calendrier du téléphone ? (V2.3)
 2. **Q4** : dépendance KaTeX pour les formules (à confirmer au jalon P2-M11).
-3. **Q15** : service de stockage et de comptes (V3, recommandation : Supabase) ; **Q16** : Parcoursup avant la V3 ?
+3. **Q15** : service de stockage et de comptes (V2.2, recommandation : Supabase) ; **Q16** : Parcoursup avant la fin des V2.x ?
+4. **Q18** : accès de Claude aux données (voir P2-M24). Tranchées le 2026-11-29 : passes remplacées par « révisée N fois » (Q17), échelle de maîtrise littéraire 0 à 4 (Q19), Planning = 2 prochains DS (Q20).
 
 ## Où lire quoi dans conception.md
 
@@ -93,6 +95,7 @@ Ensuite : P2-M14 et P2-M15 (stockage en ligne, comptes, synchronisation, V3) ; P
 | Agenda | §10.2, §14 Q1 à Q3 |
 | Vacances, semaines paires, préférences | §10.4, §12 (P2-M3, P2-M6) |
 | Idées à valider | §10.5, §14 Q9 |
+| Feuille de route, modèle et effort par mission | §12, §12.1 |
 | Limites connues, écarts avec la SPEC | §11 |
 | Décisions déjà prises | §13 |
 
