@@ -74,7 +74,7 @@ Ensuite (conception §12, modèle et effort par mission en §12.1) : **V2.2** P2
 1. **Q3** : export .ics vers le calendrier du téléphone ? (V2.3)
 2. **Q4** : dépendance KaTeX pour les formules (à confirmer au jalon P2-M11).
 3. **Q15** : service de stockage et de comptes (V2.2, recommandation : Supabase) ; **Q16** : Parcoursup avant la fin des V2.x ?
-4. **Q17 à Q20** : passes d'une fiche (Q17, recommandation : les retirer, à confirmer) ; accès de Claude aux données (Q18, voir P2-M24). Tranchées le 2026-11-29 : échelle de maîtrise littéraire 0 à 4 (Q19), Planning = 2 prochains DS (Q20).
+4. **Q18** : accès de Claude aux données (voir P2-M24). Tranchées le 2026-11-29 : passes remplacées par « révisée N fois » (Q17), échelle de maîtrise littéraire 0 à 4 (Q19), Planning = 2 prochains DS (Q20).
 
 ## Où lire quoi dans conception.md
 
