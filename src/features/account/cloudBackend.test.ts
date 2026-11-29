@@ -20,6 +20,12 @@ describe('cloudConfig', () => {
     });
   });
 
+  it('keeps only the address of the project when a path was copied with it', () => {
+    expect(cloudConfig({ VITE_SUPABASE_URL: 'https://abc.supabase.co/rest/v1/', VITE_SUPABASE_ANON_KEY: 'k' })?.url).toBe('https://abc.supabase.co');
+    expect(cloudConfig({ VITE_SUPABASE_URL: 'https://abc.supabase.co/', VITE_SUPABASE_ANON_KEY: 'k' })?.url).toBe('https://abc.supabase.co');
+    expect(cloudConfig({ VITE_SUPABASE_URL: 'https://', VITE_SUPABASE_ANON_KEY: 'k' })).toBeNull();
+  });
+
   it('refuses a plain http address except on this computer', () => {
     expect(cloudConfig({ VITE_SUPABASE_URL: 'http://x.supabase.co', VITE_SUPABASE_ANON_KEY: 'k' })).toBeNull();
     expect(cloudConfig({ VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: 'k' })).not.toBeNull();

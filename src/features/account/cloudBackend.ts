@@ -40,10 +40,15 @@ export type CloudConfig = { url: string; key: string };
 
 /** Public settings of the service, from the build's environment variables (never a secret). */
 export function cloudConfig(env: Record<string, unknown> = import.meta.env): CloudConfig | null {
-  const url = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim() : '';
+  const raw = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim() : '';
   const key = typeof env.VITE_SUPABASE_ANON_KEY === 'string' ? env.VITE_SUPABASE_ANON_KEY.trim() : '';
-  if (!url || !key || !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)/.test(url)) return null;
-  return { url, key };
+  if (!raw || !key || !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)/.test(raw)) return null;
+  // Only the address of the project counts: a copied "…/rest/v1/" (REST endpoint) would break every request.
+  try {
+    return { url: new URL(raw).origin, key };
+  } catch {
+    return null;
+  }
 }
 
 type Loader = () => Promise<CloudBackend | null>;
