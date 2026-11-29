@@ -2,7 +2,7 @@
 
 > Document maître du projet : ce qui existe, comment c'est construit, nos règles et tout ce qui est prévu.
 > Il se lit **par sections** (voir §0). Au début de chaque session, lire d'abord le résumé : [conception-resume.md](conception-resume.md).
-> Dernière mise à jour : 2026-11-29 (feuille de route réorganisée : V2.2 à V3, missions P2-M17 à P2-M26, modèle et effort par mission en §12.1). Phase 1 terminée le 2026-11-18 (jalons M0 à M8, commit `eda99c8`).
+> Dernière mise à jour : 2026-11-29 (P2-M14 : stockage en ligne et comptes, code livré, mise en place par Romain en attente ; §5.6). Avant : feuille de route réorganisée (V2.2 à V3, §12.1). Phase 1 terminée le 2026-11-18 (jalons M0 à M8, commit `eda99c8`).
 
 **Sommaire** : §0 Mode d'emploi · §1 Vision et principes · §2 L'utilisateur · §3 État actuel (phase 1) · §4 Architecture · §5 Modèle de données · §6 Algorithmes et contrats · §7 Règles de code et qualité · §8 Collaboration Romain ↔ Claude · §9 Design system · §10 Phase 2 · §11 Limites connues · §12 Feuille de route · §13 Décisions · §14 Questions ouvertes · §15 Glossaire · §16 Journal
 
@@ -105,7 +105,7 @@ Profil général, sans donnée personnelle (règle §8.3).
 | `/matieres/:subjectId` | Page matière ([`SubjectPage.tsx`](../src/features/subjects/SubjectPage.tsx)) | Modifier ou supprimer la matière (en cascade) ; fiches triées par date de cours ; nouvelle fiche ; profil du prof (attentes, pièges, notes de méthode) |
 | `/fiches/:ficheId` | Fiche ([`FichePage.tsx`](../src/features/fiches/FichePage.tsx)) | Lecture Markdown ; statut (à revoir, moyen, maîtrisée) ; « Révisée aujourd'hui » ; éditeur avec aperçu en direct ; mots-clés |
 | `/import` | Importer ([`ImportPage.tsx`](../src/features/importer/ImportPage.tsx)) | Coller un bloc ou charger un fichier (5 Mo au plus : sauvegarde complète, ou copie de sécurité d'avant migration) ; aperçu élément par élément ; bloc coupé reconnu ; erreurs en français ; « Copier les erreurs pour Claude » ; « Garder mes statuts de révision » ; « Contexte pour Claude » ; « Régénérer le planning » après l'import |
-| `/parametres` | Paramètres ([`SettingsPage.tsx`](../src/features/settings/SettingsPage.tsx)) | Export JSON de sauvegarde et lien vers l'import ; **Stockage** (espace utilisé, alerte à 70 %, protection contre l'effacement, copie de sécurité d'avant migration à télécharger) ; calendrier scolaire (périodes de vacances, parité des semaines) ; réglages du planning (horaires, temps maximum par jour, durées des séances) |
+| `/parametres` | Paramètres ([`SettingsPage.tsx`](../src/features/settings/SettingsPage.tsx)) | **Compte en ligne** (V2.2, §5.6 : connexion par code e-mail, état ici / compte, « Envoyer mes données », « Récupérer depuis mon compte », choix en cas de différence, déconnexion) ; export JSON de sauvegarde et lien vers l'import ; **Stockage** (espace utilisé, alerte à 70 %, protection contre l'effacement, copies de sécurité d'avant migration et d'avant récupération du compte à télécharger) ; calendrier scolaire (périodes de vacances, parité des semaines) ; réglages du planning (horaires, temps maximum par jour, durées des séances) |
 | `*` | — | Redirection vers `/` |
 
 ### §3.3 Comportements transversaux
@@ -149,7 +149,8 @@ Voir §11.
 | Police | @fontsource-variable/manrope ^5.3.0 (fichier latin seul, auto-hébergé, V2) |
 | Icônes | lucide-react ^1.75.0 |
 | PWA | vite-plugin-pwa ^1.3.0 (Workbox) |
-| Tests | Vitest ^3.2.7, jsdom ^26.1.0, Testing Library (react ^16, dom ^10, jest-dom ^6) |
+| Stockage en ligne | @supabase/supabase-js ^2.119.2 (V2.2), **chargé à la demande** (fichier à part de 229 kB, 60 kB compressé), jamais dans le JS initial |
+| Tests | Vitest ^3.2.7, jsdom ^26.1.0, Testing Library (react ^16, dom ^10, jest-dom ^6) ; @electric-sql/pglite ^0.6.1 (Postgres en mémoire : teste les règles du serveur, §5.6) |
 | Lint | ESLint ^9.39.5 (configuration plate), typescript-eslint ^8, react-hooks ^5, react-refresh ^0.4 |
 | Node | `engines` ≥ 20 (le PC de développement a Node 26) |
 
@@ -165,6 +166,8 @@ src/
     navigation.ts       entrées du menu (données)
     pages/HomePage.tsx  écran Aujourd'hui
   features/             un dossier par domaine : logique pure (<nom>.ts) + écrans
+    account/            compte en ligne (V2.2, §5.6) : cloudSync.ts (document, comparaison, copies), cloudBackend.ts
+                        (interface du service, erreurs), supabaseBackend.ts (chargé à la demande), syncActions.ts, AccountSection
     deadlines/          échéances (deadlines.ts : compte à rebours, tri, périmètre)
     fiches/             fiches (fiches.ts : statuts, tri, création)
     importer/           format d'import/export (importFormat.ts), contexte pour Claude (chatContext.ts)
@@ -186,7 +189,7 @@ src/
   ui/                   composants génériques + tokens de design
 scripts/generate-icons.mjs   génère les icônes PWA (PNG) sans dépendance
 public/                 favicon.svg et icônes
-docs/                   SPEC.md, conception.md, conception-resume.md, examples/, prompts-et-consignes/
+docs/                   SPEC.md, conception.md, conception-resume.md, examples/, prompts-et-consignes/, supabase/ (script SQL du serveur)
 ```
 
 ### §4.3 Flux des données
@@ -207,6 +210,7 @@ Le planning n'est jamais recalculé tout seul : c'est l'utilisateur qui lance la
 - vite-plugin-pwa en mode `generateSW`, `registerType: 'autoUpdate'`, enregistrement injecté (`registerSW.js`). Tous les fichiers (js, css, html, images, manifest) sont précachés : l'application s'ouvre hors-ligne après une première visite.
 - Le manifest est en français et prend ses couleurs dans les tokens (`theme_color` = `brand`).
 - Les icônes sont générées par `npm run icons` : 192, 512, maskable 512 et apple-touch.
+- Le client du stockage en ligne (`supabaseBackend-*.js`) est précaché comme le reste : la carte « Compte en ligne » se charge hors-ligne ; les appels au serveur ne passent jamais par le cache.
 - **Mise à jour** : après un déploiement, le nouveau service worker s'active, mais la page ouverte garde l'ancienne version **jusqu'au prochain rechargement** (§11, n° 10).
 
 ### §4.6 Hébergement
@@ -214,7 +218,7 @@ Vercel, branché sur le dépôt GitHub privé :
 - preset Vite, commande `npm run build` (`tsc -b && vite build`), dossier `dist` ;
 - branche de production `main`.
 
-Aucune variable d'environnement. Aucune donnée personnelle n'est publiée : les données sont dans le navigateur de l'utilisateur.
+Variables d'environnement (V2.2) : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`, **publiques** (intégrées au site ; la sécurité vient des règles du serveur, §5.6). Production = projet Supabase `dashboard-cours` ; Preview et Development = projet `dashboard-cours-dev`. Sans elles, l'app reste 100 % locale. Modèle vide : [`.env.example`](../.env.example) ; `.env` et `.env.*` sont ignorés par git. Aucune donnée personnelle n'est publiée dans le site.
 
 ### §4.7 Tests et outillage
 - **Vitest + jsdom + Testing Library**. Configuration dans [`vite.config.ts`](../vite.config.ts) (`environment: 'jsdom'`, `setupFiles`).
@@ -282,6 +286,7 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
 - `migrate(persisted, fromVersion)` repart des valeurs par défaut, reprend chaque collection présente, complète `settings`, valide `planMeta` et ignore les clés inconnues.
 - Une sauvegarde est un export JSON au format d'import (§6.2), nommé `dashboard-AAAA-MM-JJ.json`.
 - **Copie avant migration** : dès que la version enregistrée diffère de `SCHEMA_VERSION` (mise à jour, ou retour à une version plus ancienne du code), le contenu brut de la clé est d'abord copié dans `dashboard-cours:backup-before-migration` (`backupBeforeMigration`), avec sa date et ses versions. Une seule copie, remplacée par la suivante. Paramètres → Stockage l'indique et permet de la télécharger ; l'écran Importer sait la relire (forme `{ state, version }` convertie par `migrate`).
+- **Clés à part** (hors du store, hors des exports, comme `dashboard-cours:theme`) : `dashboard-cours:auth` (session du compte), `dashboard-cours:sync` (lien avec le compte), `dashboard-cours:backup-before-sync` (copie avant récupération) ; voir §5.6.
 - `navigator.storage.persist()` est demandé au lancement ([`main.tsx`](../src/main.tsx)) ; Paramètres → Stockage affiche s'il est accordé, et l'espace utilisé (alerte à 70 % d'environ 5 Mo).
 
 ### §5.5 Faire évoluer le modèle sans perdre de données
@@ -301,6 +306,33 @@ Données dérivées, dans [`data.ts`](../src/store/data.ts) :
    - l'ajouter au schéma d'import (`importPayloadSchema`), à `buildExport`, à `applyImport` et à `checkReferences` ;
    - mettre à jour les exemples de `docs/examples` et, si utile, `buildChatContext`.
 4. Le format d'import étant strict, toute évolution doit se refléter dans le schéma d'import, les exemples et la consigne du Projet Claude. Ajouter des champs optionnels reste compatible avec la v1 ; tout changement incompatible impose `version: 2` et une conversion (§14 Q11).
+
+### §5.6 Stockage en ligne et comptes (V2.2, P2-M14)
+**Principe** : le navigateur reste la source d'usage (hors-ligne compris) ; le compte garde **un document `AppData` versionné par utilisateur**. Les échanges sont **explicites** (boutons), jamais automatiques en P2-M14 ; la synchronisation continue est P2-M15. Le store, `STORAGE_KEY` et `SCHEMA_VERSION` (8) **ne changent pas**.
+
+**Serveur** (Supabase, script [`docs/supabase/001-app-documents.sql`](supabase/001-app-documents.sql), à exécuter par Romain dans chaque projet) :
+- `app_documents` : `user_id` (clé, supprimé avec le compte), `schema_version`, `revision` (+1 à chaque envoi), `data` (jsonb = `AppData` sans `planMeta`), `updated_at` ;
+- `app_document_history` : les **5 versions précédentes** par compte, copiées par un déclencheur avant chaque remplacement ;
+- **sécurité par ligne** : un compte ne lit, ne crée et ne modifie que sa ligne (`user_id = auth.uid()`) ; aucun droit sans connexion ; aucune suppression directe ; l'historique n'est écrit que par le déclencheur ;
+- **écriture par `save_document(expected_revision, new_schema_version, new_data)`** : remplace le document seulement si le compte a encore la révision vue par le navigateur, sinon `revision_conflict` (jamais d'écrasement d'une version non vue) ; taille limitée à 10 Mo ;
+- **inscriptions fermées** : Romain ajoute chaque compte (lui, puis ses amis) ; deux projets, `dashboard-cours` (production) et `dashboard-cours-dev` (aperçus Vercel et localhost), pour qu'un essai n'écrive jamais dans le vrai compte.
+- Ces règles sont testées sur un vrai Postgres en mémoire ([`rls.test.ts`](../src/features/account/rls.test.ts), PGlite, deux comptes) ; les futurs modules privés (P2-M10, P2-M23) reprennent le même modèle.
+
+**Connexion** : sans mot de passe. L'e-mail contient un **code** (à saisir dans l'app, indispensable pour l'app installée sur iPhone, qui n'a pas le stockage de Safari) et un **lien** (flux PKCE : ne marche que dans le navigateur qui l'a demandé ; retour par `?code=…`, que [`main.tsx`](../src/main.tsx) envoie vers Paramètres). Session dans `dashboard-cours:auth`. Client chargé à la demande ([`cloudBackend.ts`](../src/features/account/cloudBackend.ts) → [`supabaseBackend.ts`](../src/features/account/supabaseBackend.ts)), derrière une interface `CloudBackend` simulable.
+
+**Situations** (`decideSync`, [`cloudSync.ts`](../src/features/account/cloudSync.ts), pur et testé) à partir des données locales, du document du compte et du **lien** `dashboard-cours:sync` (compte, révision et empreinte des données au dernier échange) :
+
+| Situation | Proposé |
+|---|---|
+| `first-upload` (compte vide) | « Envoyer mes données vers mon compte », avec sauvegarde proposée avant (sauf export du jour) |
+| `first-download` (navigateur vide) | « Récupérer depuis mon compte » ; un navigateur vide n'envoie **jamais** sur un compte qui a des données |
+| `local-ahead` / `remote-ahead` (un seul côté a changé depuis le dernier échange) | « Envoyer mes changements » / « Récupérer » |
+| `diverged` (les deux ont changé, ou jamais reliés) | différences par collection, puis « Garder les données de ce navigateur » (confirmation ; l'ancienne version reste dans l'historique du serveur) ou « Prendre les données du compte » (sauvegarde proposée) |
+| `other-account` (données reliées à un autre compte) | envoi **bloqué** ; seule la récupération est possible |
+| `app-outdated` (document écrit par une version plus récente) | aucun échange ; « Recharger la page » |
+| `in-sync`, `empty` | rien à faire |
+
+**Protections** : lecture du compte toujours passée par `migrate` puis par le schéma d'import strict ([`readCloudData`](../src/features/account/cloudSync.ts)) ; envoi relu et comparé (empreinte) avant de dire « vérifié » ; **copie brute** du stockage dans `dashboard-cours:backup-before-sync` avant toute récupération, sinon rien n'est remplacé (téléchargeable dans Paramètres → Stockage) ; la date du dernier export (`lastExportAt`) ne compte pas comme une différence. Guide de mise en place : [`prompts-et-consignes/08-stockage-en-ligne.md`](prompts-et-consignes/08-stockage-en-ligne.md).
 
 ---
 
@@ -771,17 +803,18 @@ Effort : **S** (≤ ½ jalon), **M** (1 jalon), **L** (2 jalons ou plus).
 | 3 | ~~Placement au plus tôt, sans pause~~ | — | Réglé par P2-M6 : début le week-end, pause, délai après le sport, plage préférée |
 | 4 | ~~Séances manquées non replanifiées~~ | — | Réglé par P2-M6 : option « Reproposer les séances manquées » |
 | 5 | Planning régénéré seulement à la demande | Il peut être périmé (un bandeau le signale) | Choix assumé (§13) ; régénération proposée après chaque import |
-| 6 | Données liées à un navigateur et à un appareil | Perte si le cache est vidé ou si l'on change d'appareil | Export + rappel + `storage.persist()` ; §10.4 (sauvegarde auto, synchronisation) |
+| 6 | Données liées à un navigateur et à un appareil | Perte si le cache est vidé ou si l'on change d'appareil | Export + rappel + `storage.persist()` ; **depuis P2-M14 (V2.2)** : copie sur le compte en ligne, envoyée et récupérée à la main (§5.6) ; synchronisation automatique en P2-M15 |
 | 7 | Markdown maison limité | Ni images, ni listes complexes (les formules sont gérées depuis la V2.1) | §14 Q4 ; idée n° 13 |
 | 8 | Créneaux gérés seulement par des formulaires sous la grille | Peu pratique | §10.1 |
 | 9 | Échéance sans heure | Le planificateur ne bloque aucune plage ce jour-là ; elle apparaît seulement dans l'en-tête du jour | Le formulaire l'explique depuis V1-F (« bloque ce créneau », « 60 min si vide ») ; aucune séance n'est placée le jour J, sauf pour une échéance du jour |
 | 10 | ~~Mise à jour PWA silencieuse~~ | — | Réglé le 2026-11-23 : bandeau « Nouvelle version disponible » + Recharger ([`UpdateNotice.tsx`](../src/app/UpdateNotice.tsx)) |
 | 11 | Agenda semaine et mois sur téléphone | Depuis la V2, la navigation et les écrans sont adaptés au téléphone (barre du bas, 390 px sans débordement), mais les vues semaine et mois de l'Agenda défilent encore dans leur cadre | V2.3 (P2-M16) |
 | 12 | Pas de tests de bout en bout ni de tests visuels automatiques | Les régressions visuelles sont vues par des captures Playwright lancées à la main (V2 : navigateur préinstallé de la session cloud, aucun ajout à `package.json`) | Ajouter un script de captures au dépôt si le besoin revient |
-| 13 | Bundle JS unique de 711 kB (222 kB gzip) depuis la V2.1, soit +10,8 % par rapport à la V1 (KaTeX est à part, chargé à la demande) | Premier chargement plus lourd (Vite affiche un avertissement) | Découpage par écran (`React.lazy`) écarté en V2 : il obligeait à réécrire une soixantaine de tests de parcours synchrones ; à faire avec la V3 |
+| 13 | Bundle JS unique de 736 kB (230 kB gzip) depuis P2-M14 (713 kB et 223 kB avant, carte du compte comprise ; le client Supabase et KaTeX sont à part, chargés à la demande) | Premier chargement plus lourd (Vite affiche un avertissement) | Découpage par écran (`React.lazy`) écarté en V2 : il obligeait à réécrire une soixantaine de tests de parcours synchrones ; à faire avec la V3 |
 | 14 | ~~`formatIssues` inutilisé~~ | — | Réglé le 2026-11-23 : supprimé |
 | 15 | ~~`PROMPT_DEMARRAGE.md` périmé~~ | — | Réglé le 2026-11-19 : fichier supprimé |
 | 16 | Écarts avec la SPEC | — | Voir la liste ci-dessous |
+| 17 | Stockage en ligne : formule gratuite de Supabase | Projet mis en pause après environ une semaine sans activité ; envoi d'e-mails limité (quelques-uns par heure, éventuellement réservé aux membres de l'organisation) | Relancer le projet depuis Supabase ; brancher un SMTP gratuit (Brevo, Resend) avant d'inviter des amis (guide 08) |
 
 **Écarts entre la SPEC et le code (n° 16)** :
 - **SPEC §5 (écran 7)** : « Import / Export / Paramètres » est devenu deux écrans, Importer et Paramètres.
@@ -842,7 +875,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 | **P2-M11** — Formules mathématiques (idée 13) | V2.1 | Rendu KaTeX dans les fiches (dépendance validée par Romain le 2026-11-25) | Fractions, racines, vecteurs, chimie lisibles ; consigne du chat en LaTeX | — | **fait** (V2.1-a, 2026-11-25) |
 | **P2-M12** — Mode séance (idée 3) | — | **Absorbé par P2-M18 (chronomètre)** le 2026-11-29 | — | — | absorbé |
 | **P2-M13** — Parcoursup (idée 1) | V4 | Vœux, dates clés, documents, rappels | À définir ; à remonter si besoin pour les vœux de janvier à mars 2027 (§14 Q16) | — | à faire |
-| **P2-M14** — Stockage en ligne et comptes (cadrage puis construction) | V2.2 | Cadrage validé avant de coder, puis : choix du service (§14 Q15, recommandation Supabase), connexion sans mot de passe, **plusieurs comptes dès le départ** (Romain et 2 ou 3 amis, un espace isolé par utilisateur), règles de sécurité, secrets hors du dépôt ; **envoi des données locales de Romain vers son compte sans perte** (export de sauvegarde avant, copie brute avant migration) | Un compte vide retrouve les données envoyées depuis un autre navigateur ; un second compte ne voit rien du premier (test) ; données locales intactes ; `frozenBackup.test.ts` vert ; plan de cadrage validé avant de coder | P2-M9 (fait) | à cadrer |
+| **P2-M14** — Stockage en ligne et comptes (cadrage puis construction) | V2.2 | Cadrage validé avant de coder, puis : choix du service (§14 Q15, recommandation Supabase), connexion sans mot de passe, **plusieurs comptes dès le départ** (Romain et 2 ou 3 amis, un espace isolé par utilisateur), règles de sécurité, secrets hors du dépôt ; **envoi des données locales de Romain vers son compte sans perte** (export de sauvegarde avant, copie brute avant migration) | Un compte vide retrouve les données envoyées depuis un autre navigateur ; un second compte ne voit rien du premier (test) ; données locales intactes ; `frozenBackup.test.ts` vert ; plan de cadrage validé avant de coder | P2-M9 (fait) | **fait côté code** (2026-11-29, branche `v2-2-stockage`, commits `5770dd6` à `91461a8` puis la documentation) ; service mis en place par Romain et **validé sur l'aperçu le 2026-11-29** (connexion, envoi, récupération à l'identique dans un second navigateur) ; premier envoi des vraies données après le merge |
 | **P2-M15** — Synchronisation multi-navigateurs | V2.2 | Le navigateur reste la source d'usage (hors-ligne) ; envoi et réception du document `AppData` versionné ; détection et résolution des conflits (jamais d'écrasement silencieux) ; copie de sécurité avant chaque synchronisation | Deux navigateurs modifient chacun une fiche : aucune perte, conflit présenté clairement ; hors-ligne puis reconnexion ; `frozenBackup.test.ts` vert | P2-M14 | à faire |
 | **P2-M16** — Téléphone | V2.3 | Agenda semaine et mois repensés pour le téléphone, installation sur l'écran d'accueil, export .ics et lien avec le calendrier iPhone (§14 Q3) ; **à partir d'ici, tout nouvel écran se dessine mobile d'abord** | Aucun défilement horizontal ; gestes tactiles fiables ; vu sur un vrai iPhone | P2-M15 | à faire |
 | **P2-M17** — Révisions sans horaires (Aujourd'hui et Planning) | V2.4 | **Aujourd'hui** : « Révisions du jour » devient une liste de fiches à cocher (fait / à faire), **sans heure** ; disparaissent les séances prévues ou non faites, « 2 h prévues », l'alerte « Surcharge » ; « Prochaines échéances » et « À revoir » restent. **Planning** : seulement les **2 prochains DS** (glissants : dès qu'un DS est passé, le suivant entre ; avec un DS chaque lundi, cela fait 8 à 14 jours) et, pour chacun, les **fiches à faire** (par chapitres ou fiches de l'échéance), sans heure ni tâche ; plus de séances jusqu'en mai 2027. Un DS sans programme précisé affiche « programme à préciser ». Types comptés comme DS : DS, composition, bac blanc ; les petites évaluations n'entrent pas (hypothèse à confirmer, §14 Q20). Cocher une fiche la marque révisée (date, `lastReviewedAt`). **Les « passes » (1re, 2e, 3e) disparaissent de l'interface** : chaque fiche affiche « révisée N fois » (nombre de coches ; champ optionnel ajouté, migration testée ; `pass` reste dans les anciennes données). Le planificateur et `revisionTasks` ne sont plus utilisés par l'interface mais **restent dans les données et l'import** (anciens exports acceptés). Carte « Demander conseil à Claude » : plus de séances « manquées » ni de « planning », remplacés par les fiches cochées (et le temps chronométré une fois P2-M18 livré). Option : indice d'urgence par matière (poids du DS × proximité × maîtrise), sans horaire | Aucune heure de révision affichée nulle part ; cocher une fiche la marque révisée avec sa date ; import d'un ancien export toujours accepté ; `frozenBackup.test.ts` vert ; migration testée si le schéma change ; textes du bilan pour Claude testés ligne à ligne ; sortie **avec** P2-M18 | — (ordre choisi : après P2-M16) | à faire |
@@ -941,6 +974,10 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | 2026-11-29 | **Planning = les 2 prochains DS**, glissants (dès qu'un DS est passé, le suivant entre) ; échelle de maîtrise commune de **0 à 4**, libellés littéraires donnés par Romain (excellent, bien, moyen, peu maîtrisé, non appris) | Romain a des DS tous les lundis : le planning couvre 8 à 14 jours, sans horizon fixe en jours | En vigueur (P2-M17, P2-M19) |
 | 2026-11-29 | **Plus de « passes »** (1re, 2e, 3e) : chaque fiche affiche « révisée N fois » | Romain ne s'en sert pas et ne les comprenait pas ; sans séances planifiées, elles n'ont plus de sens | En vigueur (P2-M17) |
 | 2026-11-29 | Versions réorganisées : V2.2 stockage, V2.3 téléphone, V2.4 révisions sans horaires, V2.5 agenda et matières, V2.6 Claude connecté, V2.7 suivi, **V3 = refonte graphique avancée**, V4 = Parcoursup. Chaque mission a un **modèle et un effort** fixés (§12.1) : Sonnet 5.5 par défaut, Opus 5.5 pour sécurité et fichiers, jamais au-dessus d'effort élevé | Priorités de Romain (stockage d'abord, téléphone au début) ; limites d'abonnement | En vigueur |
+| 2026-11-29 | **Supabase** pour le stockage et les comptes (Q15) : connexion sans mot de passe, Postgres, sécurité par ligne testable, région UE, formule gratuite, données exportables (moins de verrouillage que Firestore) | Recommandation de Claude acceptée par Romain | En vigueur (P2-M14) |
+| 2026-11-29 | Serveur : **un document `AppData` versionné par compte** (+ 5 versions précédentes), écriture conditionnée à la révision vue ; inscriptions fermées (comptes ajoutés par Romain) ; deux projets (production, dev) | Le plus simple et le plus sûr pour P2-M15 ; isolation stricte ; aucun essai dans le vrai compte | En vigueur (P2-M14, §5.6) |
+| 2026-11-29 | Connexion par **code e-mail** en plus du lien ; état du compte et copies dans des **clés à part** (pas de nouvelle `SCHEMA_VERSION`) ; échanges **explicites** (boutons) jusqu'à P2-M15 | L'app installée sur iPhone n'a pas le stockage de Safari ; ne pas toucher au store ; jamais d'écrasement silencieux | En vigueur (P2-M14) |
+| 2026-11-29 | Dépendances acceptées : `@supabase/supabase-js` (chargé à la demande) et `@electric-sql/pglite` (tests seulement) | Accord de Romain (« fais ce qui te semble le mieux ») | En vigueur |
 | 2026-11-29 | **Une mission = une session Claude Code** : prompt détaillé écrit par Claude dans le chat, à coller tel quel ; titre de session `Mission M<n> V<version>` (§8.6, §12.1) | Une session par mission garde le contexte propre ; un prompt complet rend Claude Code efficace ; un titre fixe retrouve vite les sessions | En vigueur |
 
 ---
@@ -963,7 +1000,7 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | Q12 | De vraies notifications push ? | Non (il faudrait un serveur) ; des rappels locaux suffisent | idée 9 |
 | Q13 | Annoncer les nouvelles versions de l'application ? | Oui, avec un bouton Recharger, sans rechargement automatique | petit jalon |
 | Q14 | ~~Que faire de `PROMPT_DEMARRAGE.md` ?~~ | **Tranché le 2026-11-19** : supprimé | — |
-| Q15 | Quel service pour le stockage en ligne et les comptes (V2.2) ? | **Supabase** (comptes par lien magique, base Postgres, règles de sécurité par ligne, formule gratuite suffisante) : le plus court chemin pour un seul développeur ; alternative : Firebase. À cadrer en début de P2-M14 : modèle de synchronisation (un document `AppData` versionné par utilisateur, conflits présentés à Romain), vie privée, coût, sauvegarde | P2-M14 |
+| Q15 | ~~Quel service pour le stockage en ligne et les comptes (V2.2) ?~~ **Tranché le 2026-11-29 : Supabase** (§5.6, §13) | **Supabase** (comptes par lien magique, base Postgres, règles de sécurité par ligne, formule gratuite suffisante) : le plus court chemin pour un seul développeur ; alternative : Firebase. À cadrer en début de P2-M14 : modèle de synchronisation (un document `AppData` versionné par utilisateur, conflits présentés à Romain), vie privée, coût, sauvegarde | P2-M14 |
 | Q16 | Parcoursup (P2-M13) doit-il passer avant la fin des versions V2.x ? | Les vœux se font de janvier à mars 2027. Si l'outil doit servir pour cette période, le remonter avant la V3 ; sinon il n'arrivera qu'en V4, après les vœux | ordre des versions |
 | Q17 | Garder la notion de **passes** (1re, 2e, 3e) d'une fiche maintenant que les séances disparaissent ? | **Tranché le 2026-11-29** (recommandation suivie) : retirées de l'interface, remplacées par un compteur « révisée N fois » (coches, dates, minutes du chronomètre) ; `pass` reste dans les anciennes données | P2-M17 |
 | Q18 | Comment Claude accède-t-il aux données : connecteur distant authentifié ou API du serveur avec consigne dans le Projet ? (Romain : à voir avec P2-M24) | À cadrer en début de P2-M24 ; connecteur authentifié probable (jeton révocable, portée limitée) ; à confirmer sur ce que le Projet Claude de Romain permet | P2-M24 |
@@ -1029,3 +1066,5 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | 2026-11-29 | Q17 tranchée : passes remplacées par « révisée N fois » (§12 P2-M17, §13, §14) | Claude |
 | 2026-11-29 | Règle « une mission = une session Claude Code » : §8.6 (prompt détaillé, titre `Mission M<n> V<version>`, limite de `/rename`), §12 règle 5, §12.1 (colonne « Titre de session »), §13 | Claude |
 | 2026-11-29 | Temps d'écran ajouté à P2-M10 (saisie manuelle, §12 et §13) | Claude |
+| 2026-11-29 | P2-M14 (V2.2) : stockage en ligne et comptes, code livré sur `v2-2-stockage` (5 commits) : document par compte, règles du serveur testées sur Postgres en mémoire, connexion par code e-mail, carte « Compte en ligne », copies de sécurité, guide de mise en place (08) et prompt archivé (07) ; vérifié dans Chromium contre un faux Supabase local (vraies règles SQL) ; §3.2, §4, §5.4, §5.6 (nouveau), §11, §12, §13, §14 Q15 | Claude |
+| 2026-11-29 | P2-M14, mise en place : projets Supabase et variables Vercel créés par Romain ; modèle d'e-mail avec code bloqué par Supabase (service d'e-mail gratuit) : connexion par le lien en attendant un SMTP (V2.3) ; adresse du projet réduite à son origine (un `/rest/v1/` copié cassait les appels) ; parcours validé par Romain sur l'aperçu (deux navigateurs) | Claude |

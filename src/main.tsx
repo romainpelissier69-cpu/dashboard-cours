@@ -6,6 +6,12 @@ import './index.css';
 
 void requestPersistentStorage();
 
+// Back from the sign-in link of the e-mail (`?code=…`): open Paramètres, where the account card
+// finishes the sign-in (conception §5.6). The query string is cleaned there.
+if (/[?&](code|error_description)=/.test(window.location.search)) {
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/parametres`);
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

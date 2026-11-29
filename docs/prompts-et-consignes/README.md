@@ -11,6 +11,8 @@ Site : https://dashboard-cours.vercel.app
 | [`04-coder-depuis-le-telephone.md`](04-coder-depuis-le-telephone.md) | Continuer le code du dashboard depuis le téléphone, PC éteint (sessions cloud) |
 | [`05-premier-remplissage.md`](05-premier-remplissage.md) | **Une seule fois** : l'ordre pour remplir tes vraies données, et le prompt pour ton emploi du temps |
 | [`06-prompt-v2-refonte.md`](06-prompt-v2-refonte.md) | **Une seule fois** : le prompt à coller dans Claude Code pour lancer la refonte V2 |
+| [`07-prompt-m14-stockage.md`](07-prompt-m14-stockage.md) | Archive : le prompt de la mission P2-M14 (stockage en ligne et comptes, V2.2) |
+| [`08-stockage-en-ligne.md`](08-stockage-en-ligne.md) | **Une seule fois** : créer le service en ligne (Supabase), le brancher au site, envoyer tes données sur ton compte, ajouter un ami |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
 
@@ -30,6 +32,7 @@ Si l'import est refusé : bouton **Copier les erreurs pour Claude**, puis le pro
 ## À retenir
 
 - Les données restent **dans le navigateur de chaque appareil**. Le PC et le téléphone ne se synchronisent pas tout seuls :
-  voir [`03-transferer-ses-donnees.md`](03-transferer-ses-donnees.md).
+  voir [`03-transferer-ses-donnees.md`](03-transferer-ses-donnees.md), ou, depuis la V2.2, ton **compte en ligne**
+  (Paramètres → Compte en ligne : « Envoyer » puis « Récupérer » sur l'autre appareil, voir [`08-stockage-en-ligne.md`](08-stockage-en-ligne.md)).
 - L'import **ne supprime jamais rien**. Réimporter le même bloc ne change rien.
 - Fais une sauvegarde (**Paramètres → Exporter (JSON)**) au moins une fois par semaine.
