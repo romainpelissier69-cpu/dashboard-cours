@@ -31,11 +31,13 @@ export function isReviewedOn(item: Reviewable, date: string): boolean {
 }
 
 /** « révisée 3 fois », « révisée 1 fois », « jamais révisée » (feminine for fiches, masculine for chapters). */
-export function reviewCountLabel(item: Reviewable, feminine = true): string {
-  const count = reviewCount(item);
+export function countLabel(count: number, feminine = true): string {
   const adjective = feminine ? 'révisée' : 'révisé';
-  if (count === 0) return `jamais ${adjective}`;
-  return `${adjective} ${count} fois`;
+  return count === 0 ? `jamais ${adjective}` : `${adjective} ${count} fois`;
+}
+
+export function reviewCountLabel(item: Reviewable, feminine = true): string {
+  return countLabel(reviewCount(item), feminine);
 }
 
 /**
