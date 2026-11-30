@@ -191,6 +191,17 @@ describe('days of review (P2-M17)', () => {
     expect(parsed.ok).toBe(true);
   });
 
+  it('still accepts an old export with sessions and passes, and keeps them untouched (P2-M17)', () => {
+    const session = { id: 's1', deadlineId: 'ds-1', ficheId: 'fiche-1', date: '2026-11-20', start: '18:00', end: '18:45', pass: 2 as const, done: true, pinned: true };
+    const old = { format: 'dashboard-import', version: 1, subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline()], revisionTasks: [session] };
+    const parsed = parseImport(JSON.stringify(old));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    const restored = applyImport(makeData(), parsed.payload);
+    expect(restored.revisionTasks).toEqual([session]);
+    expect(restored.fiches).toEqual([makeFiche()]);
+    expect(buildExport(restored, '2026-11-30T20:00:00.000Z').revisionTasks).toEqual([session]);
+  });
+
   it('refuses a malformed day with a readable message', () => {
     const parsed = parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, subjects: [makeSubject()], fiches: [{ ...makeFiche(), reviewedOn: ['hier'] }] }));
     expect(parsed.ok).toBe(false);

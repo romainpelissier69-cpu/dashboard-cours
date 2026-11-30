@@ -16,6 +16,7 @@ Site : https://dashboard-cours.vercel.app
 | [`09-prompt-m15-synchronisation.md`](09-prompt-m15-synchronisation.md) | Archive : le prompt de la mission P2-M15 (synchronisation automatique, V2.2) |
 | [`10-synchronisation.md`](10-synchronisation.md) | La synchronisation automatique : le nuage, les éléments à régler, les copies de sécurité, le code par e-mail (Brevo), les essais sur deux appareils |
 | [`11-prompt-m16-telephone.md`](11-prompt-m16-telephone.md) | Archive : le prompt de la mission P2-M16 (Agenda sur téléphone, installation, export .ics, V2.3) |
+| [`13-prompt-m17-revisions.md`](13-prompt-m17-revisions.md) | Archive : le prompt de la mission P2-M17 (révisions sans horaires : Aujourd'hui et Planning, fiches à cocher, V2.4) |
 | [`12-telephone.md`](12-telephone.md) | L'app sur ton iPhone : installer sur l'écran d'accueil, exporter l'agenda vers Calendrier (.ics), se connecter par code, les gestes, ce qu'il faut vérifier |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
@@ -27,7 +28,7 @@ Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier 
    puis tes notes ou les photos du cours.
 3. Claude répond avec **un bloc ```json**. Copie toute sa réponse (le bloc est repéré tout seul).
 4. **App → Importer** : colle la réponse dans la zone de texte et lis l'**aperçu** (ajouts, mises à jour, erreurs).
-5. Clique sur **Appliquer l'import**, puis sur **Régénérer le planning**.
+5. Clique sur **Appliquer l'import**. Il n'y a plus de planning à générer : **Aujourd'hui** et **Planning** te montrent les fiches à cocher pour tes 2 prochains DS.
 6. **App → Agenda → vue Jour → Bilan du soir** : écris ta journée et tes devoirs (pas besoin de Claude pour les devoirs,
    l'app les comprend toute seule : « Maths : exercices 12 p. 84 pour jeudi »).
 

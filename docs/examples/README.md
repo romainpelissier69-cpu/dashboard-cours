@@ -14,13 +14,15 @@ Un test (`src/features/importer/examples.test.ts`) vérifie qu'ils restent valid
 | `06-chapitres.json` | Un chapitre avec son cours complet (formules en LaTeX), une fiche rangée dedans et un DS dont le programme est ce chapitre (V2.1) |
 | `erreurs-exemple.json` | Un bloc volontairement faux, pour voir les messages d'erreur |
 
+Une sauvegarde complète exportée par l'application peut aussi contenir `reviewedOn` (jours cochés) sur les fiches et les chapitres, ainsi que `revisionTasks` (anciennes séances) : les exemples ci-dessus n'en ont pas besoin.
+
 Les fichiers `02`, `03`, `05` et `06` s'appuient sur les matières du `01` : importe-les dans l'ordre.
 
 ## Dans l'application
 
 1. Écran **Importer** → colle la réponse du chat (le bloc ```` ```json ```` est repéré tout seul) ou charge un fichier.
 2. Lis l'**aperçu** : ce qui sera ajouté, mis à jour ou inchangé, et les éventuelles erreurs.
-3. Clique sur **Appliquer l'import**, puis sur **Régénérer le planning**.
+3. Clique sur **Appliquer l'import**. Les fiches et les chapitres importés apparaissent ensuite dans **Aujourd'hui** et **Planning** selon le programme de tes DS.
 
 L'import ne supprime jamais rien. Réimporter le même bloc ne change rien.
 Si le bloc est refusé, le bouton **Copier les erreurs pour Claude** prépare un message à recoller dans le chat.

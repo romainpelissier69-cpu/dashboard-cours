@@ -22,7 +22,7 @@ Jamais en local ni sur un aperçu Vercel : leurs données sont séparées et ser
 4. **DS et compositions** déjà annoncés (écran Échéances, ou import).
 5. **Fiches** déjà écrites (import préparé par Claude, ou écran Matières → la matière → Nouvelle fiche).
 6. **Sauvegarde tout de suite** : Paramètres → **Exporter (JSON)**, range le fichier (iCloud Drive, mail…),
-   puis Planning → **Régénérer le planning**.
+   puis ouvre **Planning** : tes 2 prochains DS et leurs fiches à cocher s'y affichent (choisis d'abord le programme de chaque DS dans Échéances).
 
 ## Ce qu'il faut donner à Claude (à cocher)
 
