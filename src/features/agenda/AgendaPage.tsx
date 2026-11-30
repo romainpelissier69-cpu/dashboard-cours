@@ -26,7 +26,7 @@ import {
 import { dateSchema } from '../../lib/schemas';
 import { capitalizeFirst } from '../../lib/text';
 import { useAppStore } from '../../store/useAppStore';
-import { itemName, removeItem, skipSlot, toggleTaskDone } from '../schedule/gridActions';
+import { itemName, removeItem, skipSlot } from '../schedule/gridActions';
 import type { DayItemRef } from '../schedule/schedule';
 import { BusySlotsSection } from '../schedule/BusySlotsSection';
 import { ManualBlocksSection } from '../schedule/ManualBlocksSection';
@@ -120,7 +120,6 @@ export function AgendaPage() {
     useShallow((s) => ({
       events: s.events,
       deadlines: s.deadlines,
-      revisionTasks: s.revisionTasks,
       fiches: s.fiches,
       chapters: s.chapters,
       subjects: s.subjects,
@@ -165,14 +164,11 @@ export function AgendaPage() {
     setPanel({ mode: 'entry', title: row.label, itemRef: row.ref, date: row.date, anchor: anchorOf(element) });
   const createOn = (date: string, element: Element) => setPanel({ mode: 'create', date, anchor: anchorOf(element) });
 
-  /** Long-press menu of a row: edit, tick (homework and sessions), delete. */
+  /** Long-press menu of a row: edit, tick (homework), delete. */
   const openRowMenu = (row: DayRow, point: Point) => {
     const items: MenuItem[] = [{ label: 'Modifier', icon: Pencil, onSelect: () => setPanel({ mode: 'entry', title: row.label, itemRef: row.ref, date: row.date, anchor: point }) }];
     if (row.ref.type === 'event' && row.category === 'devoir') {
       items.push({ label: row.done ? 'Marquer à faire' : 'Marquer fait', icon: CheckCircle2, onSelect: () => toggleEventDone(row.ref.id) });
-    }
-    if (row.ref.type === 'task') {
-      items.push({ label: row.done ? 'Marquer à faire' : 'Marquer faite', icon: CheckCircle2, onSelect: () => toggleTaskDone(row.ref.id) });
     }
     items.push({
       label: 'Supprimer',

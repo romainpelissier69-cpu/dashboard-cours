@@ -1,19 +1,15 @@
 // Week view helpers (SPEC §5 écran 2). Pure functions, no React.
 import type {
-  Chapter,
   BusySlot,
   CalendarEvent,
   Deadline,
-  Fiche,
   Holiday,
   ManualBlock,
-  RevisionTask,
   Settings,
   SlotException,
   Subject,
   Weekday,
 } from '../../lib/schemas';
-import { revisionTarget } from '../chapters/chapters';
 import { addDays, weekdayOf, weekParity } from '../../lib/dates';
 import { fromMinutes, toMinutes } from '../../lib/time';
 import { EVENT_CATEGORY_LABELS, eventEnd, eventsOn } from '../agenda/agenda';
@@ -46,12 +42,6 @@ export const BUSY_KIND_LABELS: Record<BusySlot['kind'], string> = {
   cours: 'Cours',
   sport: 'Sport',
   autre: 'Autre',
-};
-
-export const PASS_LABELS: Record<RevisionTask['pass'], string> = {
-  1: '1re passe',
-  2: '2e passe',
-  3: '3e passe',
 };
 
 /** Height used to draw a deadline that has a start time but no duration. */
@@ -141,10 +131,10 @@ export function slotOccurrences(date: string, ctx: OccurrenceContext): SlotOccur
   return result;
 }
 
-export type DayItemKind = BusySlot['kind'] | 'indispo' | 'echeance' | 'revision' | 'evenement';
+export type DayItemKind = BusySlot['kind'] | 'indispo' | 'echeance' | 'evenement';
 
 /** What a grid item stands for, so the grid can edit it. */
-export type DayItemRef = { type: 'busy' | 'block' | 'deadline' | 'task' | 'event'; id: string };
+export type DayItemRef = { type: 'busy' | 'block' | 'deadline' | 'event'; id: string };
 
 export type DayItem = {
   key: string;
@@ -156,23 +146,17 @@ export type DayItem = {
   detail: string;
   color?: string;
   done?: boolean;
-  pinned?: boolean;
   /** Weekly slot whose hours were changed for this date only. */
   overridden?: boolean;
   /** Agenda category of an event (for its color and the filters). */
   category?: CalendarEvent['category'];
-  /** Revision session: page of the fiche or chapter revised. */
-  target?: { kind: 'fiche' | 'chapter'; href: string };
 };
 
 type DayData = OccurrenceContext & {
   events?: CalendarEvent[];
   manualBlocks: ManualBlock[];
   deadlines: Deadline[];
-  revisionTasks: RevisionTask[];
   subjects: Subject[];
-  fiches: Fiche[];
-  chapters?: Chapter[];
 };
 
 /** Everything happening on `date`: timed items for the grid, deadlines and events without a start time. */
@@ -181,9 +165,6 @@ export function dayItems(
   data: DayData,
 ): { timed: DayItem[]; allDay: Deadline[]; allDayEvents: CalendarEvent[] } {
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
-  const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
-  const chapterById = new Map((data.chapters ?? []).map((c) => [c.id, c]));
-  const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
   const timed: DayItem[] = [];
   const allDay: Deadline[] = [];
   const allDayEvents: CalendarEvent[] = [];
@@ -251,25 +232,6 @@ export function dayItems(
       label: deadline.title,
       detail: subjectById.get(deadline.subjectId)?.name ?? '',
       color: subjectById.get(deadline.subjectId)?.color,
-    });
-  }
-
-  for (const task of data.revisionTasks) {
-    if (task.date !== date) continue;
-    const target = revisionTarget(task, ficheById, chapterById);
-    const deadline = deadlineById.get(task.deadlineId);
-    timed.push({
-      key: `task-${task.id}`,
-      ref: { type: 'task', id: task.id },
-      kind: 'revision',
-      start: toMinutes(task.start),
-      end: toMinutes(task.end),
-      label: target?.title ?? 'Révision',
-      detail: [PASS_LABELS[task.pass], deadline?.title, task.pinned ? 'épinglée' : undefined].filter(Boolean).join(' · '),
-      color: target ? subjectById.get(target.subjectId)?.color : undefined,
-      done: task.done,
-      pinned: task.pinned,
-      ...(target ? { target: { kind: target.kind, href: target.href } } : {}),
     });
   }
 

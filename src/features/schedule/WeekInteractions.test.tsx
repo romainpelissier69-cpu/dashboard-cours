@@ -107,7 +107,7 @@ describe('interactive week grid', () => {
     expect(useAppStore.getState().busySlots).toEqual([gym]);
   });
 
-  it('moving a revision session pins it', () => {
+  it('shows no revision session in the grid even when old ones are stored (P2-M17)', () => {
     const tuesday = addDays(startOfWeek(todayLocal()), 1);
     resetStore({
       subjects: [{ id: 'maths', name: 'Maths', color: '#2563eb', coef: 1 }],
@@ -122,11 +122,8 @@ describe('interactive week grid', () => {
       ],
     });
     renderWeek();
-    fireEvent.contextMenu(within(tuesdayColumn()).getByRole('button', { name: /^Suites/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Déplacer' }));
-    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
-    fireEvent.keyDown(document.body, { key: 'Enter' });
-    expect(useAppStore.getState().revisionTasks[0]).toMatchObject({ date: addDays(tuesday, 1), start: '17:00', pinned: true });
+    expect(within(tuesdayColumn()).queryByRole('button', { name: /Suites/ })).not.toBeInTheDocument();
+    expect(useAppStore.getState().revisionTasks).toHaveLength(1);
   });
 
   it('opens the menu with the keyboard and closes it with Escape', () => {

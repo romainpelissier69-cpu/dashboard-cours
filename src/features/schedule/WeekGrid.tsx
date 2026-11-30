@@ -8,16 +8,13 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
-import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import {
   CheckCircle2,
   Copy,
-  ExternalLink,
   MoreHorizontal,
   Move,
   Pencil,
-  PinOff,
   Plus,
   RotateCcw,
   Trash2,
@@ -42,8 +39,6 @@ import {
   removeItem,
   restoreSlot,
   skipSlot,
-  toggleTaskDone,
-  unpinTask,
   type MoveTarget,
 } from './gridActions';
 import { ItemEditor } from './ItemEditor';
@@ -79,7 +74,6 @@ const kindClasses: Record<DayItemKind, string> = {
   autre: 'bg-surface-sunken text-muted border-border',
   indispo: 'bg-warning-soft text-warning border-warning/30',
   echeance: 'bg-danger-soft text-danger border-danger/60 font-semibold',
-  revision: 'bg-surface-raised text-primary border-primary/70 shadow-card',
   evenement: 'border-transparent',
 };
 
@@ -109,12 +103,11 @@ function itemStyle(item: Entry, rangeStart: number): CSSProperties {
   };
 }
 
-/** Subject colors (adjusted to the theme): tinted fill for a lesson, colored outline for a session. */
+/** Subject colors (adjusted to the theme): tinted fill for a lesson. */
 function colorStyle(item: Entry, theme: Theme): CSSProperties {
   if (!item.color) return {};
   const display = subjectDisplay(item.color, theme);
   if (item.kind === 'cours') return { backgroundColor: display.soft, borderColor: display.color };
-  if (item.kind === 'revision') return { borderColor: display.color };
   return {};
 }
 
@@ -233,14 +226,13 @@ type Props = {
   today: string;
   /** Type pre-selected when creating from an empty spot. */
   createKind?: CreateKind;
-  /** Agenda layers to show (all when undefined): event categories, deadlines, revision sessions. */
+  /** Agenda layers to show (all when undefined): event categories and deadlines. */
   visible?: ReadonlySet<AgendaLayer>;
 };
 
 /** Agenda layer of a grid item, or undefined for slots and blocks (always shown). */
 function layerOf(item: DayItem): AgendaLayer | undefined {
   if (item.kind === 'echeance') return 'echeance';
-  if (item.kind === 'revision') return 'revision';
   return item.category;
 }
 
@@ -249,7 +241,6 @@ function layerOf(item: DayItem): AgendaLayer | undefined {
  * empty spot to add, drag to move, pull the bottom edge to resize, « Déplacer » for keyboard and touch.
  */
 export function WeekGrid({ dates, today, visible, createKind }: Props) {
-  const navigate = useNavigate();
   const data = useAppStore(
     useShallow((s) => ({
       busySlots: s.busySlots,
@@ -260,7 +251,6 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
       events: s.events,
       manualBlocks: s.manualBlocks,
       deadlines: s.deadlines,
-      revisionTasks: s.revisionTasks,
       subjects: s.subjects,
       fiches: s.fiches,
       chapters: s.chapters,
@@ -442,24 +432,6 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
         ];
       case 'deadline':
         return [edit, remove];
-      case 'task':
-        return [
-          {
-            label: entry.done ? 'Marquer à faire' : 'Marquer faite',
-            icon: CheckCircle2,
-            onSelect: () => toggleTaskDone(entry.ref.id),
-          },
-          {
-            label: entry.target?.kind === 'chapter' ? 'Ouvrir le chapitre' : 'Ouvrir la fiche',
-            icon: ExternalLink,
-            onSelect: () => entry.target && navigate(entry.target.href),
-          },
-          move,
-          ...(entry.pinned
-            ? [{ label: 'Laisser le planificateur la placer', icon: PinOff, onSelect: () => unpinTask(entry.ref.id) }]
-            : []),
-          edit,
-        ];
     }
   }
 

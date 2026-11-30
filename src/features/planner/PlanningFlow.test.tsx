@@ -1,11 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
 import { addDays, todayLocal } from '../../lib/dates';
-import { DEFAULT_SETTINGS } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
-import { makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
+import { makeChapter, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
 
 function renderPlanning() {
@@ -21,56 +20,97 @@ describe('planning screen', () => {
 
   beforeEach(() => resetStore());
 
-  it('generates the plan, then lets me check a session', () => {
-    resetStore({
-      subjects: [makeSubject()],
-      fiches: [makeFiche({ id: 'chine', title: 'La Chine' }), makeFiche({ id: 'japon', title: 'Le Japon' })],
-      deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 10) })],
-    });
+  it('explains the empty state and offers to add a deadline', () => {
+    resetStore({ subjects: [makeSubject()] });
     renderPlanning();
-    expect(screen.getByText('Pas encore de planning')).toBeInTheDocument();
-
-    fireEvent.click(screen.getAllByRole('button', { name: /Générer le planning/ })[0]);
-
-    // 2 fiches x 3 passes, all on future days with a free schedule.
-    expect(useAppStore.getState().revisionTasks).toHaveLength(6);
-    expect(useAppStore.getState().planMeta).not.toBeNull();
-    expect(screen.getAllByRole('link', { name: 'La Chine' })).toHaveLength(3);
-    expect(screen.getByRole('button', { name: /Régénérer le planning/ })).toBeInTheDocument();
-
-    const first = useAppStore.getState().revisionTasks[0];
-    const fiche = useAppStore.getState().fiches.find((f) => f.id === first.ficheId)!;
-    fireEvent.click(screen.getByRole('checkbox', { name: `${fiche.title}, ${first.start}–${first.end} : faite` }));
-    expect(useAppStore.getState().revisionTasks[0].done).toBe(true);
-    expect(useAppStore.getState().fiches.find((f) => f.id === fiche.id)?.lastReviewedAt).toBe(today);
+    expect(screen.getByText('Pas de DS à venir')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ajouter une échéance/ })).toHaveAttribute('href', '/echeances');
+    expect(screen.queryByRole('button', { name: /Générer|Régénérer/ })).not.toBeInTheDocument();
   });
 
-  it('warns when the data changed since the last generation', () => {
-    resetStore({ subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline({ date: addDays(today, 10) })] });
-    renderPlanning();
-    fireEvent.click(screen.getAllByRole('button', { name: /Générer le planning/ })[0]);
-    expect(screen.queryByText(/ont changé/)).not.toBeInTheDocument();
-
-    act(() => useAppStore.getState().upsertFiche(makeFiche({ id: 'nouvelle', title: 'Nouvelle fiche' })));
-    expect(screen.getByText(/ont changé/)).toBeInTheDocument();
-  });
-
-  it('shows the missing time and the deadlines without fiches', () => {
+  it('shows only the two next DS (DS, composition, bac blanc), with their fiches and no time', () => {
     resetStore({
-      settings: { ...DEFAULT_SETTINGS, maxMinutesPerDayWeek: 45, maxMinutesPerDayWeekend: 45 },
-      subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths' })],
-      fiches: ['a', 'b', 'c', 'd'].map((id) => makeFiche({ id, title: `Fiche ${id}` })),
+      subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths', color: '#3366CC' })],
+      fiches: [
+        makeFiche({ id: 'chine', title: 'La Chine' }),
+        makeFiche({ id: 'japon', title: 'Le Japon' }),
+        makeFiche({ id: 'suites', subjectId: 'maths', title: 'Les suites' }),
+        makeFiche({ id: 'loin', title: 'Fiche du troisième' }),
+      ],
       deadlines: [
-        makeDeadline({ title: 'DS trop proche', date: addDays(today, 2) }),
-        makeDeadline({ id: 'maths-ds', subjectId: 'maths', title: 'DS de maths', date: addDays(today, 5) }),
+        makeDeadline({ id: 'ds-1', title: 'DS Asie', date: addDays(today, 3), ficheIds: ['chine', 'japon'] }),
+        makeDeadline({ id: 'ds-2', title: 'Composition de maths', subjectId: 'maths', type: 'composition', date: addDays(today, 9), ficheIds: ['suites'] }),
+        makeDeadline({ id: 'ds-3', title: 'DS plus tard', date: addDays(today, 16), ficheIds: ['loin'] }),
+        makeDeadline({ id: 'qcm', title: 'QCM de chimie', type: 'autre', date: addDays(today, 1), ficheIds: ['loin'] }),
       ],
     });
     renderPlanning();
-    fireEvent.click(screen.getAllByRole('button', { name: /Générer le planning/ })[0]);
 
-    expect(screen.getByRole('heading', { name: /Pas assez de temps/ })).toBeInTheDocument();
-    expect(screen.getByText(/avant « DS trop proche »/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Rien à réviser/ })).toBeInTheDocument();
-    expect(screen.getByText(/DS de maths/)).toBeInTheDocument();
+    const first = screen.getByRole('region', { name: 'DS Asie' });
+    expect(within(first).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('La Chine'),
+      expect.stringContaining('Le Japon'),
+    ]);
+    expect(within(first).getByText('J-3')).toBeInTheDocument();
+    const second = screen.getByRole('region', { name: 'Composition de maths' });
+    expect(within(second).getByText('Les suites')).toBeInTheDocument();
+    expect(screen.queryByText('DS plus tard')).not.toBeInTheDocument();
+    expect(screen.queryByText('QCM de chimie')).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d{1,2}:\d{2}|prévues|Surcharge|1re passe|Générer le planning/);
+  });
+
+  it('lets me check a fiche: date, count, and uncheck', () => {
+    resetStore({
+      subjects: [makeSubject()],
+      fiches: [makeFiche({ id: 'chine', title: 'La Chine', lastReviewedAt: '2026-11-01', reviewedOn: ['2026-11-01'] })],
+      deadlines: [makeDeadline({ date: addDays(today, 3), ficheIds: ['chine'] })],
+    });
+    renderPlanning();
+    expect(screen.getByText('révisée 1 fois')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'La Chine : révisée aujourd’hui' }));
+    expect(useAppStore.getState().fiches[0]).toMatchObject({ lastReviewedAt: today, reviewedOn: ['2026-11-01', today] });
+    expect(screen.getByText('révisée 2 fois')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'La Chine : révisée aujourd’hui' }));
+    expect(useAppStore.getState().fiches[0]).toMatchObject({ lastReviewedAt: '2026-11-01', reviewedOn: ['2026-11-01'] });
+    expect(screen.getByText('révisée 1 fois')).toBeInTheDocument();
+  });
+
+  it('shows the chapters of the program and lets me check one', () => {
+    resetStore({
+      subjects: [makeSubject()],
+      chapters: [makeChapter({ id: 'c2', number: 2, title: 'Guerre froide' }), makeChapter({ id: 'c1', number: 1, title: 'Asie' })],
+      fiches: [makeFiche({ id: 'chine' })],
+      deadlines: [makeDeadline({ date: addDays(today, 3), chapterIds: ['c2', 'c1'], ficheIds: ['chine'] })],
+    });
+    renderPlanning();
+    const rows = screen.getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Ch1 – Asie');
+    expect(rows[1]).toHaveTextContent('Ch2 – Guerre froide');
+    expect(screen.getByText(/2 chapitres au programme/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ch2 – Guerre froide : révisé aujourd’hui' }));
+    expect(useAppStore.getState().chapters.find((c) => c.id === 'c2')).toMatchObject({ lastReviewedAt: today, reviewedOn: [today] });
+  });
+
+  it('says « programme à préciser » for a DS without program, with a way to fill it in', () => {
+    resetStore({ subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline({ title: 'DS sans programme', date: addDays(today, 4) })] });
+    renderPlanning();
+    const card = screen.getByRole('region', { name: 'DS sans programme' });
+    expect(within(card).getByText('Programme à préciser')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: /Préciser le programme/ })).toHaveAttribute('href', '/echeances');
+    expect(within(card).queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('slides to the next DS once one has passed', () => {
+    resetStore({
+      subjects: [makeSubject()],
+      fiches: [makeFiche()],
+      deadlines: [
+        makeDeadline({ id: 'passe', title: 'DS passé', date: addDays(today, -1), ficheIds: ['fiche-1'] }),
+        makeDeadline({ id: 'a', title: 'DS A', date: addDays(today, 2), ficheIds: ['fiche-1'] }),
+      ],
+    });
+    renderPlanning();
+    expect(screen.queryByRole('region', { name: 'DS passé' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'DS A' })).toBeInTheDocument();
   });
 });

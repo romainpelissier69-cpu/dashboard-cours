@@ -1,7 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
-import { Check, CheckCircle2, Copy, FileUp, RefreshCw } from 'lucide-react';
+import { Check, CheckCircle2, Copy, FileUp } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
@@ -10,7 +10,6 @@ import { inputClass } from '../../ui/styles';
 import { copyText } from '../../lib/clipboard';
 import { todayLocal } from '../../lib/dates';
 import { pickData, useAppStore } from '../../store/useAppStore';
-import { usePlanGenerator } from '../planner/usePlanGenerator';
 import { ChatContextCard } from './ChatContextCard';
 import { CoachCard } from './CoachCard';
 import { ImportPreviewCard } from './ImportPreviewCard';
@@ -28,12 +27,10 @@ function errorsForClaude(errors: string[]): string {
 export function ImportPage() {
   const data = useAppStore(useShallow(pickData));
   const importPayload = useAppStore((s) => s.importPayload);
-  const generate = usePlanGenerator();
   const [text, setText] = useState('');
   const [keepProgress, setKeepProgress] = useState(true);
   const [result, setResult] = useState<string[] | null>(null);
   const [copiedErrors, setCopiedErrors] = useState(false);
-  const [regenerated, setRegenerated] = useState(false);
 
   const today = todayLocal();
   const parsed = useMemo(() => (text.trim() ? parseImport(text) : null), [text]);
@@ -47,7 +44,6 @@ export function ImportPage() {
     setText(value);
     setResult(null);
     setCopiedErrors(false);
-    setRegenerated(false);
   }
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -87,15 +83,6 @@ export function ImportPage() {
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-              onClick={() => {
-                generate();
-                setRegenerated(true);
-              }}
-              disabled={regenerated}
-            >
-              <RefreshCw size={16} aria-hidden="true" /> {regenerated ? 'Planning régénéré' : 'Régénérer le planning'}
-            </Button>
             <Link to="/matieres" className="text-sm text-primary hover:underline">
               Voir les matières
             </Link>

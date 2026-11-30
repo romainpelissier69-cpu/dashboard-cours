@@ -58,7 +58,7 @@ export function BusySlotsSection() {
 
       {sorted.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted">
-          Aucun créneau. Ajoute tes cours, ton sport et tes trajets pour que le planning ne tombe pas dessus.
+          Aucun créneau. Ajoute tes cours, ton sport et tes trajets pour les voir dans l’Agenda.
         </p>
       ) : (
         <div className="flex flex-col gap-3">

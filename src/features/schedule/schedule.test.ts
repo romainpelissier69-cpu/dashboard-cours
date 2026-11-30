@@ -44,15 +44,9 @@ describe('dayItems', () => {
       ['busy-lycee-lun', 'cours', 480, 1060],
       ['deadline-ds', 'echeance', 825, 935],
       ['block-dentiste', 'indispo', 1080, 1140],
-      ['task-t1', 'revision', 1200, 1245],
     ]);
-    expect(timed.find((i) => i.kind === 'revision')).toMatchObject({
-      label: 'Asie-Pacifique',
-      detail: '1re passe · DS n°2',
-      done: true,
-      target: { kind: 'fiche', href: '/fiches/fiche-1' },
-      color: '#7BC4A4',
-    });
+    // Old sessions stay in the data but never reach the grid (P2-M17).
+    expect(timed.some((i) => i.key.startsWith('task-'))).toBe(false);
     expect(allDay.map((d) => d.id)).toEqual(['oral']);
   });
 
@@ -115,11 +109,9 @@ describe('grid helpers', () => {
   it('links every grid item to what it stands for', () => {
     const { timed } = dayItems('2026-11-16', {
       subjects: [],
-      fiches: [],
       busySlots: [slot({ id: 'lycee' })],
       manualBlocks: [],
       deadlines: [],
-      revisionTasks: [],
     });
     expect(timed[0].ref).toEqual({ type: 'busy', id: 'lycee' });
   });

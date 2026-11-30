@@ -6,16 +6,13 @@ import {
   clearSlotException,
   deleteEvent,
   upsertEvent,
-  moveRevisionTask,
   moveSlotOnce,
   skipSlotOnce,
-  unpinRevisionTask,
   upsertBusySlots,
 } from '../../store/operations';
 import { useAppStore } from '../../store/useAppStore';
 import { showToast } from '../../ui/toast';
 import { duplicateBusySlot, duplicateManualBlock, WEEKDAY_LABELS, type DayItemRef } from './schedule';
-import { revisionTarget } from '../chapters/chapters';
 
 const undoAction = { label: 'Annuler', run: () => useAppStore.getState().undo() };
 
@@ -29,14 +26,6 @@ export function itemName(ref: DayItemRef): string {
       return s.manualBlocks.find((x) => x.id === ref.id)?.label ?? 'Indisponibilité';
     case 'deadline':
       return s.deadlines.find((x) => x.id === ref.id)?.title ?? 'Échéance';
-    case 'task': {
-      const task = s.revisionTasks.find((x) => x.id === ref.id);
-      if (!task) return 'Séance';
-      return (
-        revisionTarget(task, new Map(s.fiches.map((f) => [f.id, f])), new Map(s.chapters.map((c) => [c.id, c])))?.title ??
-        'Séance'
-      );
-    }
     case 'event':
       return s.events.find((x) => x.id === ref.id)?.title ?? 'Événement';
   }
@@ -74,14 +63,6 @@ export function duplicateItem(ref: DayItemRef): void {
   }
 }
 
-export function toggleTaskDone(taskId: string): void {
-  const s = useAppStore.getState();
-  const task = s.revisionTasks.find((t) => t.id === taskId);
-  if (!task) return;
-  s.setTaskDone(taskId, !task.done);
-  showToast(task.done ? 'Séance marquée à faire' : 'Séance marquée faite', undoAction);
-}
-
 /** Message shown after an item has been added from the grid. */
 export function confirmAdded(label: string): void {
   showToast(`Ajouté : « ${label} »`, undoAction);
@@ -91,7 +72,7 @@ export function confirmAdded(label: string): void {
 export type MoveTarget = { date: string; start: string; end: string };
 
 /**
- * Moves a revision task by hand (it becomes pinned), a one-off block or an event. `from` is the date of the
+ * Moves a one-off block or an event. `from` is the date of the
  * moved occurrence (a recurring event shifts all its dates by the same number of days).
  * Weekly slots go through {@link moveSlot}.
  */
@@ -106,10 +87,7 @@ export function moveItem(ref: DayItemRef, target: MoveTarget, from?: string): vo
     showToast(`« ${event.title} » déplacé${event.recurrence ? ' (toutes ses dates)' : ''}`, undoAction);
     return;
   }
-  if (ref.type === 'task') {
-    s.update((d) => moveRevisionTask(d, ref.id, target.date, target.start, target.end));
-    showToast(`Séance déplacée au ${formatShortDate(target.date)} ${target.start} et épinglée`, undoAction);
-  } else if (ref.type === 'block') {
+  if (ref.type === 'block') {
     const block = s.manualBlocks.find((x) => x.id === ref.id);
     if (!block) return;
     s.upsertManualBlock({ ...block, ...target });
@@ -150,10 +128,4 @@ export function restoreSlot(slotId: string, date: string): void {
   const s = useAppStore.getState();
   s.update((d) => clearSlotException(d, slotId, date));
   showToast('Horaire habituel rétabli', undoAction);
-}
-
-/** Lets the planner place a pinned task again at the next generation. */
-export function unpinTask(taskId: string): void {
-  useAppStore.getState().update((d) => unpinRevisionTask(d, taskId));
-  showToast('Séance libérée : le planificateur pourra la déplacer', undoAction);
 }

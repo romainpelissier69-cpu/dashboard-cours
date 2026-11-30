@@ -64,7 +64,7 @@ export function dayRows(date: string, data: DayData, visible: ReadonlySet<Agenda
   }
   for (const item of items.timed) {
     const layer: AgendaLayer | undefined =
-      item.ref.type === 'event' ? item.category : item.ref.type === 'deadline' ? 'echeance' : item.ref.type === 'task' ? 'revision' : undefined;
+      item.ref.type === 'event' ? item.category : item.ref.type === 'deadline' ? 'echeance' : undefined;
     rows.push({
       key: item.key,
       ref: item.ref,

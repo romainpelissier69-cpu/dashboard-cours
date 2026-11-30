@@ -1,7 +1,5 @@
 // Agenda helpers (conception §10.2). Pure functions, no React.
-import type {
-  Chapter, CalendarEvent, Deadline, EventCategory, Fiche, RevisionTask, Subject } from '../../lib/schemas';
-import { revisionTarget } from '../chapters/chapters';
+import type { CalendarEvent, Deadline, EventCategory, Subject } from '../../lib/schemas';
 import { addDays, daysBetween, daysInMonth, formatLongDate, startOfWeek } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { fromMinutes, toMinutes } from '../../lib/time';
@@ -24,10 +22,10 @@ export const RECURRENCE_LABELS: Record<NonNullable<CalendarEvent['recurrence']>[
 /** Shown height of a timed event without an end time. */
 export const DEFAULT_EVENT_MIN = 60;
 
-/** What the agenda can show or hide: each event category, deadlines and revision sessions. */
-export type AgendaLayer = EventCategory | 'echeance' | 'revision';
+/** What the agenda can show or hide: each event category and deadlines (revision sessions are gone since P2-M17). */
+export type AgendaLayer = EventCategory | 'echeance';
 
-export const AGENDA_LAYERS: AgendaLayer[] = ['echeance', 'revision', 'devoir', 'perso', 'rdv', 'sortie', 'anniversaire', 'autre'];
+export const AGENDA_LAYERS: AgendaLayer[] = ['echeance', 'devoir', 'perso', 'rdv', 'sortie', 'anniversaire', 'autre'];
 
 export const AGENDA_LAYER_LABELS: Record<AgendaLayer, string> = {
   ...EVENT_CATEGORY_LABELS,
@@ -36,7 +34,6 @@ export const AGENDA_LAYER_LABELS: Record<AgendaLayer, string> = {
   rdv: 'Rendez-vous',
   sortie: 'Sorties',
   echeance: 'Échéances',
-  revision: 'Révisions',
 };
 
 /** True when `event` (one-off or recurring) happens on `date`. */
@@ -110,24 +107,19 @@ export type AgendaEntry = {
   /** `HH:mm` or `HH:mm–HH:mm`; undefined for all-day entries. */
   time?: string;
   done?: boolean;
-  ref: { type: 'event'; id: string } | { type: 'deadline'; id: string } | { type: 'task'; id: string };
+  ref: { type: 'event'; id: string } | { type: 'deadline'; id: string };
   subjectColor?: string;
 };
 
 type AgendaData = {
   events: CalendarEvent[];
   deadlines: Deadline[];
-  revisionTasks: RevisionTask[];
-  fiches: Fiche[];
-  chapters?: Chapter[];
   subjects: Subject[];
 };
 
 /** Everything the agenda shows on `date`, in the visible layers, all-day entries first then by time. */
 export function agendaEntries(date: string, data: AgendaData, visible: ReadonlySet<AgendaLayer>): AgendaEntry[] {
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
-  const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
-  const chapterById = new Map((data.chapters ?? []).map((c) => [c.id, c]));
   const entries: AgendaEntry[] = [];
 
   for (const deadline of data.deadlines) {
@@ -153,22 +145,6 @@ export function agendaEntries(date: string, data: AgendaData, visible: ReadonlyS
       ref: { type: 'event', id: event.id },
       subjectColor: event.subjectId ? subjectById.get(event.subjectId)?.color : undefined,
     });
-  }
-
-  if (visible.has('revision')) {
-    for (const task of data.revisionTasks) {
-      if (task.date !== date) continue;
-      const target = revisionTarget(task, ficheById, chapterById);
-      entries.push({
-        key: `task-${task.id}`,
-        layer: 'revision',
-        title: target?.title ?? 'Révision',
-        time: `${task.start}–${task.end}`,
-        done: task.done,
-        ref: { type: 'task', id: task.id },
-        subjectColor: target ? subjectById.get(target.subjectId)?.color : undefined,
-      });
-    }
   }
 
   return entries.sort(

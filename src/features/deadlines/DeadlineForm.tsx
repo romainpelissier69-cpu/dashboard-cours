@@ -178,7 +178,7 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Heure" htmlFor={`${prefix}-time`} hint="Facultatif ; bloque ce créneau dans le planning" error={errors.startTime}>
+          <Field label="Heure" htmlFor={`${prefix}-time`} hint="Facultatif ; s’affiche dans l’Agenda" error={errors.startTime}>
             <input
               id={`${prefix}-time`}
               type="time"
