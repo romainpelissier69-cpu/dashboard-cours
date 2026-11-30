@@ -150,6 +150,27 @@
     }
   }
 
+  /* Page side margins; in landscape on an iPhone they stay clear of the notch. */
+  .px-safe {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  @media (min-width: 768px) {
+    .px-safe {
+      padding-left: 2.5rem;
+      padding-right: 2.5rem;
+    }
+  }
+
+  /* iOS zooms the page when a field under 16 px gets the focus: keep fields at 16 px on small screens. */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
   /* Bottom navigation height plus the iOS home indicator. */
   .pb-bottom-nav {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));

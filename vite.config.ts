@@ -58,6 +58,7 @@ export default defineConfig({
         short_name: 'Cours',
         description: 'Organisation des cours : matières, fiches, échéances et planning de révision.',
         lang: 'fr',
+        categories: ['education', 'productivity'],
         dir: 'ltr',
         start_url: './',
         scope: './',

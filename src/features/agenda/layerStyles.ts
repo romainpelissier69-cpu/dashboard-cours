@@ -11,3 +11,15 @@ export const LAYER_CLASSES: Record<AgendaLayer, string> = {
   anniversaire: 'bg-event-anniversaire-soft text-event-anniversaire',
   autre: 'bg-event-autre-soft text-event-autre',
 };
+
+/** Solid color of each layer, for the dots of the month. */
+export const LAYER_DOT_CLASSES: Record<AgendaLayer, string> = {
+  echeance: 'bg-danger',
+  revision: 'bg-primary',
+  devoir: 'bg-event-devoir',
+  perso: 'bg-event-perso',
+  rdv: 'bg-event-rdv',
+  sortie: 'bg-event-sortie',
+  anniversaire: 'bg-event-anniversaire',
+  autre: 'bg-event-autre',
+};
