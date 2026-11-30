@@ -12,15 +12,15 @@ import { saveEvent } from './eventActions';
 export type DeleteRequest = { type: 'event'; id: string } | { type: 'item'; ref: DayItemRef; date: string };
 
 type EntryProps = {
-  entry: AgendaEntry;
+  itemRef: DayItemRef;
   date: string;
   onClose: () => void;
   onDelete: (request: DeleteRequest) => void;
 };
 
-/** Editing window of an agenda entry: an event, a deadline or a revision session. */
-export function EntryEditor({ entry, date, onClose, onDelete }: EntryProps) {
-  const ref: DayItemRef = { type: entry.ref.type, id: entry.ref.id };
+/** Editing window of an agenda item: an event, a deadline, a revision session, a class or an unavailability. */
+export function EntryEditor({ itemRef, date, onClose, onDelete }: EntryProps) {
+  const ref = itemRef;
   return <ItemEditor itemRef={ref} date={date} onClose={onClose} onDelete={(r) => onDelete(r.type === 'event' ? { type: 'event', id: r.id } : { type: 'item', ref: r, date })} />;
 }
 
