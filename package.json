@@ -1,7 +1,7 @@
 {
   "name": "dashboard-cours",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0-pre",
   "type": "module",
   "engines": {
     "node": ">=20"
