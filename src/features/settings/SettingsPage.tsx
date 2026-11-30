@@ -4,6 +4,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { ThemeSwitch } from '../../ui/ThemeToggle';
 import { SchoolCalendarSection } from '../schedule/SchoolCalendarSection';
 import { BackupSection } from './BackupSection';
+import { PhoneSection } from './PhoneSection';
 import { PlannerSettingsForm } from './PlannerSettingsForm';
 import { StorageSection } from './StorageSection';
 import { VersionSection } from './VersionSection';
@@ -25,6 +26,7 @@ export function SettingsPage() {
           </div>
         </Card>
         <AccountSection />
+        <PhoneSection />
         <BackupSection />
         <StorageSection />
         <SchoolCalendarSection />

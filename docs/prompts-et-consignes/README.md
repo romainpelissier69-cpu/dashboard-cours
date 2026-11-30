@@ -15,6 +15,8 @@ Site : https://dashboard-cours.vercel.app
 | [`08-stockage-en-ligne.md`](08-stockage-en-ligne.md) | **Une seule fois** : créer le service en ligne (Supabase), le brancher au site, envoyer tes données sur ton compte, ajouter un ami |
 | [`09-prompt-m15-synchronisation.md`](09-prompt-m15-synchronisation.md) | Archive : le prompt de la mission P2-M15 (synchronisation automatique, V2.2) |
 | [`10-synchronisation.md`](10-synchronisation.md) | La synchronisation automatique : le nuage, les éléments à régler, les copies de sécurité, le code par e-mail (Brevo), les essais sur deux appareils |
+| [`11-prompt-m16-telephone.md`](11-prompt-m16-telephone.md) | Archive : le prompt de la mission P2-M16 (Agenda sur téléphone, installation, export .ics, V2.3) |
+| [`12-telephone.md`](12-telephone.md) | L'app sur ton iPhone : installer sur l'écran d'accueil, exporter l'agenda vers Calendrier (.ics), se connecter par code, les gestes, ce qu'il faut vérifier |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
 

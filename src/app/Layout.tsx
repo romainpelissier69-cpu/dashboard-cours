@@ -185,7 +185,7 @@ export function Layout() {
         Aller au contenu
       </button>
       <Sidebar pathname={pathname} />
-      <main id={MAIN_ID} tabIndex={-1} className="pb-bottom-nav min-w-0 flex-1 px-4 pt-5 focus:outline-none md:px-10 md:pb-12 md:pt-10">
+      <main id={MAIN_ID} tabIndex={-1} className="pb-bottom-nav px-safe min-w-0 flex-1 pt-[max(1.25rem,env(safe-area-inset-top))] focus:outline-none md:pb-12 md:pt-10">
         <div className="mx-auto max-w-5xl">
           <div className="mb-5 flex items-center justify-between md:hidden">
             <Link to="/" className="flex items-center gap-2.5 rounded-control">
