@@ -1,7 +1,6 @@
 // Figures shown by the V2 charts and counters, computed from the existing data only (nothing stored).
-import type { Chapter, Deadline, Fiche, FicheStatus, RevisionTask } from './schemas';
-import { daysBetween, weekDates } from './dates';
-import { toMinutes } from './time';
+import type { Chapter, Deadline, Fiche, FicheStatus } from './schemas';
+import { daysBetween } from './dates';
 import { scopeFiches, splitDeadlines } from '../features/deadlines/deadlines';
 import { isReviewedOn } from '../features/revisions/revisions';
 
@@ -34,23 +33,6 @@ export function homeStats(
     nextDeadline: next,
     fichesToReview: data.fiches.filter((f) => f.status === 'a_revoir').length,
   };
-}
-
-export type DayLoad = { date: string; minutes: number; doneMinutes: number; sessions: number; doneSessions: number };
-
-/** Planned revision minutes on each day of the week starting on `monday` (seven days). */
-export function weekLoad(tasks: RevisionTask[], monday: string): DayLoad[] {
-  return weekDates(monday).map((date) => {
-    const day = tasks.filter((t) => t.date === date);
-    const length = (t: RevisionTask) => toMinutes(t.end) - toMinutes(t.start);
-    return {
-      date,
-      minutes: day.reduce((sum, t) => sum + length(t), 0),
-      doneMinutes: day.filter((t) => t.done).reduce((sum, t) => sum + length(t), 0),
-      sessions: day.length,
-      doneSessions: day.filter((t) => t.done).length,
-    };
-  });
 }
 
 export type Readiness = { mastered: number; total: number; ratio: number; unit: 'fiche' | 'chapitre' };
