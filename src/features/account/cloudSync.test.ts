@@ -63,6 +63,12 @@ describe('toCloudData and readCloudData', () => {
     expect(readCloudData({ data: JSON.parse(JSON.stringify(sent)), schemaVersion: SCHEMA_VERSION })).toEqual({ ok: true, data: local });
   });
 
+  it('reads a document saved in version 8: reviewed fiches keep their date and count once (P2-M17)', () => {
+    const v8 = { ...toCloudData(local), fiches: [{ ...local.fiches[0], lastReviewedAt: '2026-11-20' }] };
+    const result = readCloudData({ data: JSON.parse(JSON.stringify(v8)), schemaVersion: 8 });
+    expect(result).toEqual({ ok: true, data: { ...local, fiches: [{ ...local.fiches[0], lastReviewedAt: '2026-11-20' }] } });
+  });
+
   it('migrates a document saved by an older version (frozen V1 backup)', () => {
     const result = readCloudData({ data: frozen.state, schemaVersion: frozen.version });
     expect(result.ok).toBe(true);
@@ -140,6 +146,8 @@ describe('decideSync', () => {
     );
   });
 
+  // A device left on version 8 meets a version 9 account through this same rule (`remote.schemaVersion > SCHEMA_VERSION`):
+  // it is tested with « one more than this code », which is what the next mission (10) will be for this one.
   it('exchanges nothing with a document saved by a newer version', () => {
     const status = decide({ remote: remoteOf(other, 3, SCHEMA_VERSION + 1), remoteData: null });
     expect(status).toBe('app-outdated');

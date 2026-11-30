@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import { makeChapter, makeDeadline, makeFiche } from '../../test/fixtures';
+import {
+  examProgram,
+  isReviewedOn,
+  nextExams,
+  planningExams,
+  reviewCount,
+  reviewCountLabel,
+  reviewDays,
+  todayRevisions,
+  withReview,
+} from './revisions';
+
+const TODAY = '2026-11-30';
+
+describe('reviews of a fiche or a chapter', () => {
+  it('counts the days checked, at most once a day', () => {
+    expect(reviewCount({})).toBe(0);
+    expect(reviewCount({ reviewedOn: ['2026-11-20', '2026-11-20', '2026-11-25'] })).toBe(2);
+  });
+
+  it('counts the date of before P2-M17 (lastReviewedAt alone) as one review', () => {
+    expect(reviewDays({ lastReviewedAt: '2026-11-20' })).toEqual(['2026-11-20']);
+    expect(reviewDays({ lastReviewedAt: '2026-11-20', reviewedOn: ['2026-11-20', '2026-11-25'] })).toEqual(['2026-11-20', '2026-11-25']);
+  });
+
+  it('writes « révisée N fois », with the right gender', () => {
+    expect(reviewCountLabel({})).toBe('jamais révisée');
+    expect(reviewCountLabel({}, false)).toBe('jamais révisé');
+    expect(reviewCountLabel({ reviewedOn: ['2026-11-20', '2026-11-25', '2026-11-30'] })).toBe('révisée 3 fois');
+    expect(reviewCountLabel({ lastReviewedAt: '2026-11-20' }, false)).toBe('révisé 1 fois');
+  });
+
+  it('checks today once and unchecks it cleanly', () => {
+    const fiche = makeFiche({ lastReviewedAt: '2026-11-20', reviewedOn: ['2026-11-20'] });
+    const checked = withReview(fiche, TODAY, true);
+    expect(checked).toMatchObject({ lastReviewedAt: TODAY, reviewedOn: ['2026-11-20', TODAY] });
+    expect(isReviewedOn(checked, TODAY)).toBe(true);
+    expect(withReview(checked, TODAY, true)).toBe(checked);
+    expect(withReview(checked, TODAY, false)).toEqual(fiche);
+    expect(withReview(fiche, TODAY, false)).toBe(fiche);
+  });
+
+  it('unchecking the only review removes both fields', () => {
+    const checked = withReview(makeFiche(), TODAY, true);
+    expect(withReview(checked, TODAY, false)).toEqual(makeFiche());
+  });
+
+  it('keeps the days in order when a past day is added', () => {
+    const fiche = makeFiche({ lastReviewedAt: TODAY, reviewedOn: [TODAY] });
+    expect(withReview(fiche, '2026-11-28', true)).toMatchObject({ lastReviewedAt: TODAY, reviewedOn: ['2026-11-28', TODAY] });
+  });
+});
+
+describe('next DS', () => {
+  const ds = (id: string, date: string, extra = {}) => makeDeadline({ id, date, title: id, ...extra });
+
+  it('takes the next two of DS, composition and bac blanc, soonest first', () => {
+    const deadlines = [
+      ds('ds-c', '2026-12-14'),
+      ds('qcm', '2026-12-01', { type: 'autre' }),
+      ds('oral', '2026-12-02', { type: 'oral' }),
+      ds('comp', '2026-12-07', { type: 'composition' }),
+      ds('ds-a', '2026-12-21', { type: 'bac_blanc' }),
+    ];
+    expect(nextExams(deadlines, TODAY).map((d) => d.id)).toEqual(['comp', 'ds-c']);
+  });
+
+  it('slides: once a DS is over, the next one comes in; today still counts', () => {
+    const deadlines = [ds('a', '2026-11-30'), ds('b', '2026-12-07'), ds('c', '2026-12-14')];
+    expect(nextExams(deadlines, '2026-11-30').map((d) => d.id)).toEqual(['a', 'b']);
+    expect(nextExams(deadlines, '2026-12-01').map((d) => d.id)).toEqual(['b', 'c']);
+    expect(nextExams(deadlines, '2026-12-15')).toEqual([]);
+  });
+
+  it('shows fewer when fewer are coming', () => {
+    expect(nextExams([ds('a', '2026-12-07')], TODAY)).toHaveLength(1);
+    expect(nextExams([], TODAY)).toEqual([]);
+  });
+});
+
+describe('program of a DS', () => {
+  const fiches = [
+    makeFiche({ id: 'f2', title: 'Chine', courseDate: '2026-11-20' }),
+    makeFiche({ id: 'f1', title: 'Asie', courseDate: '2026-11-10' }),
+    makeFiche({ id: 'f3', title: 'Hors programme' }),
+  ];
+  const chapters = [makeChapter({ id: 'c2', number: 2, title: 'Guerre froide' }), makeChapter({ id: 'c1', number: 1, title: 'Asie' })];
+
+  it('uses the chapters of the program, in the year’s order', () => {
+    const program = examProgram(makeDeadline({ chapterIds: ['c2', 'c1'], ficheIds: ['f1'] }), { fiches, chapters }, TODAY);
+    expect(program).toMatchObject({ unit: 'chapitre', needsProgram: false });
+    expect(program.units.map((u) => [u.kind, u.id])).toEqual([
+      ['chapter', 'c1'],
+      ['chapter', 'c2'],
+    ]);
+  });
+
+  it('else uses the fiches listed on the deadline, by course date', () => {
+    const program = examProgram(makeDeadline({ ficheIds: ['f2', 'f1'] }), { fiches, chapters }, TODAY);
+    expect(program).toMatchObject({ unit: 'fiche', needsProgram: false });
+    expect(program.units.map((u) => u.id)).toEqual(['f1', 'f2']);
+  });
+
+  it('asks for a program when none was chosen, instead of taking the whole subject', () => {
+    const program = examProgram(makeDeadline(), { fiches, chapters }, TODAY);
+    expect(program).toMatchObject({ units: [], needsProgram: true });
+    expect(examProgram(makeDeadline({ chapterIds: [] }), { fiches, chapters }, TODAY).needsProgram).toBe(true);
+  });
+
+  it('asks for a program when the chapters of the program were all deleted', () => {
+    expect(examProgram(makeDeadline({ chapterIds: ['gone'] }), { fiches, chapters }, TODAY).needsProgram).toBe(true);
+  });
+
+  it('tells what was checked today and how many times', () => {
+    const data = { fiches: [makeFiche({ id: 'f1', lastReviewedAt: TODAY, reviewedOn: ['2026-11-20', TODAY] })], chapters: [] };
+    const [unit] = examProgram(makeDeadline({ ficheIds: ['f1'] }), data, TODAY).units;
+    expect(unit).toMatchObject({ count: 2, reviewedToday: true, lastReviewedAt: TODAY, href: '/fiches/f1' });
+  });
+
+  it('gives the program of the two next DS only', () => {
+    const deadlines = [makeDeadline({ id: 'a', date: '2026-12-01' }), makeDeadline({ id: 'b', date: '2026-12-02' }), makeDeadline({ id: 'c', date: '2026-12-03' })];
+    expect(planningExams({ deadlines, fiches, chapters }, TODAY).map((p) => p.deadline.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('« Révisions du jour »', () => {
+  const deadlines = [
+    makeDeadline({ id: 'near', date: '2026-12-01', ficheIds: ['f-ok', 'f-moy', 'f-rev', 'shared'] }),
+    makeDeadline({ id: 'far', date: '2026-12-07', ficheIds: ['shared', 'f-far-rev'] }),
+    makeDeadline({ id: 'third', date: '2026-12-14', ficheIds: ['f-third'] }),
+    makeDeadline({ id: 'qcm', date: '2026-12-02', type: 'autre', ficheIds: ['f-qcm'] }),
+  ];
+  const fiches = [
+    makeFiche({ id: 'f-ok', title: 'A', status: 'maitrise' }),
+    makeFiche({ id: 'f-moy', title: 'B', status: 'moyen' }),
+    makeFiche({ id: 'f-rev', title: 'C', status: 'a_revoir' }),
+    makeFiche({ id: 'shared', title: 'D', status: 'a_revoir' }),
+    makeFiche({ id: 'f-far-rev', title: 'E', status: 'a_revoir' }),
+    makeFiche({ id: 'f-third', title: 'F' }),
+    makeFiche({ id: 'f-qcm', title: 'G' }),
+  ];
+  const data = { deadlines, fiches, chapters: [] };
+
+  it('puts the least mastered first, then the closest DS, and keeps a shared fiche once', () => {
+    const list = todayRevisions(data, TODAY);
+    expect(list.items.map((i) => i.unit.id)).toEqual(['f-rev', 'shared', 'f-far-rev', 'f-moy', 'f-ok']);
+    expect(list.items.find((i) => i.unit.id === 'shared')?.deadline.id).toBe('near');
+    expect(list).toMatchObject({ todo: 5, done: 0 });
+  });
+
+  it('leaves out the third DS and the small evaluations', () => {
+    const ids = todayRevisions(data, TODAY).items.map((i) => i.unit.id);
+    expect(ids).not.toContain('f-third');
+    expect(ids).not.toContain('f-qcm');
+  });
+
+  it('keeps a checked fiche where it was, ticked, and counts it as done', () => {
+    const checked = { ...data, fiches: data.fiches.map((f) => (f.id === 'f-rev' ? withReview(f, TODAY, true) : f)) };
+    const list = todayRevisions(checked, TODAY);
+    expect(list.items.map((i) => i.unit.id)).toEqual(['f-rev', 'shared', 'f-far-rev', 'f-moy', 'f-ok']);
+    expect(list.items[0]!.unit.reviewedToday).toBe(true);
+    expect(list).toMatchObject({ todo: 4, done: 1 });
+  });
+
+  it('shows at most `limit` units to do, and a checked one makes room for the next', () => {
+    const many = Array.from({ length: 14 }, (_, i) => makeFiche({ id: `m${String(i).padStart(2, '0')}`, title: `Fiche ${String(i).padStart(2, '0')}` }));
+    const big = { deadlines: [makeDeadline({ id: 'big', date: '2026-12-01', ficheIds: many.map((f) => f.id) })], fiches: many, chapters: [] };
+    const first = todayRevisions(big, TODAY);
+    expect(first.items).toHaveLength(10);
+    expect(first).toMatchObject({ todo: 14, done: 0 });
+    const after = todayRevisions({ ...big, fiches: big.fiches.map((f) => (f.id === 'm00' ? withReview(f, TODAY, true) : f)) }, TODAY);
+    expect(after.items.map((i) => i.unit.id).slice(0, 3)).toEqual(['m00', 'm01', 'm02']);
+    expect(after.items).toHaveLength(11);
+    expect(after).toMatchObject({ todo: 13, done: 1 });
+  });
+
+  it('works with chapters, and mixes them with fiches of another DS', () => {
+    const withChapters = {
+      deadlines: [makeDeadline({ id: 'a', date: '2026-12-01', chapterIds: ['c1'] }), makeDeadline({ id: 'b', date: '2026-12-02', ficheIds: ['f1'] })],
+      fiches: [makeFiche({ id: 'f1', status: 'moyen' })],
+      chapters: [makeChapter({ id: 'c1', status: 'moyen' })],
+    };
+    expect(todayRevisions(withChapters, TODAY).items.map((i) => `${i.unit.kind}:${i.unit.id}`)).toEqual(['chapter:c1', 'fiche:f1']);
+  });
+
+  it('is empty without a DS or without a program', () => {
+    expect(todayRevisions({ deadlines: [], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+    expect(todayRevisions({ deadlines: [makeDeadline()], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+  });
+});

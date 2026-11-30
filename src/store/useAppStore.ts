@@ -34,6 +34,8 @@ type Actions = {
   deleteManualBlock: (blockId: string) => void;
   applyPlan: (tasks: RevisionTask[], meta: PlanMeta) => void;
   setTaskDone: (taskId: string, done: boolean) => void;
+  /** Checks or unchecks a fiche or a chapter as revised today (P2-M17). */
+  setReviewed: (kind: 'fiche' | 'chapter', id: string, reviewed: boolean) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   markExported: (date: string) => void;
   importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
@@ -114,6 +116,7 @@ export const useAppStore = create<AppState>()(
         deleteManualBlock: (id) => apply((d) => ops.deleteManualBlock(d, id)),
         applyPlan: (tasks, meta) => set((state) => ({ ...ops.replaceRevisionTasks(pickData(state), tasks), planMeta: meta })),
         setTaskDone: (id, done) => apply((d) => ops.setTaskDone(d, id, done, todayLocal())),
+        setReviewed: (kind, id, reviewed) => apply((d) => ops.setReviewed(d, { kind, id }, reviewed, todayLocal())),
         updateSettings: (patch) => apply((d) => ops.updateSettings(d, patch)),
         markExported: (date) => apply((d) => ops.updateSettings(d, { lastExportAt: date })),
         importPayload: (payload, options) => apply((d) => applyImport(d, payload, options)),

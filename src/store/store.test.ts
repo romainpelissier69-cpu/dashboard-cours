@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../lib/schemas';
 import { makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../test/fixtures';
 import { createEmptyData } from './data';
+import { reviewCount } from '../features/revisions/revisions';
 import { migrate, SCHEMA_VERSION, STORAGE_KEY } from './migrations';
 import * as ops from './operations';
 import { HISTORY_LIMIT, pickData, useAppStore } from './useAppStore';
@@ -30,7 +31,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(8);
+    expect(SCHEMA_VERSION).toBe(9);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -67,6 +68,31 @@ describe('migrate', () => {
     expect(result.fiches).toEqual(v7.fiches);
     expect(result.deadlines).toEqual(v7.deadlines);
     expect(result.revisionTasks).toEqual(v7.revisionTasks);
+  });
+
+  it('migrates version 8 data to version 9: nothing changes, a date alone still counts as one review', () => {
+    const v8 = {
+      subjects: [makeSubject()],
+      fiches: [makeFiche({ lastReviewedAt: '2026-11-20' }), makeFiche({ id: 'fiche-2' })],
+      chapters: [{ id: 'ch-1', subjectId: 'histoire', title: 'Asie', contentMd: '', status: 'moyen', lastReviewedAt: '2026-11-25' }],
+      revisionTasks: [
+        { id: 't', deadlineId: 'ds-1', ficheId: 'fiche-1', date: '2026-11-20', start: '18:00', end: '18:45', pass: 2, done: true },
+      ],
+      planMeta: null,
+    };
+    const result = migrate(v8, 8);
+    expect(result.fiches).toEqual(v8.fiches);
+    expect(result.chapters).toEqual(v8.chapters);
+    expect(result.revisionTasks).toEqual(v8.revisionTasks);
+    expect(reviewCount(result.fiches[0]!)).toBe(1);
+    expect(reviewCount(result.fiches[1]!)).toBe(0);
+    expect(reviewCount(result.chapters[0]!)).toBe(1);
+  });
+
+  it('keeps the days of review of version 9 data', () => {
+    const v9 = { fiches: [makeFiche({ lastReviewedAt: '2026-11-30', reviewedOn: ['2026-11-20', '2026-11-30'] })] };
+    expect(migrate(v9, 9).fiches).toEqual(v9.fiches);
+    expect(migrate(v9, 8).fiches).toEqual(v9.fiches);
   });
 
   it('migrates version 5 settings to version 6 without adding or losing anything', () => {
@@ -190,6 +216,50 @@ describe('operations', () => {
     expect(unchecked.revisionTasks.find((t) => t.id === 't1')?.done).toBe(false);
     expect(unchecked.fiches.find((f) => f.id === 'fiche-1')?.lastReviewedAt).toBe('2026-11-18');
     expect(ops.setTaskDone(base, 'unknown', true, '2026-11-18')).toBe(base);
+  });
+});
+
+describe('setReviewed', () => {
+  const fiche = makeFiche({ lastReviewedAt: '2026-11-10', reviewedOn: ['2026-11-10'] });
+  const chapter = { id: 'ch-1', subjectId: 'histoire', title: 'Asie', contentMd: '', status: 'a_revoir' as const };
+  const data = { ...createEmptyData(), subjects: [makeSubject()], fiches: [fiche], chapters: [chapter] };
+
+  it('checks a fiche for today: date and count, once per day', () => {
+    const checked = ops.setReviewed(data, { kind: 'fiche', id: 'fiche-1' }, true, '2026-11-30');
+    expect(checked.fiches[0]).toMatchObject({ lastReviewedAt: '2026-11-30', reviewedOn: ['2026-11-10', '2026-11-30'] });
+    expect(ops.setReviewed(checked, { kind: 'fiche', id: 'fiche-1' }, true, '2026-11-30')).toBe(checked);
+  });
+
+  it('unchecks the same day cleanly: the previous date and count come back', () => {
+    const checked = ops.setReviewed(data, { kind: 'fiche', id: 'fiche-1' }, true, '2026-11-30');
+    expect(ops.setReviewed(checked, { kind: 'fiche', id: 'fiche-1' }, false, '2026-11-30')).toEqual(data);
+  });
+
+  it('works for a chapter and removes the fields when nothing is left', () => {
+    const checked = ops.setReviewed(data, { kind: 'chapter', id: 'ch-1' }, true, '2026-11-30');
+    expect(checked.chapters[0]).toMatchObject({ lastReviewedAt: '2026-11-30', reviewedOn: ['2026-11-30'] });
+    const unchecked = ops.setReviewed(checked, { kind: 'chapter', id: 'ch-1' }, false, '2026-11-30');
+    expect(unchecked.chapters[0]).toEqual(chapter);
+  });
+
+  it('ignores an unknown item and unchecking something not checked today', () => {
+    expect(ops.setReviewed(data, { kind: 'fiche', id: 'nope' }, true, '2026-11-30')).toBe(data);
+    expect(ops.setReviewed(data, { kind: 'chapter', id: 'ch-1' }, false, '2026-11-30')).toBe(data);
+    expect(ops.setReviewed(data, { kind: 'fiche', id: 'fiche-1' }, false, '2026-11-30')).toBe(data);
+  });
+
+  it('counts a date of before P2-M17 (lastReviewedAt alone) as one review', () => {
+    const legacy = { ...data, fiches: [makeFiche({ lastReviewedAt: '2026-11-10' })] };
+    const checked = ops.setReviewed(legacy, { kind: 'fiche', id: 'fiche-1' }, true, '2026-11-30');
+    expect(checked.fiches[0]!.reviewedOn).toEqual(['2026-11-10', '2026-11-30']);
+  });
+
+  it('is available as a store action, with undo', () => {
+    useAppStore.setState({ ...data, past: [] });
+    useAppStore.getState().setReviewed('fiche', 'fiche-1', true);
+    expect(useAppStore.getState().fiches[0]!.reviewedOn).toHaveLength(2);
+    useAppStore.getState().undo();
+    expect(useAppStore.getState().fiches[0]).toEqual(fiche);
   });
 });
 
