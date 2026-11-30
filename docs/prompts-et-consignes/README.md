@@ -17,6 +17,8 @@ Site : https://dashboard-cours.vercel.app
 | [`10-synchronisation.md`](10-synchronisation.md) | La synchronisation automatique : le nuage, les éléments à régler, les copies de sécurité, le code par e-mail (Brevo), les essais sur deux appareils |
 | [`11-prompt-m16-telephone.md`](11-prompt-m16-telephone.md) | Archive : le prompt de la mission P2-M16 (Agenda sur téléphone, installation, export .ics, V2.3) |
 | [`13-prompt-m17-revisions.md`](13-prompt-m17-revisions.md) | Archive : le prompt de la mission P2-M17 (révisions sans horaires : Aujourd'hui et Planning, fiches à cocher, V2.4) |
+| [`14-prompt-m18-chronometre.md`](14-prompt-m18-chronometre.md) | Archive : le prompt de la mission P2-M18 (chronomètre, temps de révision mesuré, V2.4) |
+| [`15-chronometre.md`](15-chronometre.md) | Le chronomètre : démarrer, pause, oubli, saisie à la main, où voir ton temps, limites par appareil, ce qu'il faut vérifier sur l'iPhone |
 | [`12-telephone.md`](12-telephone.md) | L'app sur ton iPhone : installer sur l'écran d'accueil, exporter l'agenda vers Calendrier (.ics), se connecter par code, les gestes, ce qu'il faut vérifier |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
