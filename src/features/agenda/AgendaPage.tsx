@@ -47,6 +47,7 @@ import { LAYER_CLASSES } from './layerStyles';
 import { buildCalendarFile, calendarFileName } from './calendarExport';
 import { removeEvent, toggleEventDone } from './eventActions';
 import { EveningReview } from './EveningReview';
+import { DayStudyTime } from '../study/DayStudyTime';
 import { ListView } from './ListView';
 import { MonthCompact } from './MonthCompact';
 import { MonthView } from './MonthView';
@@ -215,6 +216,7 @@ export function AgendaPage() {
   } else if (view === 'jour' || view === 'semaine') {
     content = (
       <>
+        {view === 'jour' && <DayStudyTime date={anchor} today={today} />}
         <p className="mb-2 text-xs text-muted">{compact ? TOUCH_GRID_HINT : GRID_HINT}</p>
         <WeekGrid dates={view === 'jour' ? [anchor] : weekDates(monday)} today={today} visible={visible} createKind="event" />
         {view === 'jour' ? (

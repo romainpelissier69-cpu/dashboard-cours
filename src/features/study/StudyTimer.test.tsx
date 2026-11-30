@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
 import { useAppStore } from '../../store/useAppStore';
-import { makeFiche, makeSession, makeSubject } from '../../test/fixtures';
+import { makeChapter, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
 import { pauseTimer, readTimer, startTimer, TIMER_KEY, writeTimer } from './timer';
 import { setStudyTimer } from './useStudyTimer';
@@ -177,5 +177,31 @@ describe('time revised (P2-M18)', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Une durée entière');
     expect(useAppStore.getState().studySessions).toEqual([]);
   });
-});
 
+  it('shows the time spent on a fiche and a chapter, and starts the timer on it', () => {
+    resetStore({
+      subjects: [makeSubject()],
+      chapters: [makeChapter({ id: 'ch-1', title: 'Asie' })],
+      fiches: [makeFiche({ id: 'japon', title: 'Le Japon', chapterId: 'ch-1' })],
+      studySessions: [makeSession({ id: 'a', ficheId: 'japon', durationMin: 40 }), makeSession({ id: 'b', chapterId: 'ch-1', durationMin: 30 })],
+    });
+    const { unmount } = renderAt('/fiches/japon');
+    expect(screen.getByText(/40 min chronométrées/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Chronométrer/ }));
+    expect(readTimer()).toMatchObject({ subjectId: 'histoire', ficheId: 'japon', type: 'fiche' });
+    expect(screen.queryByRole('button', { name: /Chronométrer/ })).not.toBeInTheDocument();
+    setStudyTimer(null);
+    unmount();
+    renderAt('/chapitres/ch-1');
+    expect(screen.getByText(/1 h 10 chronométrées/)).toBeInTheDocument();
+  });
+
+  it('adds a « Temps révisé » line to the day view of the agenda, without any time of day', () => {
+    resetStore({ subjects: [makeSubject()], studySessions: [makeSession({ start: '18:07', durationMin: 80, type: 'exercices' })] });
+    renderAt('/agenda?vue=jour&date=2026-11-30');
+    const line = screen.getByRole('region', { name: 'Temps révisé' });
+    expect(line).toHaveTextContent('Temps révisé : 1 h 20');
+    expect(line).toHaveTextContent('Histoire · Exercices · 1 h 20');
+    expect(line.textContent).not.toMatch(/18[:h]07/);
+  });
+});
