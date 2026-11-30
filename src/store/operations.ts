@@ -11,6 +11,7 @@ import type {
   RevisionTask,
   Settings,
   SlotException,
+  StudySession,
   Subject,
   TeacherProfile,
 } from '../lib/schemas';
@@ -49,6 +50,7 @@ export function deleteSubject(data: AppData, subjectId: string): AppData {
         !(t.ficheId !== undefined && ficheIds.has(t.ficheId)) &&
         !(t.chapterId !== undefined && chapterIds.has(t.chapterId)),
     ),
+    studySessions: data.studySessions.filter((s) => s.subjectId !== subjectId),
     busySlots: data.busySlots.map((slot) =>
       slot.subjectId === subjectId ? { ...slot, subjectId: undefined } : slot,
     ),
@@ -91,6 +93,8 @@ export function deleteFiche(data: AppData, ficheId: string): AppData {
       d.ficheIds.includes(ficheId) ? { ...d, ficheIds: d.ficheIds.filter((id) => id !== ficheId) } : d,
     ),
     revisionTasks: data.revisionTasks.filter((t) => t.ficheId !== ficheId),
+    // The time spent stays (it was really spent): only the link to the fiche goes.
+    studySessions: data.studySessions.map((s) => (s.ficheId === ficheId ? withoutTarget(s) : s)),
   };
 }
 
@@ -116,6 +120,7 @@ export function deleteChapter(data: AppData, chapterId: string): AppData {
       d.chapterIds?.includes(chapterId) ? { ...d, chapterIds: d.chapterIds.filter((id) => id !== chapterId) } : d,
     ),
     revisionTasks: data.revisionTasks.filter((t) => t.chapterId !== chapterId),
+    studySessions: data.studySessions.map((s) => (s.chapterId === chapterId ? withoutTarget(s) : s)),
   };
 }
 
@@ -309,4 +314,21 @@ export function setReviewed(data: AppData, target: { kind: 'fiche' | 'chapter'; 
   if (!current) return data;
   const next = withReview(current, today, reviewed);
   return next === current ? data : { ...data, chapters: upsertById(data.chapters, next) };
+}
+
+/** A study session without its fiche or chapter (kept on its subject only). */
+export function withoutTarget(session: StudySession): StudySession {
+  const next = { ...session };
+  delete next.ficheId;
+  delete next.chapterId;
+  return next;
+}
+
+/** Adds or corrects a study session (P2-M18). */
+export function upsertStudySession(data: AppData, session: StudySession): AppData {
+  return { ...data, studySessions: upsertById(data.studySessions, session) };
+}
+
+export function deleteStudySession(data: AppData, sessionId: string): AppData {
+  return { ...data, studySessions: data.studySessions.filter((s) => s.id !== sessionId) };
 }

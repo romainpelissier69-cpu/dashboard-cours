@@ -57,9 +57,13 @@ Règles :
   (ex. cours-maths-lun-0800).
 - Ne produis jamais "settings" : je règle le planning moi-même dans l'application.
 - Ne produis jamais "reviewedOn" (les jours où je coche une fiche ou un chapitre dans l'application) et ne modifie pas "lastReviewedAt" : ce sont mes coches. Si tu renvoies une fiche existante, je garde mes coches.
+- Temps de révision ("studySessions") : c'est le chronomètre de l'application qui le mesure. N'en produis JAMAIS, sauf si
+  je te le demande explicitement (temps oublié à rattraper) : alors
+  { "id": "session-<AAAA-MM-JJ>-<matière>-<n>", "date": "AAAA-MM-JJ", "start": "HH:mm", "durationMin": nombre entier de minutes,
+    "subjectId", "ficheId"? ou "chapterId"? (jamais les deux), "type": "cours" | "exercices" | "fiche" | "entrainement" }.
 ```
 
 Le format accepte aussi les autres listes de la sauvegarde (`manualBlocks`, `slotExceptions`, `revisionTasks`, `journal`,
-`settings`) et le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) :
+`studySessions` (temps chronométré, P2-M18 ; seulement sur demande, voir la règle ci-dessus), `settings`) et le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) :
 le chat n'a pas à les produire.
 Des fichiers d'exemple sont dans [`../examples`](../examples/README.md).

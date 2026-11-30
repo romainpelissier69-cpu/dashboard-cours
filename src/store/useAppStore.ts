@@ -8,6 +8,7 @@ import type {
   ManualBlock,
   RevisionTask,
   Settings,
+  StudySession,
   Subject,
   TeacherProfile,
 } from '../lib/schemas';
@@ -37,6 +38,9 @@ type Actions = {
   /** Checks or unchecks a fiche or a chapter as revised today (P2-M17). */
   setReviewed: (kind: 'fiche' | 'chapter', id: string, reviewed: boolean) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  /** Adds or corrects a study session (timer or manual entry, P2-M18). */
+  upsertStudySession: (session: StudySession) => void;
+  deleteStudySession: (sessionId: string) => void;
   markExported: (date: string) => void;
   importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
   /**
@@ -74,6 +78,7 @@ export function pickData(state: AppData): AppData {
     holidays: state.holidays,
     events: state.events,
     journal: state.journal,
+    studySessions: state.studySessions,
     settings: state.settings,
   };
 }
@@ -118,6 +123,8 @@ export const useAppStore = create<AppState>()(
         setTaskDone: (id, done) => apply((d) => ops.setTaskDone(d, id, done, todayLocal())),
         setReviewed: (kind, id, reviewed) => apply((d) => ops.setReviewed(d, { kind, id }, reviewed, todayLocal())),
         updateSettings: (patch) => apply((d) => ops.updateSettings(d, patch)),
+        upsertStudySession: (session) => apply((d) => ops.upsertStudySession(d, session)),
+        deleteStudySession: (id) => apply((d) => ops.deleteStudySession(d, id)),
         markExported: (date) => apply((d) => ops.updateSettings(d, { lastExportAt: date })),
         importPayload: (payload, options) => apply((d) => applyImport(d, payload, options)),
       };

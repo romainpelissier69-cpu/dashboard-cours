@@ -15,6 +15,7 @@ const SCOPE_LABELS: Record<MergeScope, string> = {
   holidays: 'Vacances',
   events: 'Événement',
   journal: 'Bilan du soir',
+  studySessions: 'Temps de révision',
   settings: 'Réglages',
 };
 
@@ -76,6 +77,9 @@ const STATUS_LABELS: Record<string, string> = { a_revoir: 'À revoir', moyen: 'M
 /** Fields shown for a deleted-or-kept item, in this order, when present. */
 const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'contentMd', 'text', 'notes'];
 
+/** Fields shown for a study session: never its start time. */
+const SESSION_SUMMARY_FIELDS = ['date', 'durationMin', 'type'];
+
 export function scopeLabel(scope: MergeScope): string {
   return SCOPE_LABELS[scope];
 }
@@ -88,7 +92,7 @@ export function fieldLabel(field: string): string {
 export function conflictTitle(conflict: Conflict): string {
   if (conflict.scope === 'settings') return SCOPE_LABELS.settings;
   const item = conflict.local ?? conflict.remote;
-  const name = item?.title ?? item?.name ?? item?.label ?? (conflict.scope === 'journal' ? item?.date : undefined);
+  const name = item?.title ?? item?.name ?? item?.label ?? (conflict.scope === 'journal' || conflict.scope === 'studySessions' ? item?.date : undefined);
   return typeof name === 'string' && name ? `${SCOPE_LABELS[conflict.scope]} « ${name} »` : SCOPE_LABELS[conflict.scope];
 }
 
@@ -114,8 +118,11 @@ export function formatValue(field: string, value: unknown): string {
 
 /** The fields to show side by side: those in conflict, or a summary of the item for a deletion. */
 export function fieldsToShow(conflict: Conflict): string[] {
-  if (conflict.fields.length) return conflict.fields;
+  const shown = conflict.scope === 'studySessions' ? conflict.fields.filter((f) => f !== 'start') : conflict.fields;
+  if (shown.length) return shown;
   const item = conflict.local ?? conflict.remote ?? {};
+  // A study session never shows its start time (P2-M17 rule: durations only).
+  if (conflict.scope === 'studySessions') return SESSION_SUMMARY_FIELDS.filter((field) => field in item);
   return SUMMARY_FIELDS.filter((field) => field in item);
 }
 

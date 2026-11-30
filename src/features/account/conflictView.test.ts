@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeData, makeFiche, makeSubject } from '../../test/fixtures';
+import { makeData, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import * as ops from '../../store/operations';
 import { choiceLabels, conflictReason, conflictTitle, fieldsToShow, formatValue } from './conflictView';
 import { describePhase, indicatorView } from './syncStatusText';
@@ -24,6 +24,16 @@ describe('conflict texts', () => {
     expect(choiceLabels(conflict!)).toEqual({ local: 'Garder cette version', remote: 'Confirmer la suppression' });
     const [here] = mergeData(base, ops.deleteFiche(base, 'f1'), edited({ contentMd: 'là-bas' })).conflicts;
     expect(choiceLabels(here!)).toEqual({ local: 'Confirmer la suppression', remote: 'Restaurer cette version' });
+  });
+
+  it('never shows the start time of a study session (P2-M18)', () => {
+    const withSession = ops.upsertStudySession(base, makeSession({ id: 's' }));
+    const changed = ops.upsertStudySession(withSession, makeSession({ id: 's', durationMin: 40, start: '18:10' }));
+    const [deleted] = mergeData(withSession, ops.deleteStudySession(withSession, 's'), changed).conflicts;
+    expect(conflictTitle(deleted!)).toBe('Temps de révision « 2026-11-30 »');
+    expect(fieldsToShow(deleted!)).toEqual(['date', 'durationMin', 'type']);
+    const [both] = mergeData(withSession, ops.upsertStudySession(withSession, makeSession({ id: 's', durationMin: 50, start: '18:20' })), changed).conflicts;
+    expect(fieldsToShow(both!)).toEqual(['durationMin']);
   });
 
   it('names the settings', () => {

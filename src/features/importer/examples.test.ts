@@ -18,6 +18,7 @@ describe('docs/examples', () => {
       '04-emploi-du-temps.json',
       '05-agenda-et-vacances.json',
       '06-chapitres.json',
+      '07-temps-de-revision.json',
       'erreurs-exemple.json',
     ]);
   });

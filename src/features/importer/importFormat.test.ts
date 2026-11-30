@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../lib/schemas';
-import { makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../../test/fixtures';
+import { makeChapter, makeData, makeDeadline, makeFiche, makeSession, makeSubject, makeTeacher } from '../../test/fixtures';
 import {
   hasBrokenFormula,
   applyImport,
@@ -205,6 +205,40 @@ describe('days of review (P2-M17)', () => {
   it('refuses a malformed day with a readable message', () => {
     const parsed = parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, subjects: [makeSubject()], fiches: [{ ...makeFiche(), reviewedOn: ['hier'] }] }));
     expect(parsed.ok).toBe(false);
+  });
+});
+
+describe('study sessions (P2-M18)', () => {
+  const sessions = [makeSession({ ficheId: 'fiche-1' }), makeSession({ id: 's2', chapterId: 'ch-1', type: 'exercices', durationMin: 95 })];
+  const data = makeData({ subjects: [makeSubject()], fiches: [makeFiche()], chapters: [makeChapter()], studySessions: sessions });
+
+  it('survive an export followed by an import', () => {
+    const parsed = parseImport(JSON.stringify(buildExport(data, '2026-11-30T20:00:00.000Z')));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    expect(applyImport(makeData(), parsed.payload).studySessions).toEqual(sessions);
+  });
+
+  it('accepts an old export without the list (version 9 and before)', () => {
+    const parsed = parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, subjects: [makeSubject()] }));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    expect(applyImport(makeData(), parsed.payload).studySessions).toEqual([]);
+  });
+
+  it('refuses a session aimed at a fiche and a chapter at once, or without a duration', () => {
+    const both = { ...makeSession(), ficheId: 'fiche-1', chapterId: 'ch-1' };
+    expect(parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, studySessions: [both] })).ok).toBe(false);
+    const zero = { ...makeSession(), durationMin: 0 };
+    expect(parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, studySessions: [zero] })).ok).toBe(false);
+  });
+
+  it('flags a session whose subject, fiche or chapter is unknown', () => {
+    const broken = makeData({ studySessions: [makeSession({ ficheId: 'x' }), makeSession({ id: 's2', chapterId: 'y' })] });
+    expect(checkReferences(broken)).toEqual([
+      'Session « session-1 » : matière « histoire » introuvable',
+      'Session « session-1 » : fiche « x » introuvable',
+      'Session « s2 » : matière « histoire » introuvable',
+      'Session « s2 » : chapitre « y » introuvable',
+    ]);
   });
 });
 

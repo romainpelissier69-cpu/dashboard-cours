@@ -4,7 +4,7 @@ import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from '.
  * Bump when the persisted shape changes, and add a step in {@link migrate} with a test.
  * Never remove an old step: data saved by any earlier version must still load (conception §5.5).
  */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 /** NEVER CHANGE: the user's data lives under this key at the production address. */
 export const STORAGE_KEY = 'dashboard-cours:v1';
@@ -61,7 +61,9 @@ export function migrate(persisted: unknown, fromVersion: number): PersistedState
   // "as before": nothing to transform. An item that only has a `lastReviewedAt` counts as « révisée 1 fois » when
   // read (`reviewDays`), and gets its `reviewedOn` the first time it is checked. `pass`, `revisionTasks` and the
   // planner preferences stay as they are.
-  // Future steps go here, e.g. `if (fromVersion < 10) { ... }`.
+  // Version 9 -> 10 (P2-M18): new `studySessions` collection (time measured by the timer or entered by hand),
+  // filled with [] below. Nothing else is transformed: older data is left exactly as it was.
+  // Future steps go here, e.g. `if (fromVersion < 11) { ... }`.
   void fromVersion;
 
   for (const key of COLLECTION_KEYS) {
