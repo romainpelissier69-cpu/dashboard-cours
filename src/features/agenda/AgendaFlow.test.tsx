@@ -77,3 +77,32 @@ describe('agenda', () => {
     expect(screen.getByRole('region', { name: /^Aujourd’hui/ })).toHaveTextContent('Ciné');
   });
 });
+
+describe('calendar export', () => {
+  beforeEach(() => resetStore());
+
+  it('downloads a .ics file with the deadlines and events', async () => {
+    const today = todayLocal();
+    resetStore({
+      subjects: [makeSubject()],
+      deadlines: [makeDeadline({ date: today, title: 'DS histoire' })],
+      events: [{ id: 'cine', title: 'Ciné', date: today, category: 'sortie', blocksRevision: false }],
+    });
+    let blob: Blob | undefined;
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      blob = b as Blob;
+      return 'blob:test';
+    };
+    URL.revokeObjectURL = () => {};
+    renderAgenda();
+    fireEvent.click(screen.getByRole('button', { name: 'Exporter .ics' }));
+    expect(await screen.findByText('Fichier calendrier prêt : 2 éléments')).toBeInTheDocument();
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob!);
+    });
+    expect(text).toContain('SUMMARY:DS histoire');
+    expect(text).toContain('SUMMARY:Ciné');
+  });
+});

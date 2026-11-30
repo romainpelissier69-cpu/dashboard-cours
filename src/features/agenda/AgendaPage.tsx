@@ -2,12 +2,14 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
-import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react';
+import { CalendarArrowDown, ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { ChoiceDialog } from '../../ui/ChoiceDialog';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { FloatingPanel, type Point } from '../../ui/FloatingPanel';
 import { PageHeader } from '../../ui/PageHeader';
+import { showToast } from '../../ui/toast';
+import { saveTextFile } from '../../lib/download';
 import {
   addDays,
   formatMonthYear,
@@ -38,6 +40,7 @@ import {
 } from './agenda';
 import { DayPanel, EntryEditor, EventCreator, type DeleteRequest } from './AgendaPanels';
 import { LAYER_CLASSES } from './layerStyles';
+import { buildCalendarFile, calendarFileName } from './calendarExport';
 import { removeEvent } from './eventActions';
 import { EveningReview } from './EveningReview';
 import { ListView } from './ListView';
@@ -131,6 +134,12 @@ export function AgendaPage() {
       return next;
     });
 
+  const exportCalendar = async () => {
+    const { text, count } = buildCalendarFile(data, today);
+    const result = await saveTextFile(calendarFileName(today), text, 'text/calendar');
+    if (result !== 'cancelled') showToast(`Fichier calendrier prêt : ${count} élément${count > 1 ? 's' : ''}`);
+  };
+
   const entriesOf = (date: string) => agendaEntries(date, data, visible);
   const openEntry = (entry: AgendaEntry, date: string, element: Element) =>
     setPanel({ mode: 'entry', entry, date, anchor: anchorOf(element) });
@@ -206,6 +215,9 @@ export function AgendaPage() {
             </Button>
             <Button variant="secondary" onClick={() => go({ vue: 'jour', date: today })}>
               <NotebookPen size={16} aria-hidden="true" /> Bilan du soir
+            </Button>
+            <Button variant="secondary" onClick={() => void exportCalendar()}>
+              <CalendarArrowDown size={16} aria-hidden="true" /> Exporter .ics
             </Button>
             <Button onClick={(event) => setPanel({ mode: 'create', date: anchor < today && view === 'mois' ? today : anchor, anchor: anchorOf(event.currentTarget) })}>
               <Plus size={16} aria-hidden="true" /> Nouvel événement
