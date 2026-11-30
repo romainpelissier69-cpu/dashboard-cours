@@ -3,6 +3,7 @@ import type { Chapter, Deadline, Fiche, FicheStatus, RevisionTask } from './sche
 import { daysBetween, weekDates } from './dates';
 import { toMinutes } from './time';
 import { scopeFiches, splitDeadlines } from '../features/deadlines/deadlines';
+import { isReviewedOn } from '../features/revisions/revisions';
 
 /** Greeting of the welcome banner for a local hour (0 to 23). */
 export function greetingFor(hour: number): string {
@@ -13,8 +14,8 @@ export function greetingFor(hour: number): string {
 }
 
 export type HomeStats = {
-  sessionsToday: number;
-  sessionsDoneToday: number;
+  /** Fiches and chapters checked as revised today. */
+  reviewedToday: number;
   /** Days before the next deadline (0 = today), or null when none is coming. */
   nextDeadlineDays: number | null;
   nextDeadline?: Deadline;
@@ -23,14 +24,12 @@ export type HomeStats = {
 
 /** The three counters of the welcome banner. */
 export function homeStats(
-  data: { revisionTasks: RevisionTask[]; deadlines: Deadline[]; fiches: Fiche[] },
+  data: { deadlines: Deadline[]; fiches: Fiche[]; chapters?: Chapter[] },
   today: string,
 ): HomeStats {
-  const todays = data.revisionTasks.filter((t) => t.date === today);
   const next = splitDeadlines(data.deadlines, today).upcoming[0];
   return {
-    sessionsToday: todays.length,
-    sessionsDoneToday: todays.filter((t) => t.done).length,
+    reviewedToday: [...data.fiches, ...(data.chapters ?? [])].filter((item) => isReviewedOn(item, today)).length,
     nextDeadlineDays: next ? daysBetween(today, next.date) : null,
     nextDeadline: next,
     fichesToReview: data.fiches.filter((f) => f.status === 'a_revoir').length,

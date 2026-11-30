@@ -16,7 +16,7 @@ type Props = {
   onOpenEntry: (entry: AgendaEntry, date: string, element: HTMLElement) => void;
 };
 
-/** Month grid (Monday first): deadlines, revision sessions and events of each day. */
+/** Month grid (Monday first): deadlines and events of each day. */
 export function MonthView({ anchor, today, holidays, entriesOf, onOpenDay, onOpenEntry }: Props) {
   const month = anchor.slice(0, 7);
   const weeks = monthWeeks(anchor);

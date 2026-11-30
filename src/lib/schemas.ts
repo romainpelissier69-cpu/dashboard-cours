@@ -59,6 +59,8 @@ export const chapterSchema = z.strictObject({
   contentMd: z.string(),
   status: ficheStatusSchema,
   lastReviewedAt: dateSchema.optional(),
+  /** Days when the chapter was checked as revised (P2-M17): « révisé N fois » is their number. */
+  reviewedOn: z.array(dateSchema).optional(),
 });
 
 export const ficheSchema = z.strictObject({
@@ -70,6 +72,8 @@ export const ficheSchema = z.strictObject({
   tags: z.array(z.string()),
   status: ficheStatusSchema,
   lastReviewedAt: dateSchema.optional(),
+  /** Days when the fiche was checked as revised (P2-M17): « révisée N fois » is their number. */
+  reviewedOn: z.array(dateSchema).optional(),
   /** Chapter this fiche belongs to (V2.1). */
   chapterId: idSchema.optional(),
 });

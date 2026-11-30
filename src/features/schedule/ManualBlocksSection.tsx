@@ -30,7 +30,7 @@ export function ManualBlocksSection() {
           <h2 id="manual-blocks-title" className="text-heading text-brand">
             Indisponibilités ponctuelles
           </h2>
-          <p className="text-xs text-muted">Un rendez-vous, une sortie : le planning les évite.</p>
+          <p className="text-xs text-muted">Un rendez-vous, une sortie : ils s’affichent dans l’Agenda.</p>
         </div>
         {!creating && (
           <Button variant="secondary" onClick={() => setCreating(true)}>

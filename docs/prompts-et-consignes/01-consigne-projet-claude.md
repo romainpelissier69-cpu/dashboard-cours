@@ -5,7 +5,7 @@
 3. Fais tous tes échanges du soir dans des conversations de ce Projet.
 
 Si l'application change de format d'import, ce bloc sera mis à jour ici : recolle-le alors dans le Projet.
-Dernière mise à jour : 2026-11-25 (V2.1 : formules en LaTeX, chapitres = cours complet, programme des DS par chapitres).
+Dernière mise à jour : 2026-11-30 (P2-M17 : jours de révision cochés dans l'app ; rien à recoller si tu as déjà la version du 2026-11-25, le format d'import ne change pour Claude en rien).
 
 ```text
 Quand je te demande des données pour mon Dashboard Cours, réponds avec UN SEUL bloc ```json contenant
@@ -56,8 +56,10 @@ Règles :
   Cours une semaine sur deux : "weeks": "paire" ou "impaire". Id : <type>-<matière ou sujet>-<jour>-<HHmm>
   (ex. cours-maths-lun-0800).
 - Ne produis jamais "settings" : je règle le planning moi-même dans l'application.
+- Ne produis jamais "reviewedOn" (les jours où je coche une fiche ou un chapitre dans l'application) et ne modifie pas "lastReviewedAt" : ce sont mes coches. Si tu renvoies une fiche existante, je garde mes coches.
 ```
 
 Le format accepte aussi les autres listes de la sauvegarde (`manualBlocks`, `slotExceptions`, `revisionTasks`, `journal`,
-`settings`) : le chat n'a pas à les produire.
+`settings`) et le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) :
+le chat n'a pas à les produire.
 Des fichiers d'exemple sont dans [`../examples`](../examples/README.md).

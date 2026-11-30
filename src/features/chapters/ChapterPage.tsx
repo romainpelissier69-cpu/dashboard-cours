@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, CheckCircle2, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -9,9 +9,10 @@ import { EmptyState } from '../../ui/EmptyState';
 import { FichesArt, NotFoundArt } from '../../ui/illustrations';
 import { Markdown } from '../../ui/Markdown';
 import { PageHeader } from '../../ui/PageHeader';
-import { formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
+import { formatLongDate, formatShortDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { NewFicheForm } from '../fiches/NewFicheForm';
+import { ReviewToggle } from '../revisions/ReviewToggle';
 import { STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
 import { StatusPicker } from '../fiches/StatusPicker';
 import { ChapterEditor } from './ChapterEditor';
@@ -54,7 +55,6 @@ export function ChapterPage() {
 
   const label = chapterLabel(chapter);
   const fiches = fichesOfChapter(allFiches, chapter.id);
-  const today = todayLocal();
   const back = subject ? (
     <Link to={`/matieres/${subject.id}`} className="inline-flex items-center gap-1 font-medium text-muted hover:text-text">
       <ArrowLeft size={14} aria-hidden="true" /> {subject.name}
@@ -99,18 +99,7 @@ export function ChapterPage() {
 
       <Card className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <StatusPicker label="Maîtrise du chapitre" value={chapter.status} onChange={(status) => upsertChapter({ ...chapter, status })} />
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">
-            Dernière révision : {chapter.lastReviewedAt ? formatLongDate(chapter.lastReviewedAt) : 'jamais'}
-          </span>
-          <Button
-            variant="secondary"
-            onClick={() => upsertChapter({ ...chapter, lastReviewedAt: today })}
-            disabled={chapter.lastReviewedAt === today}
-          >
-            <CheckCircle2 size={16} aria-hidden="true" /> Révisé aujourd’hui
-          </Button>
-        </div>
+        <ReviewToggle kind="chapter" item={chapter} />
       </Card>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">

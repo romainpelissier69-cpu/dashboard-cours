@@ -41,7 +41,7 @@ Ce fichier contient tes données personnelles : ne l'envoie à personne d'autre.
 2. Menu → **Importer** (ou Paramètres → **Restaurer ou importer…**).
 3. **Charger un fichier** → choisis `dashboard-AAAA-MM-JJ.json`.
 4. Lis l'**aperçu** : tu dois voir tes matières, échéances, créneaux… en « ajout ».
-5. **Appliquer l'import**, puis **Régénérer le planning**.
+5. **Appliquer l'import**.
 
 C'est fini : vérifie les écrans Aujourd'hui, Échéances et Agenda.
 

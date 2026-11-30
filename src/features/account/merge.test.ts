@@ -272,6 +272,43 @@ describe('mergeData — fields with their own rule', () => {
     expect(result.merged.fiches[0]!.lastReviewedAt).toBe('2026-11-29');
   });
 
+  it('merges the days of review as a set: two devices checking the same fiche never conflict (P2-M17)', () => {
+    const local = edit(base, 'f1', { reviewedOn: ['2026-11-29'], lastReviewedAt: '2026-11-29' });
+    const remote = edit(base, 'f1', { reviewedOn: ['2026-11-30'], lastReviewedAt: '2026-11-30' });
+    const result = mergeData(base, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.fiches[0]).toMatchObject({ reviewedOn: ['2026-11-29', '2026-11-30'], lastReviewedAt: '2026-11-30' });
+    expect(result.upload.fiches[0]).toEqual(result.merged.fiches[0]);
+    valid(result.merged);
+  });
+
+  it('keeps one day when both devices checked the same fiche the same day', () => {
+    const local = edit(base, 'f1', { reviewedOn: ['2026-11-30'], lastReviewedAt: '2026-11-30' });
+    const remote = edit(base, 'f1', { reviewedOn: ['2026-11-30'], lastReviewedAt: '2026-11-30', title: 'Asie (renommée)' });
+    const result = mergeData(base, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.fiches[0]).toMatchObject({ reviewedOn: ['2026-11-30'], title: 'Asie (renommée)' });
+  });
+
+  it('lets an uncheck on one device reach the other (a plain maximum would undo it)', () => {
+    const checked = edit(base, 'f1', { reviewedOn: ['2026-11-29', '2026-11-30'], lastReviewedAt: '2026-11-30' });
+    const local = edit(checked, 'f1', { reviewedOn: ['2026-11-29'], lastReviewedAt: '2026-11-29' });
+    const remote = edit(checked, 'f1', { contentMd: 'Asie v2' });
+    const result = mergeData(checked, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.fiches[0]).toMatchObject({ reviewedOn: ['2026-11-29'], lastReviewedAt: '2026-11-29', contentMd: 'Asie v2' });
+  });
+
+  it('merges the days of review of a chapter too', () => {
+    const chapter = { id: 'c1', subjectId: 'histoire', title: 'Asie', contentMd: '', status: 'a_revoir' as const };
+    const withChapter = makeData({ ...base, chapters: [chapter] });
+    const local = { ...withChapter, chapters: [{ ...chapter, reviewedOn: ['2026-11-29'], lastReviewedAt: '2026-11-29' }] };
+    const remote = { ...withChapter, chapters: [{ ...chapter, reviewedOn: ['2026-11-30'], lastReviewedAt: '2026-11-30' }] };
+    const result = mergeData(withChapter, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.chapters[0]!.reviewedOn).toEqual(['2026-11-29', '2026-11-30']);
+  });
+
   it('never asks about planner sessions: done wins, a changed one is kept', () => {
     const task: RevisionTask = { id: 'ds-1__f1__p1', deadlineId: 'ds-1', ficheId: 'f1', date: '2026-12-01', start: '18:00', end: '18:30', pass: 1, done: false };
     const withTask = { ...base, revisionTasks: [task] };

@@ -169,6 +169,45 @@ describe('applyImport', () => {
   });
 });
 
+describe('days of review (P2-M17)', () => {
+  const reviewed = makeFiche({ status: 'maitrise', lastReviewedAt: '2026-11-30', reviewedOn: ['2026-11-20', '2026-11-30'] });
+
+  it('survives an export followed by an import (a backup keeps the checks)', () => {
+    const data = makeData({ subjects: [makeSubject()], fiches: [reviewed] });
+    const parsed = parseImport(JSON.stringify(buildExport(data, '2026-11-30T20:00:00.000Z')));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    expect(applyImport(makeData(), parsed.payload).fiches[0]).toEqual(reviewed);
+  });
+
+  it('keeps the existing days when a fiche is sent again with the progress kept', () => {
+    const existing = makeData({ subjects: [makeSubject()], fiches: [reviewed] });
+    const update: ImportPayload = { format: 'dashboard-import', version: 1, fiches: [makeFiche({ contentMd: '# Mis à jour' })] };
+    expect(applyImport(existing, update, { keepProgress: true }).fiches[0]).toEqual({ ...reviewed, contentMd: '# Mis à jour', status: 'maitrise' });
+    expect(applyImport(existing, update).fiches[0]).not.toHaveProperty('reviewedOn');
+  });
+
+  it('accepts an old export without the field', () => {
+    const parsed = parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, subjects: [makeSubject()], fiches: [makeFiche({ lastReviewedAt: '2026-11-15' })] }));
+    expect(parsed.ok).toBe(true);
+  });
+
+  it('still accepts an old export with sessions and passes, and keeps them untouched (P2-M17)', () => {
+    const session = { id: 's1', deadlineId: 'ds-1', ficheId: 'fiche-1', date: '2026-11-20', start: '18:00', end: '18:45', pass: 2 as const, done: true, pinned: true };
+    const old = { format: 'dashboard-import', version: 1, subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline()], revisionTasks: [session] };
+    const parsed = parseImport(JSON.stringify(old));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    const restored = applyImport(makeData(), parsed.payload);
+    expect(restored.revisionTasks).toEqual([session]);
+    expect(restored.fiches).toEqual([makeFiche()]);
+    expect(buildExport(restored, '2026-11-30T20:00:00.000Z').revisionTasks).toEqual([session]);
+  });
+
+  it('refuses a malformed day with a readable message', () => {
+    const parsed = parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, subjects: [makeSubject()], fiches: [{ ...makeFiche(), reviewedOn: ['hier'] }] }));
+    expect(parsed.ok).toBe(false);
+  });
+});
+
 describe('previewImport', () => {
   it('counts additions, updates and unchanged items', () => {
     const existing = makeData({ subjects: [makeSubject()], fiches: [makeFiche()] });

@@ -52,9 +52,10 @@ export type MergeResult = {
   pushed: number;
 };
 
-/** Lists of ids or labels merged as sets: an addition on one side and a removal on the other both count. */
+/** Lists of ids, labels or days merged as sets (a check on one device and an uncheck on another both count): an addition on one side and a removal on the other both count. */
 const SET_FIELDS: Partial<Record<MergeScope, readonly string[]>> = {
-  fiches: ['tags'],
+  fiches: ['tags', 'reviewedOn'],
+  chapters: ['reviewedOn'],
   deadlines: ['ficheIds', 'chapterIds'],
 };
 

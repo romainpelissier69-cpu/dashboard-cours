@@ -53,8 +53,9 @@ describe('import screen', () => {
     expect(screen.getByRole('heading', { name: /Import terminé/ })).toBeInTheDocument();
     expect(screen.getByLabelText('Bloc à importer')).toHaveValue('');
 
-    fireEvent.click(screen.getByRole('button', { name: /Régénérer le planning/ }));
-    expect(useAppStore.getState().planMeta).not.toBeNull();
+    // No plan to generate any more (P2-M17): the import only offers to look at what was imported.
+    expect(screen.queryByRole('button', { name: /Régénérer le planning/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir les matières' })).toBeInTheDocument();
   });
 
   it('shows clear errors and copies them for Claude', async () => {

@@ -171,6 +171,7 @@ const FIELD_LABELS: Record<string, string> = {
   tags: 'mots-clés',
   status: 'statut',
   lastReviewedAt: 'dernière révision',
+  reviewedOn: 'jours de révision',
   type: 'type',
   date: 'date',
   startTime: 'heure de début',
@@ -286,9 +287,15 @@ export type ApplyOptions = {
 };
 
 function withProgressOf<T extends Fiche | Chapter>(incoming: T, existing: T): T {
-  const { lastReviewedAt: _ignored, ...rest } = incoming;
+  const { lastReviewedAt: _ignored, reviewedOn: _days, ...rest } = incoming;
   void _ignored;
-  return { ...rest, status: existing.status, ...(existing.lastReviewedAt ? { lastReviewedAt: existing.lastReviewedAt } : {}) } as T;
+  void _days;
+  return {
+    ...rest,
+    status: existing.status,
+    ...(existing.lastReviewedAt ? { lastReviewedAt: existing.lastReviewedAt } : {}),
+    ...(existing.reviewedOn ? { reviewedOn: existing.reviewedOn } : {}),
+  } as T;
 }
 
 /** Upserts every item of the payload by id. Never deletes anything. */
@@ -502,7 +509,10 @@ export function previewImport(
     ...(payload.chapters ?? []).map((c) => [`chapter:${c.id}`, c] as const),
   ].filter(([key, item]) => {
     const existing = existingProgress.get(key);
-    return existing && (existing.status !== item.status || existing.lastReviewedAt !== item.lastReviewedAt);
+    return existing &&
+      (existing.status !== item.status ||
+        existing.lastReviewedAt !== item.lastReviewedAt ||
+        stableStringify(existing.reviewedOn ?? null) !== stableStringify(item.reviewedOn ?? null));
   }).length;
 
   const settingsReplaced =

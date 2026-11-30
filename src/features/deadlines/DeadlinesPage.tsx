@@ -131,7 +131,7 @@ export function DeadlinesPage() {
           icon={CalendarClock}
           art={<DeadlinesArt className="h-28 w-auto" />}
           title="Aucune échéance à venir"
-          text="Ajoute tes prochains DS et compositions pour voir le compte à rebours et préparer le planning de révision."
+          text="Ajoute tes prochains DS et compositions pour voir le compte à rebours et préparer tes révisions."
           action={addButton}
         />
       ) : (

@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { copyText } from '../../lib/clipboard';
-import { currentTimeLocal, todayLocal } from '../../lib/dates';
+import { todayLocal } from '../../lib/dates';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { buildCoachRequest, COACH_QUESTIONS, type CoachQuestion } from './coach';
 
@@ -18,7 +18,7 @@ export function CoachCard({ className = '' }: { className?: string }) {
   const [failed, setFailed] = useState(false);
 
   async function copy(kind: CoachQuestion) {
-    const ok = await copyText(buildCoachRequest(kind, data, todayLocal(), currentTimeLocal()));
+    const ok = await copyText(buildCoachRequest(kind, data, todayLocal()));
     setCopied(ok ? kind : null);
     setFailed(!ok);
   }
@@ -29,7 +29,7 @@ export function CoachCard({ className = '' }: { className?: string }) {
         <MessageCircleQuestion size={18} className="text-primary" aria-hidden="true" /> Demander conseil à Claude
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Copie ton bilan (révisions faites et manquées, chapitres à revoir, prochaines échéances, planning, bilans du soir) avec
+        Copie ton bilan (fiches et chapitres cochés, programme des prochains DS, chapitres à revoir, bilans du soir) avec
         une question, puis colle-le dans ton Projet Claude.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">

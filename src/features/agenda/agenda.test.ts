@@ -4,6 +4,7 @@ import { calendarEventSchema, DEFAULT_SETTINGS, type CalendarEvent } from '../..
 import { makeData, makeDeadline, makeFiche } from '../../test/fixtures';
 import { buildPlanInput, generatePlan, planFingerprint } from '../planner/planner';
 import {
+  AGENDA_LAYER_LABELS,
   AGENDA_LAYERS,
   agendaEntries,
   agendaList,
@@ -144,15 +145,18 @@ describe('agenda entries', () => {
   const data = {
     events: [event({ id: 'devoir', category: 'devoir', title: 'Exercices', done: false })],
     deadlines: [makeDeadline({ id: 'ds', date: '2026-11-18', startTime: '10:00' })],
-    revisionTasks: [
-      { id: 't', deadlineId: 'ds', ficheId: 'fiche-1', date: '2026-11-18', start: '08:00', end: '08:30', pass: 3 as const, done: false },
-    ],
-    fiches: [makeFiche()],
     subjects: [],
   };
 
   it('lists all-day entries first, then by time', () => {
-    expect(agendaEntries('2026-11-18', data, all).map((e) => e.key)).toEqual(['event-devoir-2026-11-18', 'task-t', 'deadline-ds']);
+    expect(agendaEntries('2026-11-18', data, all).map((e) => e.key)).toEqual(['event-devoir-2026-11-18', 'deadline-ds']);
+  });
+
+  it('has no revision layer any more, and shows no session even when old ones are stored (P2-M17)', () => {
+    expect(AGENDA_LAYERS).not.toContain('revision');
+    expect(Object.keys(AGENDA_LAYER_LABELS)).not.toContain('revision');
+    const old = { ...data, revisionTasks: [{ id: 't', deadlineId: 'ds', ficheId: 'fiche-1', date: '2026-11-18', start: '08:00', end: '08:30', pass: 3, done: false }] };
+    expect(agendaEntries('2026-11-18', old, all).map((e) => e.key)).toEqual(['event-devoir-2026-11-18', 'deadline-ds']);
   });
 
   it('hides filtered layers', () => {

@@ -2,10 +2,9 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ArrowRight, CalendarClock, CheckCircle2, ListChecks } from 'lucide-react';
 import { AnimatedNumber } from '../../ui/AnimatedNumber';
 import { Badge } from '../../ui/Badge';
-import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { APP_NAME } from '../../ui/PageHeader';
 import { Pop } from '../../ui/Pop';
@@ -14,17 +13,14 @@ import { DeadlinesArt, FreeDayArt, HeroArt } from '../../ui/illustrations';
 import { itemVariants } from '../../ui/motion';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
-import { addDays, formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
+import { formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
 import { greetingFor, homeStats, type HomeStats } from '../../lib/stats';
 import { capitalizeFirst } from '../../lib/text';
-import { formatMinutes } from '../../lib/time';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../../features/deadlines/deadlines';
-import { activeAlerts, daySummary, nextSession, planFingerprint } from '../../features/planner/planner';
-import { TaskRow } from '../../features/planner/TaskRow';
-import { usePlanGenerator } from '../../features/planner/usePlanGenerator';
 import { HomeworkCard } from '../../features/agenda/HomeworkCard';
-import { revisionTarget } from '../../features/chapters/chapters';
+import { RevisionRow } from '../../features/revisions/RevisionRow';
+import { planningExams, todayRevisions } from '../../features/revisions/revisions';
 import { CoachCard } from '../../features/importer/CoachCard';
 
 const UPCOMING_LIMIT = 5;
@@ -42,7 +38,7 @@ const FIRST_STEPS: { to: string; label: string; text: string }[] = [
   { to: '/import', label: 'Importer', text: 'Importe tes données (fichier ou bloc préparé avec Claude), ou crée tes matières.' },
   { to: '/agenda?vue=semaine', label: 'Agenda', text: 'Renseigne ta semaine dans l’agenda : cours, sport, trajets.' },
   { to: '/echeances', label: 'Échéances', text: 'Ajoute tes DS, compositions et oraux.' },
-  { to: '/planning', label: 'Planning', text: 'Ajoute tes fiches, puis génère ton planning de révision.' },
+  { to: '/planning', label: 'Planning', text: 'Ajoute tes fiches et le programme de tes DS : le Planning te montre quoi réviser.' },
 ];
 
 function FirstSteps() {
@@ -51,7 +47,7 @@ function FirstSteps() {
       <h2 id="first-steps-title" className="text-heading text-brand">
         Premiers pas
       </h2>
-      <p className="mt-1 text-sm text-muted">Quatre étapes pour que l’application organise tes révisions.</p>
+      <p className="mt-1 text-sm text-muted">Quatre étapes pour que l’application te dise quoi réviser.</p>
       <ol className="mt-4 flex flex-col gap-3">
         {FIRST_STEPS.map((step, index) => (
           <li key={step.to} className="flex items-start gap-3 text-sm">
@@ -116,9 +112,9 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
       </div>
       <div className="relative mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:max-w-2xl sm:gap-3">
         <StatTile
-          label="Séances"
-          value={stats.sessionsToday}
-          detail={stats.sessionsToday === 0 ? 'aucune aujourd’hui' : `${stats.sessionsDoneToday} faite${stats.sessionsDoneToday > 1 ? 's' : ''}`}
+          label="Révisées"
+          value={stats.reviewedToday}
+          detail={stats.reviewedToday === 0 ? 'aucune aujourd’hui' : 'aujourd’hui'}
         />
         <StatTile
           label="Échéance"
@@ -134,9 +130,7 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
 
 export function HomePage() {
   const data = useAppStore(useShallow(pickData));
-  const planMeta = useAppStore((s) => s.planMeta);
-  const setTaskDone = useAppStore((s) => s.setTaskDone);
-  const generate = usePlanGenerator();
+  const setReviewed = useAppStore((s) => s.setReviewed);
   const theme = useTheme();
 
   useEffect(() => {
@@ -144,17 +138,13 @@ export function HomePage() {
   }, []);
 
   const today = todayLocal();
-  const { tasks, minutes, doneMinutes } = daySummary(data.revisionTasks, today);
-  const next = nextSession(data.revisionTasks, today);
   const upcoming = splitDeadlines(data.deadlines, today).upcoming;
-  const alerts = activeAlerts(planMeta?.alerts ?? [], data.deadlines, today);
-  const missingMinutes = alerts.reduce((sum, a) => sum + a.missingMin, 0);
-  const stale = planMeta !== null && planMeta.fingerprint !== planFingerprint(data);
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
-  const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
-  const chapterById = new Map(data.chapters.map((c) => [c.id, c]));
-  const deadlineById = new Map(data.deadlines.map((d) => [d.id, d]));
-  const ratio = minutes > 0 ? doneMinutes / minutes : 0;
+  const exams = planningExams(data, today);
+  const list = todayRevisions(data, today);
+  const total = list.todo + list.done;
+  const ratio = total > 0 ? list.done / total : 0;
+  const hidden = list.todo - list.items.filter((i) => !i.unit.reviewedToday).length;
   const stats = homeStats(data, today);
 
   return (
@@ -162,35 +152,6 @@ export function HomePage() {
       <Hero today={today} stats={stats} totalFiches={data.fiches.length} />
 
       {data.subjects.length === 0 && <FirstSteps />}
-
-      {alerts.length > 0 && (
-        <div
-          role="alert"
-          className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
-        >
-          <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
-          <span>
-            Surcharge : il manque <strong>{formatMinutes(missingMinutes)}</strong> de révision avant{' '}
-            {alerts.length > 1 ? `${alerts.length} échéances` : `« ${deadlineById.get(alerts[0].deadlineId)?.title} »`}.
-          </span>
-          <Link to="/planning" className="font-bold underline underline-offset-2">
-            Voir le planning
-          </Link>
-        </div>
-      )}
-
-      {stale && (
-        <div
-          role="status"
-          className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-warning/25 bg-warning-soft px-4 py-3 text-sm font-medium text-warning"
-        >
-          <RefreshCw size={16} className="shrink-0" aria-hidden="true" />
-          <span>Tes données ont changé depuis le dernier planning.</span>
-          <button type="button" className="font-bold underline underline-offset-2" onClick={generate}>
-            Régénérer maintenant
-          </button>
-        </div>
-      )}
 
       <HomeworkCard today={today} />
 
@@ -201,57 +162,67 @@ export function HomePage() {
               <h2 id="today-tasks-title" className="text-heading text-brand">
                 Révisions du jour
               </h2>
-              {minutes > 0 && (
-                <span className="text-caption tabular-nums text-muted">
-                  {formatMinutes(minutes)} prévues · {formatMinutes(doneMinutes)} faites
-                </span>
+              {exams.length > 0 && (
+                <Link to="/planning" className="fx-icon inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                  Voir tout <ArrowRight size={14} aria-hidden="true" />
+                </Link>
               )}
             </div>
-            {minutes > 0 && <ProgressBar className="mt-3 h-2" value={ratio} label="Révisions faites aujourd’hui" />}
+            {total > 0 && (
+              <>
+                <p className="mt-1 text-caption tabular-nums text-muted">
+                  {list.done} sur {total} cochée{total > 1 ? 's' : ''} aujourd’hui
+                </p>
+                <ProgressBar className="mt-2 h-2" value={ratio} label="Révisions cochées aujourd’hui" />
+              </>
+            )}
           </div>
 
-          {tasks.length > 0 ? (
+          {list.items.length > 0 ? (
             <>
               <ul className="divide-y divide-border">
-                {tasks.map((task) => {
-                  const target = revisionTarget(task, ficheById, chapterById);
-                  return (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      target={target}
-                      subject={target ? subjectById.get(target.subjectId) : undefined}
-                      deadline={deadlineById.get(task.deadlineId)}
-                      onToggle={(done) => setTaskDone(task.id, done)}
-                    />
-                  );
-                })}
+                {list.items.map(({ unit, deadline }) => (
+                  <RevisionRow
+                    key={`${unit.kind}:${unit.id}`}
+                    unit={unit}
+                    subject={subjectById.get(unit.subjectId)}
+                    context={`pour « ${deadline.title} » · ${countdown(deadline.date, today).label}`}
+                    onToggle={(reviewed) => setReviewed(unit.kind, unit.id, reviewed)}
+                  />
+                ))}
               </ul>
-              {ratio === 1 && (
+              {hidden > 0 && (
+                <p className="border-t border-border px-4 py-2.5 text-caption text-muted sm:px-5">
+                  + {hidden} autre{hidden > 1 ? 's' : ''} à faire dans le{' '}
+                  <Link to="/planning" className="font-semibold text-primary hover:underline">
+                    Planning
+                  </Link>
+                </p>
+              )}
+              {list.todo === 0 && (
                 <p className="flex items-center gap-2 border-t border-border bg-success-soft/40 px-4 py-3 text-sm font-semibold text-success">
-                  <CheckCircle2 size={16} aria-hidden="true" /> Tout est fait pour aujourd’hui, bravo !
+                  <CheckCircle2 size={16} aria-hidden="true" /> Tout est coché pour aujourd’hui, bravo !
                 </p>
               )}
             </>
           ) : (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted">
               <FreeDayArt className="mb-1 h-24 w-auto" />
-              {planMeta ? (
+              {exams.length === 0 ? (
                 <>
-                  <p className="font-semibold text-text">Rien de prévu aujourd’hui.</p>
-                  {next && (
-                    <p>
-                      Prochaine séance : {next.date === addDays(today, 1) ? 'demain' : formatShortDate(next.date)} à {next.start}.
-                    </p>
-                  )}
+                  <p className="font-semibold text-text">Pas de DS à venir.</p>
+                  <p>Ajoute tes DS, compositions et bacs blancs : les fiches à réviser s’affichent ici.</p>
+                  <Link to="/echeances" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+                    <CalendarClock size={15} aria-hidden="true" /> Ajouter une échéance
+                  </Link>
                 </>
               ) : (
                 <>
-                  <p className="font-semibold text-text">Pas encore de planning de révision.</p>
-                  <p>Il se calcule à partir de tes échéances, de tes fiches et de ta semaine.</p>
-                  <Button className="mt-2" onClick={generate}>
-                    <RefreshCw size={16} aria-hidden="true" /> Générer le planning
-                  </Button>
+                  <p className="font-semibold text-text">Programme à préciser.</p>
+                  <p>Choisis les chapitres ou les fiches de « {exams[0].deadline.title} » pour voir quoi réviser.</p>
+                  <Link to="/echeances" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+                    <ListChecks size={15} aria-hidden="true" /> Préciser le programme
+                  </Link>
                 </>
               )}
             </div>

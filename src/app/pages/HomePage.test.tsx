@@ -2,10 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, todayLocal } from '../../lib/dates';
-import type { RevisionTask } from '../../lib/schemas';
-import { planFingerprint } from '../../features/planner/planner';
-import { useAppStore, pickData } from '../../store/useAppStore';
-import { makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
+import { useAppStore } from '../../store/useAppStore';
+import { makeChapter, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
 import { AppRoutes } from '../AppRoutes';
 
@@ -19,17 +17,16 @@ function renderHome() {
 
 describe('today screen', () => {
   const today = todayLocal();
-  const session = (overrides: Partial<RevisionTask>): RevisionTask => ({
-    id: 's',
-    deadlineId: 'ds-1',
-    ficheId: 'fiche-1',
-    date: today,
-    start: '18:00',
-    end: '18:45',
-    pass: 1,
-    done: false,
-    ...overrides,
-  });
+  const withProgram = () =>
+    resetStore({
+      subjects: [makeSubject()],
+      fiches: [
+        makeFiche({ id: 'chine', title: 'La Chine', status: 'a_revoir' }),
+        makeFiche({ id: 'japon', title: 'Le Japon', status: 'moyen' }),
+        makeFiche({ id: 'hors', title: 'Hors programme' }),
+      ],
+      deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 2), ficheIds: ['chine', 'japon'] })],
+    });
 
   beforeEach(() => resetStore());
 
@@ -47,47 +44,95 @@ describe('today screen', () => {
     expect(screen.queryByRole('region', { name: 'Premiers pas' })).not.toBeInTheDocument();
   });
 
-  it('invites to generate the plan, then shows it', () => {
-    resetStore({
-      subjects: [makeSubject()],
-      fiches: [makeFiche({ title: 'La Chine' })],
-      deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 10) })],
-    });
+  it('asks for a DS when none is coming', () => {
+    resetStore({ subjects: [makeSubject()] });
     renderHome();
-    expect(screen.getByText('Pas encore de planning de révision.')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Générer le planning/ }));
-    expect(useAppStore.getState().planMeta).not.toBeNull();
-    expect(screen.getByText("Rien de prévu aujourd’hui.")).toBeInTheDocument();
-    expect(screen.getByText(/Prochaine séance :/)).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Révisions du jour' });
+    expect(within(card).getByText('Pas de DS à venir.')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: /Ajouter une échéance/ })).toHaveAttribute('href', '/echeances');
   });
 
-  it('lists the sessions of the day and tracks the done minutes', () => {
+  it('asks for the program of a DS that has none', () => {
+    resetStore({ subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 3) })] });
+    renderHome();
+    const card = screen.getByRole('region', { name: 'Révisions du jour' });
+    expect(within(card).getByText('Programme à préciser.')).toBeInTheDocument();
+    expect(within(card).getByText(/« DS Asie »/)).toBeInTheDocument();
+  });
+
+  it('lists the fiches of the program to check, least mastered first, without any time', () => {
+    withProgram();
+    renderHome();
+    const card = screen.getByRole('region', { name: 'Révisions du jour' });
+    const rows = within(card).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('La Chine');
+    expect(rows[0]).toHaveTextContent('À revoir');
+    expect(rows[0]).toHaveTextContent('jamais révisée');
+    expect(rows[0]).toHaveTextContent('pour « DS Asie » · J-2');
+    expect(rows[1]).toHaveTextContent('Le Japon');
+    expect(screen.queryByText('Hors programme')).not.toBeInTheDocument();
+    expect(card.textContent).not.toMatch(/\d{1,2}:\d{2}|prévues|Surcharge|1re|2e passe|Générer/);
+    expect(within(card).getByRole('link', { name: /Voir tout/ })).toHaveAttribute('href', '/planning');
+    expect(screen.getByRole('progressbar', { name: 'Révisions cochées aujourd’hui' })).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('checks a fiche as revised today, counts it, and unchecks it cleanly', () => {
+    withProgram();
+    renderHome();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'La Chine : révisée aujourd’hui' }));
+
+    const fiche = useAppStore.getState().fiches.find((f) => f.id === 'chine');
+    expect(fiche).toMatchObject({ lastReviewedAt: today, reviewedOn: [today] });
+    expect(screen.getByRole('checkbox', { name: 'La Chine : révisée aujourd’hui' })).toBeChecked();
+    expect(screen.getByText('révisée 1 fois')).toBeInTheDocument();
+    expect(screen.getByText('1 sur 2 cochées aujourd’hui')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Révisions cochées aujourd’hui' })).toHaveAttribute('aria-valuenow', '50');
+    // The line stays where it was.
+    expect(within(screen.getByRole('region', { name: 'Révisions du jour' })).getAllByRole('listitem')[0]).toHaveTextContent('La Chine');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Le Japon : révisée aujourd’hui' }));
+    expect(screen.getByText(/Tout est coché pour aujourd’hui/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'La Chine : révisée aujourd’hui' }));
+    expect(useAppStore.getState().fiches.find((f) => f.id === 'chine')).toEqual(makeFiche({ id: 'chine', title: 'La Chine', status: 'a_revoir' }));
+    expect(screen.queryByText(/Tout est coché/)).not.toBeInTheDocument();
+  });
+
+  it('counts the days already revised, and a chapter of the program too', () => {
     resetStore({
       subjects: [makeSubject()],
-      fiches: [makeFiche({ title: 'La Chine' }), makeFiche({ id: 'fiche-2', title: 'Le Japon' })],
-      deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 2) })],
-      revisionTasks: [
-        session({ id: 'a' }),
-        session({ id: 'b', ficheId: 'fiche-2', start: '19:00', end: '19:20' }),
-        session({ id: 'tomorrow', date: addDays(today, 1) }),
-      ],
-    });
-    useAppStore.setState({
-      planMeta: { generatedAt: new Date().toISOString(), alerts: [], fingerprint: planFingerprint(pickData(useAppStore.getState())) },
+      chapters: [makeChapter({ id: 'ch-asie', title: 'Asie', lastReviewedAt: '2026-11-01', reviewedOn: ['2026-11-01', '2026-11-10'] })],
+      deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 5), chapterIds: ['ch-asie'] })],
     });
     renderHome();
+    expect(screen.getByText('révisé 2 fois')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ch1 – Asie : révisé aujourd’hui' }));
+    expect(useAppStore.getState().chapters[0]).toMatchObject({ lastReviewedAt: today, reviewedOn: ['2026-11-01', '2026-11-10', today] });
+    expect(screen.getByText('révisé 3 fois')).toBeInTheDocument();
+  });
 
-    expect(screen.getByText('1 h 05 prévues · 0 min faites')).toBeInTheDocument();
-    expect(screen.queryByText(/ont changé/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'La Chine, 18:00–18:45 : faite' }));
+  it('shows how many fiches were checked today in the banner', () => {
+    withProgram();
+    renderHome();
+    expect(screen.getByText('aucune aujourd’hui')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'La Chine : révisée aujourd’hui' }));
+    expect(screen.getByText('Révisées').parentElement).toHaveTextContent('1');
+    expect(screen.getByText('Révisées').parentElement).toHaveTextContent('aujourd’hui');
+  });
 
-    expect(screen.getByText('1 h 05 prévues · 45 min faites')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '69');
-    expect(useAppStore.getState().revisionTasks.find((t) => t.id === 'a')?.done).toBe(true);
-
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Le Japon, 19:00–19:20 : faite' }));
-    expect(screen.getByText(/Tout est fait pour aujourd’hui/)).toBeInTheDocument();
+  it('shows no planner leftovers even when old sessions and plan data exist', () => {
+    withProgram();
+    useAppStore.setState({
+      revisionTasks: [{ id: 's', deadlineId: 'ds-1', ficheId: 'chine', date: today, start: '18:00', end: '18:45', pass: 1, done: false }],
+      planMeta: { generatedAt: new Date().toISOString(), alerts: [{ deadlineId: 'ds-1', missingMin: 90 }], fingerprint: 'old' },
+    });
+    renderHome();
+    expect(screen.queryByText(/Surcharge/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Régénérer/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/prévues/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/18:00/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows the 5 next deadlines with their countdown', () => {
@@ -108,22 +153,5 @@ describe('today screen', () => {
       'Échéance 8, J-8',
     ]);
     expect(screen.getByText(/\+ 2 autres échéances à venir/)).toBeInTheDocument();
-  });
-
-  it('warns about overload and a stale plan', () => {
-    resetStore({
-      subjects: [makeSubject()],
-      fiches: [makeFiche()],
-      deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 3) })],
-    });
-    useAppStore.setState({
-      planMeta: { generatedAt: new Date().toISOString(), alerts: [{ deadlineId: 'ds-1', missingMin: 90 }], fingerprint: 'old' },
-    });
-    renderHome();
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Surcharge : il manque 1 h 30 de révision avant « DS Asie »');
-    fireEvent.click(screen.getByRole('button', { name: 'Régénérer maintenant' }));
-    expect(screen.queryByText(/ont changé/)).not.toBeInTheDocument();
-    expect(useAppStore.getState().planMeta?.fingerprint).not.toBe('old');
   });
 });

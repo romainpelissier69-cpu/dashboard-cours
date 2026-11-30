@@ -14,6 +14,7 @@ import type {
   Subject,
   TeacherProfile,
 } from '../lib/schemas';
+import { withReview } from '../features/revisions/revisions';
 import type { AppData } from './data';
 
 type WithId = { id: string };
@@ -283,12 +284,29 @@ export function replaceRevisionTasks(data: AppData, tasks: RevisionTask[]): AppD
 export function setTaskDone(data: AppData, taskId: string, done: boolean, today: string): AppData {
   const task = data.revisionTasks.find((t) => t.id === taskId);
   if (!task) return data;
-  const reviewed = <T extends { id: string; lastReviewedAt?: string }>(item: T, id: string | undefined): T =>
-    item.id === id && (!item.lastReviewedAt || item.lastReviewedAt < today) ? { ...item, lastReviewedAt: today } : item;
+  const reviewed = <T extends { id: string; lastReviewedAt?: string; reviewedOn?: string[] }>(item: T, id: string | undefined): T =>
+    item.id === id ? withReview(item, today, true) : item;
   return {
     ...data,
     revisionTasks: data.revisionTasks.map((t) => (t.id === taskId ? { ...t, done } : t)),
     fiches: done && task.ficheId !== undefined ? data.fiches.map((f) => reviewed(f, task.ficheId)) : data.fiches,
     chapters: done && task.chapterId !== undefined ? data.chapters.map((c) => reviewed(c, task.chapterId)) : data.chapters,
   };
+}
+
+/**
+ * Checks (or unchecks) a fiche or a chapter as revised today (P2-M17): one check per day at most, so « révisée N fois »
+ * counts days; unchecking the same day gives back the previous date. Same data when there is nothing to change.
+ */
+export function setReviewed(data: AppData, target: { kind: 'fiche' | 'chapter'; id: string }, reviewed: boolean, today: string): AppData {
+  if (target.kind === 'fiche') {
+    const current = data.fiches.find((f) => f.id === target.id);
+    if (!current) return data;
+    const next = withReview(current, today, reviewed);
+    return next === current ? data : { ...data, fiches: upsertById(data.fiches, next) };
+  }
+  const current = data.chapters.find((c) => c.id === target.id);
+  if (!current) return data;
+  const next = withReview(current, today, reviewed);
+  return next === current ? data : { ...data, chapters: upsertById(data.chapters, next) };
 }

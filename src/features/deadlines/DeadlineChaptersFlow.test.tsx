@@ -65,15 +65,18 @@ describe('deadline program by chapters', () => {
     expect(useAppStore.getState().deadlines).toHaveLength(1);
   });
 
-  it('plans the revision of the chapters on the program', () => {
+  it('shows the chapters on the program in the Planning, ready to be checked', () => {
     resetStore({
       ...useAppStore.getState(),
       deadlines: [makeDeadline({ id: 'ds-2', subjectId: 'maths', title: 'DS 2', date: addDays(today, 12), chapterIds: ['ch3', 'ch4'] })],
     });
     renderAt('/planning');
-    fireEvent.click(screen.getAllByRole('button', { name: /Générer le planning/ })[0]);
-    const tasks = useAppStore.getState().revisionTasks;
-    expect(new Set(tasks.map((t) => t.chapterId))).toEqual(new Set(['ch3', 'ch4']));
-    expect(screen.getAllByRole('link', { name: 'Ch3 – Limites' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('region', { name: 'DS 2' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ch3 – Limites' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ch4 – Dérivation' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ch1 – Récurrence' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ch3 – Limites : révisé aujourd’hui' }));
+    expect(useAppStore.getState().chapters.find((c) => c.id === 'ch3')?.lastReviewedAt).toBe(today);
+    expect(useAppStore.getState().revisionTasks).toEqual([]);
   });
 });

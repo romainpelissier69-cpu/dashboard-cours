@@ -96,8 +96,8 @@ export function SchoolCalendarSection() {
             Calendrier scolaire
           </h2>
           <p className="text-xs text-muted">
-            Pendant les vacances, les cours (et les créneaux « jours de cours seulement », comme le trajet) disparaissent : le
-            planning utilise ce temps.
+            Pendant les vacances, les cours (et les créneaux « jours de cours seulement », comme le trajet) disparaissent de
+            l’Agenda.
           </p>
         </div>
         {!creating && (

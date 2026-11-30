@@ -19,25 +19,24 @@ describe('greetingFor', () => {
 describe('homeStats', () => {
   const today = '2026-11-24';
 
-  it('counts today’s sessions, the next deadline and the fiches to review', () => {
+  it('counts what was checked today, the next deadline and the fiches to review', () => {
     const stats = homeStats(
       {
-        revisionTasks: [
-          makeTask({ id: 't1', date: today, done: true }),
-          makeTask({ id: 't2', date: today }),
-          makeTask({ id: 't3', date: '2026-11-25' }),
-        ],
         deadlines: [makeDeadline({ id: 'd1', date: '2026-11-30' }), makeDeadline({ id: 'd2', date: '2026-11-20' })],
-        fiches: [makeFiche({ id: 'f1', status: 'a_revoir' }), makeFiche({ id: 'f2', status: 'maitrise' })],
+        fiches: [
+          makeFiche({ id: 'f1', status: 'a_revoir', lastReviewedAt: today, reviewedOn: [today] }),
+          makeFiche({ id: 'f2', status: 'maitrise', lastReviewedAt: '2026-11-20', reviewedOn: ['2026-11-20'] }),
+        ],
+        chapters: [{ id: 'c1', subjectId: 'histoire', title: 'Asie', contentMd: '', status: 'moyen', lastReviewedAt: today }],
       },
       today,
     );
-    expect(stats).toMatchObject({ sessionsToday: 2, sessionsDoneToday: 1, nextDeadlineDays: 6, fichesToReview: 1 });
+    expect(stats).toMatchObject({ reviewedToday: 2, nextDeadlineDays: 6, fichesToReview: 1 });
     expect(stats.nextDeadline?.id).toBe('d1');
   });
 
   it('has no next deadline when none is coming', () => {
-    expect(homeStats({ revisionTasks: [], deadlines: [], fiches: [] }, today).nextDeadlineDays).toBeNull();
+    expect(homeStats({ deadlines: [], fiches: [] }, today).nextDeadlineDays).toBeNull();
   });
 });
 

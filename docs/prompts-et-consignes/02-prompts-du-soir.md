@@ -4,7 +4,7 @@ Chaque prompt se colle dans une conversation de ton **Projet Claude** (voir [`01
 Remplace ce qui est entre `[CROCHETS]`.
 Commence toujours par coller le **contexte** : App → **Importer** → **Copier le contexte**.
 
-Ensuite : copie la réponse de Claude → App → **Importer** → colle → vérifie l'aperçu → **Appliquer l'import** → **Régénérer le planning**.
+Ensuite : copie la réponse de Claude → App → **Importer** → colle → vérifie l'aperçu → **Appliquer l'import**. Les fiches s'affichent dans **Aujourd'hui** et **Planning** selon le programme de tes DS (pense à choisir ce programme dans Échéances).
 
 ---
 
@@ -120,6 +120,6 @@ Réponds uniquement avec le bloc json.
 
 Dans l'app, sur **Aujourd'hui** ou **Importer**, carte **« Demander conseil à Claude »** : choisis *Que réviser ce soir ?*,
 *Bilan de la semaine* ou *Préparer la prochaine échéance*. L'app copie tout ce dont Claude a besoin : les identifiants,
-tes révisions faites et manquées des 14 derniers jours, les chapitres pas revus depuis longtemps, la préparation de tes
-échéances, ton planning des 7 prochains jours et tes derniers bilans du soir, suivis de la question. Colle le tout dans
+les fiches et chapitres que tu as cochés ces 14 derniers jours, le programme de tes 2 prochains DS, les chapitres pas revus depuis longtemps, la préparation de tes
+échéances et tes derniers bilans du soir, suivis de la question (aucun horaire : tu coches tes fiches). Colle le tout dans
 une conversation de ton Projet. Si Claude propose des changements, il termine par un bloc json à importer.
