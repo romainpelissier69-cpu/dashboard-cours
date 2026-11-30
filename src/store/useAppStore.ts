@@ -42,6 +42,11 @@ type Actions = {
    * data first (`backupBeforeSync`). Not undoable: undoing would make this browser differ from the account.
    */
   replaceData: (data: AppData) => void;
+  /**
+   * Takes the result of an automatic synchronisation (P2-M15). The caller copies the stored data first.
+   * Clears the undo history: undoing would take back the other device's changes too.
+   */
+  applySynced: (data: AppData) => void;
   /** Applies any pure transition (for changes made of several operations, undone in one step). */
   update: (transition: (data: AppData) => AppData) => void;
   /** Restores the data as it was before the last change (in-memory history, not persisted). */
@@ -85,6 +90,7 @@ export const useAppStore = create<AppState>()(
         past: [],
         update: (transition) => apply(transition),
         replaceData: (data) => set({ ...data, planMeta: null, past: [] }),
+        applySynced: (data) => set({ ...data, past: [] }),
         undo: () => {
           const past = get().past ?? [];
           const previous = past[past.length - 1];

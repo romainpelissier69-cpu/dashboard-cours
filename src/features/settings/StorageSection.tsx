@@ -7,7 +7,9 @@ import { formatLongDate } from '../../lib/dates';
 import { downloadJson } from '../../lib/download';
 import { formatSize, STORAGE_QUOTA, storageEntries, storageUsage } from '../../lib/storage';
 import { readMigrationBackup } from '../../store/migrations';
-import { readSyncBackup } from '../account/cloudSync';
+import { formatDateTime, readSyncBackup } from '../account/cloudSync';
+import { listSyncSnapshots } from '../account/autoSync';
+import type { SyncSnapshot } from '../account/syncStore';
 import { useAppStore } from '../../store/useAppStore';
 
 export function StorageSection() {
@@ -18,6 +20,19 @@ export function StorageSection() {
   const backup = readMigrationBackup(localStorage);
   const syncBackup = readSyncBackup(localStorage);
   const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [snapshots, setSnapshots] = useState<SyncSnapshot[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void listSyncSnapshots()
+      .then((list) => {
+        if (active) setSnapshots(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -101,7 +116,7 @@ export function StorageSection() {
 
       {syncBackup && (
         <>
-          <h3 className="mt-5 text-sm font-bold text-brand">Copie avant récupération du compte</h3>
+          <h3 className="mt-5 text-sm font-bold text-brand">Copie avant synchronisation</h3>
           <p className="mt-1 text-sm text-muted">
             Faite le {formatLongDate(syncBackup.savedOn)} ({syncBackup.reason.charAt(0).toLowerCase() + syncBackup.reason.slice(1)}). Pour
             revenir aux données d’avant : télécharge-la, puis Importer → Charger un fichier.
@@ -109,10 +124,32 @@ export function StorageSection() {
           <Button
             variant="secondary"
             className="mt-2"
-            onClick={() => downloadRaw(`dashboard-copie-avant-recuperation-${syncBackup.savedOn}.json`, syncBackup.raw)}
+            onClick={() => downloadRaw(`dashboard-copie-avant-synchro-${syncBackup.savedOn}.json`, syncBackup.raw)}
           >
-            <Download size={16} aria-hidden="true" /> Télécharger la copie d’avant récupération
+            <Download size={16} aria-hidden="true" /> Télécharger la copie d’avant synchronisation
           </Button>
+        </>
+      )}
+      {snapshots.length > 0 && (
+        <>
+          <h3 className="mt-5 text-sm font-bold text-brand">Copies des dernières synchronisations</h3>
+          <p className="mt-1 text-sm text-muted">
+            Les {snapshots.length} dernières versions de ce navigateur, gardées juste avant qu’une synchronisation les modifie.
+          </p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {snapshots.map((snapshot, index) => (
+              <li key={`${snapshot.savedAt}-${index}`}>
+                <Button
+                  variant="ghost"
+                  className="px-2"
+                  onClick={() => downloadRaw(`dashboard-copie-synchro-${snapshot.savedAt.replace(/[ :]/g, '-')}.json`, snapshot.raw)}
+                >
+                  <Download size={16} aria-hidden="true" /> {formatDateTime(snapshot.savedAt)}
+                  {index === 0 ? ' (la plus récente)' : ''}
+                </Button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </Card>

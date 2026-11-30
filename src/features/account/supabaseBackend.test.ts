@@ -129,6 +129,29 @@ describe('Supabase backend', () => {
     expect(call.body).toEqual({ expected_revision: 3, new_schema_version: SCHEMA_VERSION, new_data: data });
   });
 
+  it('reads only the revision when checking whether the account changed', async () => {
+    const { backend, calls } = setup((call) => (call.url.includes('/auth/v1/verify') ? { body: session } : { body: { revision: 7 } }));
+    await backend.verifyCode('eleve@example.test', '123456');
+    expect(await backend.fetchRevision()).toEqual({ ok: true, value: 7 });
+    const call = calls.find((c) => c.url.includes('/rest/v1/app_documents'))!;
+    expect(call.url).toContain('select=revision');
+    expect(call.url).toContain(`user_id=eq.${USER.id}`);
+  });
+
+  it('reads a previous version from the history when the document has moved on', async () => {
+    const row = { schema_version: 8, revision: 2, updated_at: '2026-11-29T13:05:00+00:00', data: { subjects: [] } };
+    const { backend, calls } = setup((call) => {
+      if (call.url.includes('/auth/v1/verify')) return { body: session };
+      if (call.url.includes('/rest/v1/app_documents')) return { body: [] };
+      return { body: row };
+    });
+    await backend.verifyCode('eleve@example.test', '123456');
+    expect(await backend.fetchVersion(2)).toEqual({ ok: true, value: { schemaVersion: 8, revision: 2, updatedAt: '2026-11-29 14:05', data: { subjects: [] } } });
+    const history = calls.find((c) => c.url.includes('/rest/v1/app_document_history'))!;
+    expect(history.url).toContain('revision=eq.2');
+    expect(history.url).toContain(`user_id=eq.${USER.id}`);
+  });
+
   it('reports a conflict when the account changed in the meantime', async () => {
     const { backend } = setup((call) =>
       call.url.includes('/auth/v1/verify') ? { body: session } : { status: 400, body: { code: 'P0001', message: 'revision_conflict' } },

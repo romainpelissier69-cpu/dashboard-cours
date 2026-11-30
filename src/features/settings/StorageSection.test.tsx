@@ -44,6 +44,6 @@ describe('StorageSection', () => {
     backupBeforeSync(localStorage, 'Avant de récupérer les données du compte romain@example.test', '2026-11-29');
     render(<StorageSection />);
     expect(screen.getByText(/avant de récupérer les données du compte romain@example.test/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Télécharger la copie d’avant récupération' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Télécharger la copie d’avant synchronisation' })).toBeInTheDocument();
   });
 });
