@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { makeChapter, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import {
+  decodeTarget,
+  encodeTarget,
   formatDuration,
   manualStart,
   minutesBySubject,
@@ -89,6 +91,15 @@ describe('study figures', () => {
     expect(sessionLine(sessions[2]!, data)).toBe('Maths · Ch1 – Suites · Cours · 20 min');
     expect(sessionLine(sessions[3]!, data)).toBe('Maths · Entraînement · 1 h');
     expect(sessionLine(makeSession({ subjectId: 'x', start: '18:00' }), data)).not.toMatch(/18:00|18 h/);
+  });
+
+  it('encodes the optional fiche or chapter of a form', () => {
+    expect(encodeTarget({ ficheId: 'f1' })).toBe('fiche:f1');
+    expect(encodeTarget({ chapterId: 'ch-1' })).toBe('chapter:ch-1');
+    expect(encodeTarget({})).toBe('');
+    expect(decodeTarget('fiche:f1')).toEqual({ ficheId: 'f1' });
+    expect(decodeTarget('chapter:ch-1')).toEqual({ chapterId: 'ch-1' });
+    expect(decodeTarget('')).toEqual({});
   });
 
   it('stores a neutral start for a session entered by hand', () => {

@@ -131,3 +131,16 @@ export function manualStart(date: string, today: string, durationMin: number, no
   if (date !== today) return '12:00';
   return fromMinutes(Math.max(0, toMinutes(currentTimeLocal(now)) - Math.max(0, durationMin)));
 }
+
+/** `fiche:<id>`, `chapter:<id>` or '' (subject only). */
+export function encodeTarget(target: { ficheId?: string; chapterId?: string }): string {
+  if (target.ficheId) return `fiche:${target.ficheId}`;
+  if (target.chapterId) return `chapter:${target.chapterId}`;
+  return '';
+}
+
+export function decodeTarget(value: string): { ficheId?: string; chapterId?: string } {
+  if (value.startsWith('fiche:')) return { ficheId: value.slice(6) };
+  if (value.startsWith('chapter:')) return { chapterId: value.slice(8) };
+  return {};
+}

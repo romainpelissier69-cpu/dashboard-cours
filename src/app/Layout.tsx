@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { GraduationCap, MoreHorizontal } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
 import { SyncIndicator } from '../features/account/SyncIndicator';
+import { TimerBar } from '../features/study/TimerBar';
 import { Stagger } from '../ui/Stagger';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { Toaster } from '../ui/Toaster';
@@ -203,6 +204,7 @@ export function Layout() {
           <Stagger key={pathname}>
             <Outlet />
           </Stagger>
+          <TimerBar hidden={pathname === '/'} />
         </div>
       </main>
       <BottomBar pathname={pathname} />

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   elapsedMs,
+  fitSession,
   formatClock,
   needsConfirmation,
   parseTimer,
@@ -68,6 +69,13 @@ describe('timer', () => {
     expect(timerToSession(timer, t0 + 20_000, 's')).toBeNull();
     expect(timerToSession(timer, t0 + 30 * 60 * MIN, 's')?.durationMin).toBe(24 * 60);
     expect(timerToSession(timer, t0 + 300 * MIN, 's', 45)?.durationMin).toBe(45);
+  });
+
+  it('fits a stopped session to the data: subject deleted meanwhile, fiche or chapter gone', () => {
+    const session = { id: 's', date: '2026-11-30', start: '17:45', durationMin: 30, subjectId: 'maths', ficheId: 'f1', type: 'fiche' as const };
+    expect(fitSession(session, { subjects: [], fiches: [{ id: 'f1' }], chapters: [] })).toBeNull();
+    expect(fitSession(session, { subjects: [{ id: 'maths' }], fiches: [], chapters: [] })).not.toHaveProperty('ficheId');
+    expect(fitSession(session, { subjects: [{ id: 'maths' }], fiches: [{ id: 'f1' }], chapters: [] })).toEqual(session);
   });
 
   it('asks before saving more than 4 hours', () => {

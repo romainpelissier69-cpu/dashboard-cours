@@ -77,6 +77,21 @@ export function timerToSession(state: TimerState, now: number, id: string, durat
   return session;
 }
 
+/**
+ * A session made from the timer, checked against the current data: no session when its subject was deleted
+ * meanwhile (as a deletion drops its sessions), and no link to a fiche or chapter that is gone.
+ */
+export function fitSession(
+  session: StudySession,
+  data: { subjects: readonly { id: string }[]; fiches: readonly { id: string }[]; chapters: readonly { id: string }[] },
+): StudySession | null {
+  if (!data.subjects.some((s) => s.id === session.subjectId)) return null;
+  const next = { ...session };
+  if (next.ficheId && !data.fiches.some((f) => f.id === next.ficheId)) delete next.ficheId;
+  if (next.chapterId && !data.chapters.some((c) => c.id === next.chapterId)) delete next.chapterId;
+  return next;
+}
+
 /** True when the duration is long enough to ask before saving it. */
 export function needsConfirmation(durationMin: number): boolean {
   return durationMin > LONG_SESSION_MIN;
