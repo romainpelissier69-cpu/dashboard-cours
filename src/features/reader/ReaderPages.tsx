@@ -11,6 +11,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { chapterLabel } from '../chapters/chapters';
 
 const linkClass = 'font-medium text-primary hover:underline';
+/** Same size as a heading of the notes (`##`), so the sections stay above them. */
+const sectionTitleClass = 'mb-3 text-xl font-bold tracking-tight text-brand';
 
 export function ChapterReaderPage() {
   const { chapterId } = useParams();
@@ -120,11 +122,13 @@ export function TeacherProfilePage() {
         <PointList id="teacher-pitfalls-title" title="Ce qu’il sanctionne" items={teacher.pitfalls} />
       </div>
       <section aria-labelledby="teacher-notes-title" className="mt-8">
-        <h2 id="teacher-notes-title" className="mb-2 text-heading text-brand">
+        <h2 id="teacher-notes-title" className={sectionTitleClass}>
           Notes de méthode
         </h2>
         {teacher.methodNotes.trim() ? (
-          <Markdown source={teacher.methodNotes} size="large" />
+          <div className="rounded-card border border-border bg-surface p-4 sm:p-6">
+            <Markdown source={teacher.methodNotes} size="large" />
+          </div>
         ) : (
           <p className="text-muted">Pas encore de notes de méthode. Ajoute-les avec « Modifier » dans la carte du profil.</p>
         )}
@@ -136,7 +140,7 @@ export function TeacherProfilePage() {
 function PointList({ id, title, items }: { id: string; title: string; items: string[] }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 text-heading text-brand">
+      <h2 id={id} className={sectionTitleClass}>
         {title}
       </h2>
       {items.length === 0 ? (
