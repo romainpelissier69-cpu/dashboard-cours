@@ -18,6 +18,7 @@ Site : https://dashboard-cours.vercel.app
 | [`11-prompt-m16-telephone.md`](11-prompt-m16-telephone.md) | Archive : le prompt de la mission P2-M16 (Agenda sur téléphone, installation, export .ics, V2.3) |
 | [`13-prompt-m17-revisions.md`](13-prompt-m17-revisions.md) | Archive : le prompt de la mission P2-M17 (révisions sans horaires : Aujourd'hui et Planning, fiches à cocher, V2.4) |
 | [`14-prompt-m18-chronometre.md`](14-prompt-m18-chronometre.md) | Archive : le prompt de la mission P2-M18 (chronomètre, temps de révision mesuré, V2.4) |
+| [`16-prompt-m19-maitrise.md`](16-prompt-m19-maitrise.md) | Prompt de la mission P2-M19 (niveaux de maîtrise 0 à 4 par chapitre, V2.4), à coller dans une nouvelle session |
 | [`15-chronometre.md`](15-chronometre.md) | Le chronomètre : démarrer, pause, oubli, saisie à la main, où voir ton temps, limites par appareil, ce qu'il faut vérifier sur l'iPhone |
 | [`12-telephone.md`](12-telephone.md) | L'app sur ton iPhone : installer sur l'écran d'accueil, exporter l'agenda vers Calendrier (.ics), se connecter par code, les gestes, ce qu'il faut vérifier |
 
