@@ -18,10 +18,11 @@ Site : https://dashboard-cours.vercel.app
 | [`11-prompt-m16-telephone.md`](11-prompt-m16-telephone.md) | Archive : le prompt de la mission P2-M16 (Agenda sur téléphone, installation, export .ics, V2.3) |
 | [`13-prompt-m17-revisions.md`](13-prompt-m17-revisions.md) | Archive : le prompt de la mission P2-M17 (révisions sans horaires : Aujourd'hui et Planning, fiches à cocher, V2.4) |
 | [`14-prompt-m18-chronometre.md`](14-prompt-m18-chronometre.md) | Archive : le prompt de la mission P2-M18 (chronomètre, temps de révision mesuré, V2.4) |
-| [`16-prompt-m19-maitrise.md`](16-prompt-m19-maitrise.md) | Prompt de la mission P2-M19 (niveaux de maîtrise 0 à 4 par chapitre, V2.4), à coller dans une nouvelle session |
+| [`16-prompt-m19-maitrise.md`](16-prompt-m19-maitrise.md) | Archive : le prompt de la mission P2-M19 (niveaux de maîtrise 0 à 4 par chapitre, V2.4) |
 | [`15-chronometre.md`](15-chronometre.md) | Le chronomètre : démarrer, pause, oubli, saisie à la main, où voir ton temps, limites par appareil, ce qu'il faut vérifier sur l'iPhone |
 | [`17-niveaux-de-maitrise.md`](17-niveaux-de-maitrise.md) | Les niveaux de maîtrise : l'échelle 0 à 4 des deux types de matière, régler un niveau, le niveau 1 automatique, noter un entraînement, ce qu'il faut vérifier sur l'iPhone |
-| [`18-prompt-m20-m22.md`](18-prompt-m20-m22.md) | Prompt des missions P2-M20 à P2-M22 (type « évaluation », aperçu et plein écran, profil de prof : V2.5), à coller dans une nouvelle session |
+| [`18-prompt-m20-m22.md`](18-prompt-m20-m22.md) | Archive : le prompt des missions P2-M20 à P2-M22 (type « évaluation », aperçu et plein écran, profil de prof : V2.5) |
+| [`19-evaluations-et-plein-ecran.md`](19-evaluations-et-plein-ecran.md) | Créer une évaluation (QCM, contrôle sur 10), passer un ancien QCM en « Évaluation », lire un cours en plein écran, le profil du prof (résumé et profil complet), ce qu'il faut vérifier sur l'iPhone |
 | [`12-telephone.md`](12-telephone.md) | L'app sur ton iPhone : installer sur l'écran d'accueil, exporter l'agenda vers Calendrier (.ics), se connecter par code, les gestes, ce qu'il faut vérifier |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
