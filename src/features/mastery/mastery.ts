@@ -97,6 +97,21 @@ export function chapterLevelById(
   return chapter ? chapterLevel(chapter, data.subjects, data.fiches).level : undefined;
 }
 
+/** « niveau 3 – Approfondissement », « niveau 1 – Cours appris (automatique) » or « niveau non évalué »: the text of the reports for Claude. */
+export function levelPhrase(kind: SubjectKind | undefined, shown: EffectiveLevel): string {
+  if (shown.level === undefined) return 'niveau non évalué';
+  const text = levelText(kind, shown.level);
+  return `n${text.slice(1)}${shown.auto ? ' (automatique)' : ''}`;
+}
+
+/** The phrase for the chapter with this id, from the whole data. */
+export function chapterLevelPhrase(
+  chapter: Pick<Chapter, 'id' | 'subjectId' | 'level'>,
+  data: { subjects: readonly Pick<Subject, 'id' | 'kind'>[]; fiches: readonly Pick<Fiche, 'chapterId' | 'status'>[] },
+): string {
+  return levelPhrase(kindOfSubject(chapter.subjectId, data.subjects), chapterLevel(chapter, data.subjects, data.fiches));
+}
+
 function normalize(name: string): string {
   return name
     .normalize('NFD')

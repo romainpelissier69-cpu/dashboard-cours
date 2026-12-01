@@ -1,6 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../../test/fixtures';
+import { makeChapter, makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../../test/fixtures';
 import { buildChatContext, CONTEXT_FICHE_LIMIT } from './chatContext';
+
+describe('buildChatContext — mastery levels (P2-M19)', () => {
+  it('gives the kind of each subject and the level of each chapter next to its status, line by line', () => {
+    const data = makeData({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths', coef: 16, kind: 'scientifique' }), makeSubject({ kind: 'litteraire' }), makeSubject({ id: 'eps', name: 'EPS', coef: 2 })],
+      chapters: [
+        makeChapter({ id: 'm1', subjectId: 'maths', number: 1, title: 'Suites', status: 'maitrise' }),
+        makeChapter({ id: 'm2', subjectId: 'maths', number: 2, title: 'Limites', level: 3, status: 'moyen', contentMd: 'Cours' }),
+        makeChapter({ id: 'h1', subjectId: 'histoire', number: 1, title: 'Guerre froide', level: 4 }),
+        makeChapter({ id: 'e1', subjectId: 'eps', number: 1, title: 'Endurance', level: 2 }),
+        makeChapter({ id: 'm3', subjectId: 'maths', number: 3, title: 'Dérivation' }),
+      ],
+      fiches: [makeFiche({ id: 'f1', subjectId: 'maths', chapterId: 'm1', status: 'maitrise' })],
+    });
+    const lines = buildChatContext(data, '2026-12-01').split('\n');
+    expect(lines.filter((line) => /^- (histoire|maths|eps) :/.test(line))).toEqual([
+      '- eps : EPS (coef. 2)',
+      '- histoire : Histoire (coef. 3, littéraire)',
+      '- maths : Maths (coef. 16, scientifique)',
+    ]);
+    const start = lines.indexOf('Chapitres (chapterId), dans l’ordre de l’année :');
+    expect(lines.slice(start + 1, lines.indexOf('', start))).toEqual([
+      '- e1 : Ch1 – Endurance (eps, à revoir, niveau 2, cours à rédiger, 0 fiche)',
+      '- h1 : Ch1 – Guerre froide (histoire, à revoir, niveau 4 – Excellent (forme et contenu excellents), cours à rédiger, 0 fiche)',
+      '- m1 : Ch1 – Suites (maths, maîtrisée, niveau 1 – Cours appris (automatique), cours à rédiger, 1 fiche)',
+      '- m2 : Ch2 – Limites (maths, moyen, niveau 3 – Approfondissement, cours rédigé, 0 fiche)',
+      '- m3 : Ch3 – Dérivation (maths, à revoir, niveau non évalué, cours à rédiger, 0 fiche)',
+    ]);
+  });
+});
 
 describe('buildChatContext', () => {
   it('lists the ids Claude must reuse', () => {

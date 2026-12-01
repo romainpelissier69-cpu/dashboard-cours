@@ -9,6 +9,7 @@ import type { AppData } from '../../store/data';
 import { chapterLabel, scopeChapters, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, scopeFiches, splitDeadlines } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
+import { chapterLevelPhrase, kindOfSubject, levelText } from '../mastery/mastery';
 import { countLabel, isReviewedOn, planningExams, reviewCount, reviewDays } from '../revisions/revisions';
 import { formatDuration, minutesBySubject, minutesByType, sessionTargetLabel, STUDY_TYPE_LABELS, totalMinutes } from '../study/study';
 import { buildChatContext } from './chatContext';
@@ -19,6 +20,9 @@ export const HISTORY_DAYS = 14;
 export const STALE_DAYS = 14;
 /** Fiches or chapters listed as the most worked on (timed). */
 export const TOP_TARGETS = 5;
+/** Practice exams listed (the most recent ones), and the maximum length of their note. */
+export const PRACTICE_ENTRIES = 5;
+export const PRACTICE_NOTE_CHARS = 300;
 /** Journal entries (bilan du soir) quoted, and their maximum length. */
 export const JOURNAL_ENTRIES = 3;
 export const JOURNAL_CHARS = 500;
@@ -65,6 +69,10 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   // 1bis. Time measured by the timer (P2-M18): durations only, never a time of day.
   lines.push('', ...timedReport(data, today));
 
+  // 1ter. Practice exams (P2-M19): level and note, never a time of day.
+  const practices = practiceReport(data, today);
+  if (practices.length > 0) lines.push('', ...practices);
+
   // 2. Program of the next two DS.
   const exams = planningExams(data, today);
   if (exams.length > 0) {
@@ -76,7 +84,8 @@ export function buildActivityReport(data: AppData, today: string): string[] {
         lines.push(header);
         for (const unit of program) {
           const last = unit.lastReviewedAt ? `, dernière révision le ${unit.lastReviewedAt}` : '';
-          lines.push(`  - ${unit.id} : ${unit.title} (${STATUS_LABELS[unit.status].toLowerCase()}, ${countLabel(unit.count, unit.kind === 'fiche')}${last})`);
+          const level = unit.kind === 'chapter' ? `, ${levelOfUnit(unit.id, data)}` : '';
+          lines.push(`  - ${unit.id} : ${unit.title} (${STATUS_LABELS[unit.status].toLowerCase()}${level}, ${countLabel(unit.count, unit.kind === 'fiche')}${last})`);
         }
       }
     }
@@ -88,7 +97,9 @@ export function buildActivityReport(data: AppData, today: string): string[] {
     lines.push('', `Chapitres jamais révisés ou pas depuis ${STALE_DAYS} jours :`);
     for (const c of stale) {
       const when = c.lastReviewedAt ? `dernière révision le ${c.lastReviewedAt}` : 'jamais révisé';
-      lines.push(`- ${c.id} : ${chapterLabel(c)} (${subjectName.get(c.subjectId) ?? c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ${when})`);
+      lines.push(
+        `- ${c.id} : ${chapterLabel(c)} (${subjectName.get(c.subjectId) ?? c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ${chapterLevelPhrase(c, data)}, ${when})`,
+      );
     }
   }
 
@@ -107,6 +118,31 @@ export function buildActivityReport(data: AppData, today: string): string[] {
       const text = e.text.trim().replace(/\s+/g, ' ');
       lines.push(`- ${e.date} : ${text.length > JOURNAL_CHARS ? `${text.slice(0, JOURNAL_CHARS - 1)}…` : text}`);
     }
+  }
+  return lines;
+}
+
+function levelOfUnit(chapterId: string, data: AppData): string {
+  const chapter = data.chapters.find((c) => c.id === chapterId);
+  return chapter ? chapterLevelPhrase(chapter, data) : 'niveau non évalué';
+}
+
+/** « Mes derniers entraînements »: the most recent practice exams with their level and note (lines empty when none). */
+export function practiceReport(data: AppData, today: string): string[] {
+  const exams = data.studySessions
+    .filter((s) => s.type === 'entrainement' && s.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start) || a.id.localeCompare(b.id))
+    .slice(0, PRACTICE_ENTRIES);
+  if (exams.length === 0) return [];
+  const lines = ['Mes derniers entraînements (sujets faits) :'];
+  for (const exam of exams) {
+    const subject = data.subjects.find((s) => s.id === exam.subjectId)?.name ?? exam.subjectId;
+    const target = sessionTargetLabel(exam, data);
+    const kind = kindOfSubject(exam.subjectId, data.subjects);
+    const rating = exam.level !== undefined ? levelText(kind, exam.level).replace(/^N/, 'n') : 'pas noté';
+    const note = exam.note?.trim().replace(/\s+/g, ' ');
+    const shortNote = note ? (note.length > PRACTICE_NOTE_CHARS ? `${note.slice(0, PRACTICE_NOTE_CHARS - 1)}…` : note) : undefined;
+    lines.push(`- ${exam.date} : ${subject}${target ? ` (${target})` : ''}, ${formatDuration(exam.durationMin)}, ${rating}${shortNote ? `, note : « ${shortNote} »` : ''}`);
   }
   return lines;
 }

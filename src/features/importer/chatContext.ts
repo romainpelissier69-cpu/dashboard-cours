@@ -2,6 +2,7 @@
 import type { AppData } from '../../store/data';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
+import { chapterLevelPhrase, KIND_LABELS } from '../mastery/mastery';
 
 /** Most recent fiches listed in the context (older ones are summarized by a count). */
 export const CONTEXT_FICHE_LIMIT = 60;
@@ -17,7 +18,8 @@ export function buildChatContext(data: AppData, today: string): string {
 
   if (data.subjects.length === 0) lines.push('- (aucune)');
   for (const s of [...data.subjects].sort((a, b) => a.name.localeCompare(b.name, 'fr'))) {
-    lines.push(`- ${s.id} : ${s.name} (coef. ${s.coef})${s.teacherId ? `, prof : ${s.teacherId}` : ''}`);
+    const kind = s.kind ? `, ${KIND_LABELS[s.kind].toLowerCase()}` : '';
+    lines.push(`- ${s.id} : ${s.name} (coef. ${s.coef}${kind})${s.teacherId ? `, prof : ${s.teacherId}` : ''}`);
   }
 
   if (data.teachers.length > 0) {
@@ -32,7 +34,7 @@ export function buildChatContext(data: AppData, today: string): string {
     for (const c of sortChapters(data.chapters)) {
       const count = data.fiches.filter((f) => f.chapterId === c.id).length;
       lines.push(
-        `- ${c.id} : ${chapterLabel(c)} (${c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ` +
+        `- ${c.id} : ${chapterLabel(c)} (${c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ${chapterLevelPhrase(c, data)}, ` +
           `${c.contentMd.trim() ? 'cours rédigé' : 'cours à rédiger'}, ${count} fiche${count > 1 ? 's' : ''})`,
       );
     }
