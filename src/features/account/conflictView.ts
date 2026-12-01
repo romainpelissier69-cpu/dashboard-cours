@@ -1,5 +1,7 @@
 // Texts of the conflicts on the synchronisation screen (P2-M15), pure so the wording is tested in one place.
 // Loaded with that screen only; the indicator's texts are in syncStatusText.ts.
+import type { SubjectKind } from '../../lib/schemas';
+import { KIND_LABELS, kindOfSubject, levelTextOf } from '../mastery/mastery';
 import type { Conflict, MergeScope } from './merge';
 
 const SCOPE_LABELS: Record<MergeScope, string> = {
@@ -70,22 +72,32 @@ const FIELD_LABELS: Record<string, string> = {
   referenceEvenWeek: 'Semaine paire de référence',
   parityByWeekNumber: 'Suivre le numéro de semaine',
   lastReviewedAt: 'Révisée le',
+  level: 'Niveau',
 };
 
 const STATUS_LABELS: Record<string, string> = { a_revoir: 'À revoir', moyen: 'Moyen', maitrise: 'Maîtrisé' };
 
 /** Fields shown for a deleted-or-kept item, in this order, when present. */
-const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'contentMd', 'text', 'notes'];
+const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'contentMd', 'text', 'notes'];
 
 /** Fields shown for a study session: never its start time. */
-const SESSION_SUMMARY_FIELDS = ['date', 'durationMin', 'type'];
+const SESSION_SUMMARY_FIELDS = ['date', 'durationMin', 'type', 'level', 'note'];
 
 export function scopeLabel(scope: MergeScope): string {
   return SCOPE_LABELS[scope];
 }
 
-export function fieldLabel(field: string): string {
+/** Label of a field; `kind` and `note` mean something different depending on the item (a subject, a fixed slot, a session). */
+export function fieldLabel(field: string, scope?: MergeScope): string {
+  if (field === 'kind' && scope === 'subjects') return 'Type de matière';
+  if (field === 'note' && scope === 'studySessions') return 'Note sur l’entraînement';
   return FIELD_LABELS[field] ?? field;
+}
+
+/** Kind of the subject of the conflicting chapter or session, to word its level (undefined when not chosen). */
+export function conflictSubjectKind(conflict: Conflict, subjects: readonly { id: string; kind?: SubjectKind }[]): SubjectKind | undefined {
+  const subjectId = (conflict.local ?? conflict.remote)?.subjectId;
+  return typeof subjectId === 'string' ? kindOfSubject(subjectId, subjects) : undefined;
 }
 
 /** e.g. « Fiche « Asie » », « Réglages ». */
@@ -99,13 +111,21 @@ export function conflictTitle(conflict: Conflict): string {
 export function conflictReason(conflict: Conflict): string {
   if (conflict.reason === 'deleted-here') return 'Supprimé dans ce navigateur, modifié sur un autre appareil.';
   if (conflict.reason === 'deleted-there') return 'Supprimé sur un autre appareil, modifié dans ce navigateur.';
-  return conflict.fields.length > 1 ? 'Modifié des deux côtés, différemment.' : `${fieldLabel(conflict.fields[0] ?? '')} modifié des deux côtés, différemment.`;
+  return conflict.fields.length > 1
+    ? 'Modifié des deux côtés, différemment.'
+    : `${fieldLabel(conflict.fields[0] ?? '', conflict.scope)} modifié des deux côtés, différemment.`;
 }
 
+/** What a value needs to be worded: the kind of item, and the kind of subject for a mastery level. */
+export type ValueContext = { scope?: MergeScope; subjectKind?: SubjectKind };
+
 /** Readable value of a field (never HTML: shown as text). */
-export function formatValue(field: string, value: unknown): string {
+export function formatValue(field: string, value: unknown, context: ValueContext = {}): string {
   if (value === undefined || value === null || value === '') return '(vide)';
   if (field === 'status' && typeof value === 'string') return STATUS_LABELS[value] ?? value;
+  // « Niveau 3 – Approfondissement », not « 3 » (the words depend on the kind of subject).
+  if (field === 'level') return levelTextOf(context.subjectKind, value) ?? String(value);
+  if (field === 'kind' && context.scope === 'subjects' && typeof value === 'string') return KIND_LABELS[value as SubjectKind] ?? value;
   if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
   if (Array.isArray(value)) return value.length ? value.map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(', ') : '(aucun)';
   if (typeof value === 'object') {
