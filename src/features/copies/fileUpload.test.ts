@@ -87,7 +87,10 @@ describe('sending files to the simulated storage', () => {
   });
 
   it('sends each file with its preview and reports the ones refused', async () => {
-    const store = createPgliteFiles(db, { id: A, email: 'a@example.test' });
+    const pglite = createPgliteFiles(db, { id: A, email: 'a@example.test' });
+    // The type of each Blob sent (the real client sends it as the type of the form part).
+    const types: string[] = [];
+    const store = { ...pglite, upload: (path: string, body: Blob, type: string) => (types.push(body.type), pglite.upload(path, body, type)) };
     let n = 0;
     const progress: string[] = [];
     const report = await sendFiles(
@@ -96,6 +99,7 @@ describe('sending files to the simulated storage', () => {
       [
         { name: 'IMG_0001.jpg', type: 'image/jpeg', body: new Blob([new Uint8Array(500)]), thumb: new Blob([new Uint8Array(50)]) },
         { name: 'énorme.pdf', type: 'application/pdf', body: new Blob([new Uint8Array(MAX_FILE_BYTES + 1)]) },
+        // Chosen on a phone without a type: sent as a PDF all the same.
         { name: 'sujet.pdf', type: 'application/pdf', body: new Blob([new Uint8Array(800)]) },
       ],
       (done, total) => progress.push(`${done}/${total}`),
@@ -107,6 +111,7 @@ describe('sending files to the simulated storage', () => {
     ]);
     expect(report.errors).toEqual(['« énorme.pdf » : Fichier refusé par le serveur : il dépasse 10 Mo. Réduis-le ou envoie des photos à la place.']);
     expect(progress).toEqual(['0/3', '1/3', '2/3', '3/3']);
+    expect(types).toEqual(['image/jpeg', 'image/jpeg', 'application/pdf', 'application/pdf']);
     const names = (await db.query<{ name: string }>('select name from storage.objects order by name')).rows.map((r) => r.name);
     expect(names).toEqual([`${A}/c-1/f1`, `${A}/c-1/f1.thumb.jpg`, `${A}/c-1/f3`]);
   });

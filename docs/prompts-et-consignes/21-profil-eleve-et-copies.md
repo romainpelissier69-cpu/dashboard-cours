@@ -50,15 +50,16 @@ ne casse.
 
 ## 4. Ce qu'il faut vérifier sur l'iPhone
 
-Page d'une matière → carte du prof → onglet **« Mon profil »** et carte **« Copies et sujets »**.
+Page d'une matière → carte du prof, onglets **« Prof »** et **« Mon profil »**, puis carte **« Copies et sujets »**
+(filtres Tout, Copies, Sujets).
 
 1. **Mon profil** : ajoute deux points forts et deux points faibles, enregistre. Ils restent après fermeture de l'app.
 2. **Ajouter une copie avec l'appareil photo** : « Ajouter » → « Prendre une photo » → photographie une feuille
    → titre, date, note (par exemple 14,5 sur 20) → Enregistrer. La miniature apparaît dans la liste.
 3. **Ajouter depuis la photothèque** et **un PDF** (« Choisir un fichier » → Fichiers, par exemple un document
    numérisé avec l'app Notes). Le message des limites est affiché **avant** de choisir.
-4. **Plein écran** : touche une copie → les photos s'ouvrent en grand ; pince pour zoomer, « Suivante » pour la
-   page suivante ; un PDF s'ouvre dans la visionneuse de l'iPhone.
+4. **Plein écran** : ouvre une copie → touche une miniature (ou « Plein écran ») : les pages s'affichent en grand,
+   l'une sous l'autre ; pince pour zoomer ; un PDF s'ouvre dans la visionneuse de l'iPhone (« Ouvrir le PDF »).
 5. **Copie de référence anonymisée** (dans l'onglet « Prof ») : cache le nom (pouce, recadrage dans Photos ou
    feutre) **avant** la photo. L'app demande de cocher « J'ai masqué le nom de l'élève » avant l'envoi : elle ne
    peut pas lire l'image, c'est toi qui vérifies.
@@ -69,8 +70,8 @@ Page d'une matière → carte du prof → onglet **« Mon profil »** et carte *
 
 ## Limites à connaître
 
-- **Par fichier** : photos réduites automatiquement (environ 0,5 Mo, 2 048 pixels de large au plus, la position
-  GPS cachée dans la photo disparaît) ; PDF de **10 Mo au plus** ; **20 fichiers** au plus par copie.
+- **Par fichier** : photos réduites automatiquement (environ 0,1 à 0,5 Mo, 2 048 pixels de côté au plus, la
+  position GPS cachée dans la photo disparaît) ; PDF de **10 Mo au plus** ; **20 fichiers** au plus par copie.
 - **Formule gratuite de Supabase** : **1 Go** de fichiers pour tout le projet (toi et tes amis), soit environ
   2 000 photos ; **5 Go** de téléchargements par mois. Paramètres → Stockage affiche la place prise par tes fichiers.
 - **Sans compte connecté**, ou si le script n'a pas été exécuté : le texte de la copie marche, l'envoi de fichiers

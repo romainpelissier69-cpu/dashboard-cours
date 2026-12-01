@@ -141,12 +141,15 @@ export async function sendFiles(
       errors.push(`« ${file.name} » : type de fichier refusé.`);
     } else {
       const path = `${folder}/${makeName(file.type)}`;
-      const result = await store.upload(path, file.body, file.type);
+      // The client sends the bytes as a form part whose type is the Blob's own: a PDF chosen without a type
+      // (possible on a phone) would be refused by the bucket, so the type is always set.
+      const body = file.body.type === file.type ? file.body : new Blob([file.body], { type: file.type });
+      const result = await store.upload(path, body, file.type);
       if (!result.ok) {
         errors.push(`« ${file.name} » : ${result.error.message}`);
       } else {
-        const thumbSent = file.thumb ? (await store.upload(thumbPath(path), file.thumb, 'image/jpeg')).ok : false;
-        sent.push({ path, name: (file.name.trim() || 'fichier').slice(0, 200), type: file.type, size: file.body.size, ...(thumbSent ? { thumb: true as const } : {}) });
+        const thumbSent = file.thumb ? (await store.upload(thumbPath(path), new Blob([file.thumb], { type: 'image/jpeg' }), 'image/jpeg')).ok : false;
+        sent.push({ path, name: (file.name.trim() || 'fichier').slice(0, 200), type: file.type, size: body.size, ...(thumbSent ? { thumb: true as const } : {}) });
       }
     }
     done += 1;

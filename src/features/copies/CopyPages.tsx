@@ -134,27 +134,29 @@ function FilesSection({ copy, onAdd }: { copy: Copy; onAdd: () => void }) {
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {files.map((file, index) => (
-            <li key={file.path} className="relative flex flex-col gap-1">
-              <button
-                id={`copy-file-${index}`}
-                type="button"
-                className="fx-press w-fit rounded-control"
-                onClick={() => openReader(`/copies/${copy.id}/plein-ecran?f=${index}`, `copy-file-${index}`)}
-                aria-label={`Ouvrir en plein écran : ${file.name}`}
-              >
-                <CopyThumb file={file} url={file.thumb ? urls[thumbPath(file.path)] : undefined} size="lg" />
-              </button>
+            <li key={file.path} className="flex min-w-0 flex-col gap-1">
+              <div className="relative w-fit">
+                <button
+                  id={`copy-file-${index}`}
+                  type="button"
+                  className="fx-press rounded-control"
+                  onClick={() => openReader(`/copies/${copy.id}/plein-ecran?f=${index}`, `copy-file-${index}`)}
+                  aria-label={`Ouvrir en plein écran : ${file.name}`}
+                >
+                  <CopyThumb file={file} url={file.thumb ? urls[thumbPath(file.path)] : undefined} size="lg" />
+                </button>
+                <button
+                  type="button"
+                  className="fx-press absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface/90 text-muted hover:text-text"
+                  onClick={() => setRemoving(file)}
+                  aria-label={`Retirer ${file.name}`}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
               <span className="truncate text-xs text-muted">
                 {file.name} · {formatBytes(file.size)}
               </span>
-              <Button
-                variant="ghost"
-                className="absolute right-0 top-0 min-h-10 min-w-10 bg-surface/80"
-                onClick={() => setRemoving(file)}
-                aria-label={`Retirer ${file.name}`}
-              >
-                <X size={14} aria-hidden="true" />
-              </Button>
             </li>
           ))}
         </ul>
@@ -245,7 +247,7 @@ export function CopyPage() {
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 lg:order-1">
             <FilesSection copy={copy} onAdd={() => setEditing(true)} />
             <Card aria-labelledby="copy-analysis-title">
               <h2 id="copy-analysis-title" className="mb-3 text-heading text-brand">
@@ -261,7 +263,8 @@ export function CopyPage() {
               )}
             </Card>
           </div>
-          <Card aria-labelledby="copy-details-title" className="self-start">
+          {/* First on a phone (the grade), in the side column on a computer. */}
+          <Card aria-labelledby="copy-details-title" className="-order-1 self-start lg:order-2">
             <h2 id="copy-details-title" className="mb-3 text-heading text-brand">
               Détails
             </h2>

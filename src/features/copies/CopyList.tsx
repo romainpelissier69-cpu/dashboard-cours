@@ -54,7 +54,7 @@ function CopyRows({ copies }: { copies: Copy[] }) {
 const FILTERS: { id: 'all' | CopyKind; label: string }[] = [
   { id: 'all', label: 'Tout' },
   { id: 'copie', label: 'Copies' },
-  { id: 'entrainement', label: 'Entraînements' },
+  { id: 'entrainement', label: 'Sujets' },
 ];
 
 /** « Copies et sujets » of a subject: graded copies and practice exams. */
