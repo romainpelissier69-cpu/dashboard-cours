@@ -310,6 +310,94 @@ export const studySessionSchema = z
     path: ['type'],
   });
 
+/**
+ * The student's own profile in a subject (P2-M23), next to the teacher's: one per subject, with the id
+ * `profil-<subjectId>` ({@link studentProfileId}) so that two devices creating it never make two.
+ */
+export const studentProfileSchema = z.strictObject({
+  id: idSchema,
+  subjectId: idSchema,
+  strengths: z.array(z.string().max(500, 'Texte trop long')).max(50, '50 points au plus'),
+  weaknesses: z.array(z.string().max(500, 'Texte trop long')).max(50, '50 points au plus'),
+  /** Free notes, in Markdown. */
+  notesMd: z.string().max(20000, 'Texte trop long'),
+  updatedAt: dateSchema,
+});
+
+/** Id of the student profile of a subject (deterministic: one per subject, merged by id). */
+export function studentProfileId(subjectId: string): string {
+  return `profil-${subjectId}`.slice(0, 160);
+}
+
+/**
+ * Kind of scanned paper (P2-M23): a graded test of the student (`copie`), a practice exam done and corrected
+ * (`entrainement`), or a reference copy of a very good student (`reference`, shown in the teacher's profile, anonymized).
+ */
+export const COPY_KINDS = ['copie', 'entrainement', 'reference'] as const;
+export const copyKindSchema = z.enum(COPY_KINDS);
+
+/** Files accepted on the server (photos are turned into JPEG in the browser before they are sent). */
+export const FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const;
+export const fileTypeSchema = z.enum(FILE_TYPES);
+/** Largest file accepted, same value as the bucket of docs/supabase/002-copies-storage.sql. */
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILES_PER_COPY = 20;
+
+/** Safe segment of a file path: letters, digits, dot, dash, underscore; never « . » or « .. ». */
+const PATH_SEGMENT = '[A-Za-z0-9_-][A-Za-z0-9._-]{0,119}';
+
+/**
+ * Reference to a file stored online (P2-M23): never its content. `path` is `<folder>/<file>` inside the
+ * account's own folder of the bucket (the account id is added when the file is read, never stored).
+ */
+export const fileRefSchema = z.strictObject({
+  path: z.string().regex(new RegExp(`^${PATH_SEGMENT}/${PATH_SEGMENT}$`), 'Chemin de fichier invalide'),
+  /** Name of the file when it was chosen (shown only). */
+  name: z.string().trim().min(1, 'Champ obligatoire').max(200, 'Texte trop long'),
+  type: fileTypeSchema,
+  /** Size in bytes, as sent. */
+  size: z.number().int('Nombre entier attendu').min(1).max(MAX_FILE_BYTES, 'Fichier trop gros (10 Mo au plus)'),
+  /** A small preview exists next to the file (`<path without extension>.thumb.jpg`). */
+  thumb: z.literal(true).optional(),
+});
+
+/** A grade on a scale, e.g. 14.5 out of 20 (P2-M23): recorded only, averages come with P2-M10. */
+export const gradeSchema = z
+  .strictObject({
+    value: z.number().min(0, 'La note ne peut pas être négative').max(1000),
+    outOf: z.number().positive('Le barème doit être positif').max(1000),
+  })
+  .refine((g) => g.value <= g.outOf, { message: 'La note dépasse le barème', path: ['value'] });
+
+export const copySchema = z
+  .strictObject({
+    id: idSchema,
+    subjectId: idSchema,
+    kind: copyKindSchema,
+    title: nameSchema,
+    /** Day of the test (or of the practice exam). */
+    date: dateSchema,
+    grade: gradeSchema.optional(),
+    /** Coefficient of the grade (absent = 1), for the averages of P2-M10. */
+    coef: z.number().positive('Le coefficient doit être positif').max(100).optional(),
+    /** The deadline (DS, evaluation…) this copy comes from. */
+    deadlineId: idSchema.optional(),
+    chapterIds: z.array(idSchema).optional(),
+    /** Analysis in Markdown (for a reference copy: what it does well, what to take from it). */
+    analysisMd: z.string().max(20000, 'Texte trop long'),
+    files: z.array(fileRefSchema).max(MAX_FILES_PER_COPY, `${MAX_FILES_PER_COPY} fichiers au plus`).optional(),
+    /** A reference copy: the student confirmed the name was hidden before sending its files. */
+    anonymized: z.literal(true).optional(),
+  })
+  .refine((c) => new Set((c.files ?? []).map((f) => f.path)).size === (c.files ?? []).length, {
+    message: 'Le même fichier apparaît deux fois',
+    path: ['files'],
+  })
+  .refine((c) => c.kind !== 'reference' || !c.files?.length || c.anonymized === true, {
+    message: 'Une copie de référence avec des fichiers doit être anonymisée (anonymized: true)',
+    path: ['anonymized'],
+  });
+
 export type Subject = z.infer<typeof subjectSchema>;
 export type SubjectKind = z.infer<typeof subjectKindSchema>;
 export type Level = z.infer<typeof levelSchema>;
@@ -333,6 +421,12 @@ export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 export type JournalEntry = z.infer<typeof journalEntrySchema>;
 export type StudyType = z.infer<typeof studyTypeSchema>;
 export type StudySession = z.infer<typeof studySessionSchema>;
+export type StudentProfile = z.infer<typeof studentProfileSchema>;
+export type CopyKind = z.infer<typeof copyKindSchema>;
+export type FileType = z.infer<typeof fileTypeSchema>;
+export type FileRef = z.infer<typeof fileRefSchema>;
+export type Grade = z.infer<typeof gradeSchema>;
+export type Copy = z.infer<typeof copySchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

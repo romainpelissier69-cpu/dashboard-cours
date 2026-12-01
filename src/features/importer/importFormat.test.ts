@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../lib/schemas';
-import { makeChapter, makeData, makeDeadline, makeFiche, makeSession, makeSubject, makeTeacher } from '../../test/fixtures';
+import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeSession, makeStudentProfile, makeSubject, makeTeacher } from '../../test/fixtures';
 import {
   hasBrokenFormula,
   applyImport,
@@ -238,6 +238,78 @@ describe('study sessions (P2-M18)', () => {
       'Session « session-1 » : fiche « x » introuvable',
       'Session « s2 » : matière « histoire » introuvable',
       'Session « s2 » : chapitre « y » introuvable',
+    ]);
+  });
+});
+
+describe('student profile and copies (P2-M23)', () => {
+  const photo = { path: 'c-1/p1.jpg', name: 'IMG_0001.jpg', type: 'image/jpeg' as const, size: 480_000, thumb: true as const };
+  const data = makeData({
+    subjects: [makeSubject()],
+    deadlines: [makeDeadline()],
+    chapters: [makeChapter()],
+    studentProfiles: [makeStudentProfile()],
+    copies: [
+      makeCopy({ grade: { value: 14.5, outOf: 20 }, coef: 2, deadlineId: 'ds-1', chapterIds: ['ch-1'], files: [photo] }),
+      makeCopy({ id: 'ref-1', kind: 'reference', title: 'Copie à 19', files: [{ ...photo, path: 'r-1/p1.jpg' }], anonymized: true }),
+    ],
+  });
+  const block = (content: object) => JSON.stringify({ format: 'dashboard-import', version: 1, ...content });
+
+  it('survive an export followed by an import', () => {
+    const parsed = parseImport(JSON.stringify(buildExport(data, '2026-12-01T20:00:00.000Z')));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    const restored = applyImport(makeData(), parsed.payload);
+    expect(restored.studentProfiles).toEqual(data.studentProfiles);
+    expect(restored.copies).toEqual(data.copies);
+  });
+
+  it('accepts an old export without these lists (version 12 and before)', () => {
+    const parsed = parseImport(block({ subjects: [makeSubject()] }));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    expect(applyImport(makeData(), parsed.payload)).toMatchObject({ studentProfiles: [], copies: [] });
+  });
+
+  it('keeps the files of a copy when Claude updates its analysis without listing them', () => {
+    const parsed = parseImport(block({ copies: [makeCopy({ id: 'ref-1', kind: 'reference', title: 'Copie à 19', analysisMd: 'Plan en 3 parties' })] }));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    const ref = applyImport(data, parsed.payload).copies.find((c) => c.id === 'ref-1');
+    expect(ref).toMatchObject({ analysisMd: 'Plan en 3 parties', files: [{ path: 'r-1/p1.jpg' }], anonymized: true });
+  });
+
+  it('replaces the profile of a subject whatever the id Claude gave it (one profile per subject)', () => {
+    const parsed = parseImport(block({ studentProfiles: [makeStudentProfile({ id: 'autre-id', strengths: ['Plan'] })] }));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    const next = applyImport(data, parsed.payload);
+    expect(next.studentProfiles).toEqual([makeStudentProfile({ strengths: ['Plan'] })]);
+    expect(checkReferences(next)).toEqual([]);
+  });
+
+  it('refuses two profiles for one subject, a grade above its scale, a strange file path or a reference not anonymized', () => {
+    const twice = parseImport(block({ studentProfiles: [makeStudentProfile(), makeStudentProfile({ id: 'p2' })] }));
+    expect(twice.ok ? [] : twice.errors).toEqual([
+      'Mon profil n°2 « p2 » › matière (subjectId) : Un seul profil par matière : « histoire » en a déjà un (studentProfiles[1].subjectId)',
+    ]);
+    const above = parseImport(block({ copies: [makeCopy({ grade: { value: 21, outOf: 20 } })] }));
+    expect(above.ok ? [] : above.errors).toEqual(['Copie n°1 « DS n°2 » › note › note obtenue : La note dépasse le barème (copies[0].grade.value)']);
+    for (const path of ['../x/p.jpg', 'c-1/../../p.jpg', 'p.jpg', '/c-1/p.jpg', 'a/b/c.jpg', 'c 1/p.jpg']) {
+      expect(parseImport(block({ copies: [makeCopy({ files: [{ ...photo, path }] })] })).ok, path).toBe(false);
+    }
+    const big = parseImport(block({ copies: [makeCopy({ files: [{ ...photo, size: 11 * 1024 * 1024 }] })] }));
+    expect(big.ok ? [] : big.errors).toEqual(['Copie n°1 « DS n°2 » › fichiers › n°1 › taille : Fichier trop gros (10 Mo au plus) (copies[0].files[0].size)']);
+    const named = parseImport(block({ copies: [makeCopy({ kind: 'reference', files: [photo] })] }));
+    expect(named.ok ? [] : named.errors).toEqual([
+      'Copie n°1 « DS n°2 » › anonymisée : Une copie de référence avec des fichiers doit être anonymisée (anonymized: true) (copies[0].anonymized)',
+    ]);
+  });
+
+  it('flags a copy or a profile whose subject, deadline or chapter is unknown', () => {
+    const broken = makeData({ studentProfiles: [makeStudentProfile()], copies: [makeCopy({ deadlineId: 'x', chapterIds: ['y'] })] });
+    expect(checkReferences(broken)).toEqual([
+      'Profil « profil-histoire » : matière « histoire » introuvable',
+      'Copie « DS n°2 » : matière « histoire » introuvable',
+      'Copie « DS n°2 » : échéance « x » introuvable',
+      'Copie « DS n°2 » : chapitre « y » introuvable',
     ]);
   });
 });

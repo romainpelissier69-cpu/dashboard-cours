@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeChapter, makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../../test/fixtures';
+import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeStudentProfile, makeSubject, makeTeacher } from '../../test/fixtures';
 import { buildChatContext, CONTEXT_FICHE_LIMIT } from './chatContext';
 
 describe('buildChatContext — mastery levels (P2-M19)', () => {
@@ -71,5 +71,42 @@ describe('buildChatContext', () => {
       fiches: Array.from({ length: CONTEXT_FICHE_LIMIT + 5 }, (_, i) => makeFiche({ id: `f${i}` })),
     });
     expect(buildChatContext(many, '2026-11-18')).toContain('- … et 5 fiches plus anciennes');
+  });
+});
+
+describe('buildChatContext — profile and copies (P2-M23)', () => {
+  it('gives the profile and each copy as text, never a file name or path', () => {
+    const data = makeData({
+      subjects: [makeSubject()],
+      studentProfiles: [makeStudentProfile({ strengths: ['Introduction', 'Dates'], weaknesses: [] })],
+      copies: [
+        makeCopy({
+          grade: { value: 13.5, outOf: 20 },
+          coef: 2,
+          deadlineId: 'ds-1',
+          analysisMd: '## Croquis\n- légende en vrac',
+          files: [{ path: 'c-1/p1.jpg', name: 'IMG_0001.jpg', type: 'image/jpeg', size: 400_000 }],
+        }),
+        makeCopy({ id: 'ref', kind: 'reference', title: 'Copie à 19', date: '2026-11-20' }),
+      ],
+    });
+    const text = buildChatContext(data, '2026-12-01');
+    expect(text).not.toContain('IMG_0001');
+    expect(text).not.toContain('c-1/p1.jpg');
+    const lines = text.split('\n');
+    const start = lines.indexOf('Mon profil par matière (studentProfiles, un seul par matière) :');
+    expect(lines.slice(start, start + 11)).toEqual([
+      'Mon profil par matière (studentProfiles, un seul par matière) :',
+      '- profil-histoire (Histoire, mis à jour le 2026-12-01)',
+      '  points forts : Introduction ; Dates',
+      '  points faibles : (aucun)',
+      '',
+      'Copies (copies ; les fichiers restent dans l’app, tu ne les vois pas), les plus récentes d’abord :',
+      '- copie-1 : DS n°2 (Copie, histoire, 2026-11-24, note 13,5/20, coef. 2, échéance : ds-1, 1 fichier)',
+      '  analyse : ## Croquis - légende en vrac',
+      '- ref : Copie à 19 (Copie de référence, histoire, 2026-11-20, pas de note, 0 fichier)',
+      '  analyse : (à écrire)',
+      '',
+    ]);
   });
 });

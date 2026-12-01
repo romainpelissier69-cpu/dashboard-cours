@@ -1,0 +1,36 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-12-08T21:00:00+01:00",
+  "studentProfiles": [
+    {
+      "id": "profil-exemple-histoire",
+      "subjectId": "exemple-histoire",
+      "strengths": ["Introduction avec une vraie problématique", "Dates clés du Japon connues"],
+      "weaknesses": ["Croquis sans légende organisée", "Conclusion trop courte"],
+      "notesMd": "## À travailler\n- Construire la légende du croquis **avant** de dessiner.\n- Garder 10 min pour la conclusion.",
+      "updatedAt": "2026-12-08"
+    }
+  ],
+  "copies": [
+    {
+      "id": "exemple-copie-ds-histoire-2026-12-07",
+      "subjectId": "exemple-histoire",
+      "kind": "copie",
+      "title": "DS n°3 – Le Japon",
+      "date": "2026-12-07",
+      "grade": { "value": 13.5, "outOf": 20 },
+      "coef": 2,
+      "deadlineId": "exemple-ds-histoire-2026-12-07",
+      "analysisMd": "## Ce qui a marché\n- Problématique claire.\n\n## Ce qui a coûté des points\n- Croquis : légende en vrac (-3).\n- Conclusion sans ouverture (-1)."
+    },
+    {
+      "id": "exemple-reference-histoire-croquis",
+      "subjectId": "exemple-histoire",
+      "kind": "reference",
+      "title": "Croquis noté 19/20 (copie de référence)",
+      "date": "2026-12-07",
+      "analysisMd": "## Ce qu'elle réussit\n- Légende en trois parties, du général au détail.\n\n## Ce dont m'inspirer\n- Un titre de croquis qui répond au sujet."
+    }
+  ]
+}

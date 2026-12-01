@@ -3,12 +3,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
   BusySlot,
   Chapter,
+  Copy,
   Deadline,
   Fiche,
   ManualBlock,
   RevisionTask,
   Settings,
   StudySession,
+  StudentProfile,
   Subject,
   TeacherProfile,
 } from '../lib/schemas';
@@ -41,6 +43,12 @@ type Actions = {
   /** Adds or corrects a study session (timer or manual entry, P2-M18). */
   upsertStudySession: (session: StudySession) => void;
   deleteStudySession: (sessionId: string) => void;
+  /** The student's own profile in a subject (P2-M23). */
+  upsertStudentProfile: (profile: StudentProfile) => void;
+  deleteStudentProfile: (profileId: string) => void;
+  /** Scanned copies, practice exams and reference copies (P2-M23). */
+  upsertCopy: (copy: Copy) => void;
+  deleteCopy: (copyId: string) => void;
   markExported: (date: string) => void;
   importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
   /**
@@ -79,6 +87,8 @@ export function pickData(state: AppData): AppData {
     events: state.events,
     journal: state.journal,
     studySessions: state.studySessions,
+    studentProfiles: state.studentProfiles,
+    copies: state.copies,
     settings: state.settings,
   };
 }
@@ -125,6 +135,10 @@ export const useAppStore = create<AppState>()(
         updateSettings: (patch) => apply((d) => ops.updateSettings(d, patch)),
         upsertStudySession: (session) => apply((d) => ops.upsertStudySession(d, session)),
         deleteStudySession: (id) => apply((d) => ops.deleteStudySession(d, id)),
+        upsertStudentProfile: (profile) => apply((d) => ops.upsertStudentProfile(d, profile)),
+        deleteStudentProfile: (id) => apply((d) => ops.deleteStudentProfile(d, id)),
+        upsertCopy: (copy) => apply((d) => ops.upsertCopy(d, copy)),
+        deleteCopy: (id) => apply((d) => ops.deleteCopy(d, id)),
         markExported: (date) => apply((d) => ops.updateSettings(d, { lastExportAt: date })),
         importPayload: (payload, options) => apply((d) => applyImport(d, payload, options)),
       };

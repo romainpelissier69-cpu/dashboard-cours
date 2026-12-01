@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../lib/schemas';
-import { makeChapter, makeData, makeDeadline, makeFiche, makeSession, makeSubject, makeTeacher } from '../test/fixtures';
+import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeSession, makeStudentProfile, makeSubject, makeTeacher } from '../test/fixtures';
 import { createEmptyData } from './data';
 import { reviewCount } from '../features/revisions/revisions';
 import { migrate, SCHEMA_VERSION, STORAGE_KEY } from './migrations';
@@ -31,7 +31,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(12);
+    expect(SCHEMA_VERSION).toBe(13);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -53,6 +53,8 @@ describe('migrate', () => {
     expect(result.journal).toEqual([]);
     expect(result.chapters).toEqual([]);
     expect(result.studySessions).toEqual([]);
+    expect(result.studentProfiles).toEqual([]);
+    expect(result.copies).toEqual([]);
   });
 
   it('migrates version 7 data to version 8: chapters start empty, fiches and sessions are untouched', () => {
@@ -140,7 +142,7 @@ describe('migrate', () => {
     expect(result.fiches).toEqual(v10.fiches);
     expect(result.studySessions).toEqual(v10.studySessions);
     expect(result.studySessions[0]).not.toHaveProperty('level');
-    expect(SCHEMA_VERSION).toBe(12);
+    expect(SCHEMA_VERSION).toBe(13);
   });
 
   it('keeps the kind, the level and the practice rating of version 11 data', () => {
@@ -164,7 +166,34 @@ describe('migrate', () => {
     ];
     const result = migrate({ deadlines, settings: { ...DEFAULT_SETTINGS } }, 11);
     expect(result.deadlines).toEqual(deadlines);
-    expect(SCHEMA_VERSION).toBe(12);
+    expect(SCHEMA_VERSION).toBe(13);
+  });
+
+  it('migrates version 12 data to version 13: profiles and copies start empty, nothing else changes', () => {
+    const v12 = {
+      subjects: [makeSubject({ kind: 'litteraire' })],
+      teachers: [makeTeacher()],
+      deadlines: [makeDeadline({ type: 'evaluation' })],
+      studySessions: [makeSession()],
+      settings: { ...DEFAULT_SETTINGS },
+    };
+    const result = migrate(v12, 12);
+    expect(result.subjects).toEqual(v12.subjects);
+    expect(result.teachers).toEqual(v12.teachers);
+    expect(result.deadlines).toEqual(v12.deadlines);
+    expect(result.studySessions).toEqual(v12.studySessions);
+    expect(result.studentProfiles).toEqual([]);
+    expect(result.copies).toEqual([]);
+  });
+
+  it('keeps the profiles and copies of version 13 data', () => {
+    const studentProfiles = [makeStudentProfile()];
+    const copies = [
+      makeCopy({ grade: { value: 14.5, outOf: 20 }, coef: 2, files: [{ path: 'c-1/p1.jpg', name: 'IMG_0001.jpg', type: 'image/jpeg', size: 480000, thumb: true }] }),
+    ];
+    const result = migrate({ studentProfiles, copies }, 13);
+    expect(result.studentProfiles).toEqual(studentProfiles);
+    expect(result.copies).toEqual(copies);
   });
 
   it('keeps an evaluation of version 12 data', () => {
@@ -320,6 +349,41 @@ describe('operations', () => {
     expect(unchecked.revisionTasks.find((t) => t.id === 't1')?.done).toBe(false);
     expect(unchecked.fiches.find((f) => f.id === 'fiche-1')?.lastReviewedAt).toBe('2026-11-18');
     expect(ops.setTaskDone(base, 'unknown', true, '2026-11-18')).toBe(base);
+  });
+});
+
+describe('student profiles and copies (P2-M23)', () => {
+  const data = makeData({
+    subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths' })],
+    chapters: [makeChapter({ id: 'ch-1' }), makeChapter({ id: 'ch-2' })],
+    deadlines: [makeDeadline()],
+    studentProfiles: [makeStudentProfile(), makeStudentProfile({ id: 'profil-maths', subjectId: 'maths' })],
+    copies: [
+      makeCopy({ deadlineId: 'ds-1', chapterIds: ['ch-1', 'ch-2'] }),
+      makeCopy({ id: 'copie-maths', subjectId: 'maths', kind: 'entrainement' }),
+    ],
+  });
+
+  it('deletes the profile and the copies of a deleted subject', () => {
+    const next = ops.deleteSubject(data, 'histoire');
+    expect(next.studentProfiles.map((p) => p.id)).toEqual(['profil-maths']);
+    expect(next.copies.map((c) => c.id)).toEqual(['copie-maths']);
+  });
+
+  it('keeps a copy whose deadline or chapter is deleted, without the link', () => {
+    const withoutDs = ops.deleteDeadline(data, 'ds-1');
+    expect(withoutDs.copies[0]).not.toHaveProperty('deadlineId');
+    expect(withoutDs.copies[0].chapterIds).toEqual(['ch-1', 'ch-2']);
+    expect(ops.deleteChapter(data, 'ch-1').copies[0].chapterIds).toEqual(['ch-2']);
+  });
+
+  it('adds, corrects and deletes copies and profiles', () => {
+    const corrected = ops.upsertCopy(data, makeCopy({ grade: { value: 12, outOf: 20 } }));
+    expect(corrected.copies).toHaveLength(2);
+    expect(corrected.copies[0].grade).toEqual({ value: 12, outOf: 20 });
+    expect(ops.deleteCopy(data, 'copie-1').copies.map((c) => c.id)).toEqual(['copie-maths']);
+    expect(ops.upsertStudentProfile(data, makeStudentProfile({ strengths: [] })).studentProfiles[0].strengths).toEqual([]);
+    expect(ops.deleteStudentProfile(data, 'profil-histoire').studentProfiles).toHaveLength(1);
   });
 });
 

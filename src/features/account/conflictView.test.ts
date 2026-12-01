@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeChapter, makeData, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
+import { makeChapter, makeCopy, makeData, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import * as ops from '../../store/operations';
 import { choiceLabels, conflictReason, conflictSubjectKind, conflictTitle, fieldLabel, fieldsToShow, formatValue } from './conflictView';
 import { describePhase, indicatorView } from './syncStatusText';
@@ -110,5 +110,20 @@ describe('indicator and status sentence', () => {
     const withNote = ops.upsertStudySession(start, { ...exam, level: 3, note: 'Forme bien' });
     const [deleted] = mergeData(start, ops.deleteStudySession(start, 's'), withNote).conflicts;
     expect(fieldsToShow(deleted!)).toEqual(['date', 'durationMin', 'type', 'level', 'note']);
+  });
+});
+
+describe('conflict texts — copies (P2-M23)', () => {
+  it('words the grade, the kind and the files of a copy, never their path', () => {
+    const file = { path: 'c-1/p1.jpg', name: 'IMG_0001.jpg', type: 'image/jpeg' as const, size: 400_000 };
+    expect(formatValue('grade', { value: 14.5, outOf: 20 })).toBe('14,5/20');
+    expect(formatValue('kind', 'reference', { scope: 'copies' })).toBe('Copie de référence');
+    expect(formatValue('files', [file])).toBe('IMG_0001.jpg');
+    expect(fieldLabel('kind', 'copies')).toBe('Type de copie');
+    expect(fieldLabel('analysisMd')).toBe('Analyse');
+    const start = makeData({ subjects: [makeSubject()], copies: [makeCopy({ files: [file], analysisMd: 'v1' })] });
+    const [deleted] = mergeData(start, ops.deleteCopy(start, 'copie-1'), ops.upsertCopy(start, makeCopy({ files: [file], analysisMd: 'v2' }))).conflicts;
+    expect(conflictTitle(deleted!)).toBe('Copie « DS n°2 »');
+    expect(fieldsToShow(deleted!)).toEqual(['title', 'date', 'kind', 'files', 'analysisMd']);
   });
 });

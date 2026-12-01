@@ -4,7 +4,7 @@
 // ever dropped silently: until a conflict is settled, this browser keeps its version and the account
 // keeps its own.
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
-import { withoutTarget } from '../../store/operations';
+import { withoutDeadline, withoutTarget } from '../../store/operations';
 import { stableStringify } from '../importer/importFormat';
 
 /** Any item of a collection (or the settings, seen as one item). */
@@ -58,6 +58,8 @@ const SET_FIELDS: Partial<Record<MergeScope, readonly string[]>> = {
   fiches: ['tags', 'reviewedOn'],
   chapters: ['reviewedOn'],
   deadlines: ['ficheIds', 'chapterIds'],
+  // P2-M23: two devices adding a photo each to the same copy keep both; a file removed on one side goes.
+  copies: ['files', 'chapterIds'],
 };
 
 /** Dates where the latest one is right whatever the side (« révisée le », « mis à jour le »). */
@@ -65,6 +67,7 @@ const LATEST_FIELDS: Partial<Record<MergeScope, readonly string[]>> = {
   fiches: ['lastReviewedAt'],
   chapters: ['lastReviewedAt'],
   teachers: ['updatedAt'],
+  studentProfiles: ['updatedAt'],
 };
 
 /** Describes this browser only: never compared, never a conflict (the local value is kept). */
@@ -197,7 +200,15 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   const subjectIds = new Set(next.subjects.map((s) => s.id));
   const restored: Item[] = [];
   // A subject deleted on one side and still used on the other (e.g. a fiche added meanwhile) is kept.
-  const needed = [...next.teachers, ...next.chapters, ...next.fiches, ...next.deadlines, ...next.studySessions].map((item) => item.subjectId);
+  const needed = [
+    ...next.teachers,
+    ...next.chapters,
+    ...next.fiches,
+    ...next.deadlines,
+    ...next.studySessions,
+    ...next.studentProfiles,
+    ...next.copies,
+  ].map((item) => item.subjectId);
   for (const subjectId of needed) {
     if (subjectIds.has(subjectId)) continue;
     const found = sources.map((source) => source.subjects.find((s) => s.id === subjectId)).find(Boolean);
@@ -211,6 +222,8 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   next.fiches = next.fiches.filter((f) => subjectIds.has(f.subjectId));
   next.deadlines = next.deadlines.filter((d) => subjectIds.has(d.subjectId));
   next.studySessions = next.studySessions.filter((session) => subjectIds.has(session.subjectId));
+  next.studentProfiles = next.studentProfiles.filter((p) => subjectIds.has(p.subjectId));
+  next.copies = next.copies.filter((c) => subjectIds.has(c.subjectId));
 
   // Optional links are cleared, as a deletion does it.
   const teacherIds = new Set(next.teachers.map((t) => t.id));
@@ -246,6 +259,18 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
       ? withoutTarget(session)
       : session,
   );
+  // A copy keeps its grade and files when its deadline or a chapter is gone (P2-M23), as the deletions do.
+  const liveDeadlineIds = new Set(next.deadlines.map((d) => d.id));
+  next.copies = next.copies.map((copy) => {
+    let result = copy;
+    if (result.deadlineId !== undefined && !liveDeadlineIds.has(result.deadlineId)) result = withoutDeadline(result);
+    if (result.chapterIds && result.chapterIds.some((id) => !chapterIds.has(id)))
+      result = { ...result, chapterIds: result.chapterIds.filter((id) => chapterIds.has(id)) };
+    return result;
+  });
+  // Two devices that each created the profile of a subject under another id (imported): the first one stays.
+  const profiled = new Set<string>();
+  next.studentProfiles = next.studentProfiles.filter((p) => !profiled.has(p.subjectId) && profiled.add(p.subjectId));
   next.busySlots = next.busySlots.map(dropSubject);
   next.events = next.events.map(dropSubject);
 

@@ -1,4 +1,4 @@
-import type { Chapter, Deadline, Fiche, StudySession, Subject, TeacherProfile } from '../lib/schemas';
+import type { Chapter, Deadline, Fiche, StudySession, Subject, TeacherProfile, Copy, StudentProfile } from '../lib/schemas';
 import { createEmptyData, type AppData } from '../store/data';
 
 export function makeSubject(overrides: Partial<Subject> = {}): Subject {
@@ -50,6 +50,14 @@ export function makeDeadline(overrides: Partial<Deadline> = {}): Deadline {
 
 export function makeSession(overrides: Partial<StudySession> = {}): StudySession {
   return { id: 'session-1', date: '2026-11-30', start: '18:00', durationMin: 30, subjectId: 'histoire', type: 'cours', ...overrides };
+}
+
+export function makeStudentProfile(overrides: Partial<StudentProfile> = {}): StudentProfile {
+  return { id: 'profil-histoire', subjectId: 'histoire', strengths: ['Introduction'], weaknesses: ['Croquis'], notesMd: '', updatedAt: '2026-12-01', ...overrides };
+}
+
+export function makeCopy(overrides: Partial<Copy> = {}): Copy {
+  return { id: 'copie-1', subjectId: 'histoire', kind: 'copie', title: 'DS n°2', date: '2026-11-24', analysisMd: '', ...overrides };
 }
 
 export function makeData(overrides: Partial<AppData> = {}): AppData {

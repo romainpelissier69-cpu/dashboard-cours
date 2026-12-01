@@ -3,6 +3,7 @@ import type {
   BusySlot,
   CalendarEvent,
   Chapter,
+  Copy,
   Deadline,
   Fiche,
   Holiday,
@@ -12,6 +13,7 @@ import type {
   Settings,
   SlotException,
   StudySession,
+  StudentProfile,
   Subject,
   TeacherProfile,
 } from '../lib/schemas';
@@ -32,7 +34,10 @@ export function upsertSubject(data: AppData, subject: Subject): AppData {
   return { ...data, subjects: upsertById(data.subjects, subject) };
 }
 
-/** Deletes a subject and everything that belongs to it (chapters, fiches, teacher, deadlines, revision tasks). */
+/**
+ * Deletes a subject and everything that belongs to it (chapters, fiches, teacher, deadlines, revision tasks,
+ * the student's profile and copies: their online files become orphans, removed by the file cleanup, P2-M23).
+ */
 export function deleteSubject(data: AppData, subjectId: string): AppData {
   const ficheIds = new Set(data.fiches.filter((f) => f.subjectId === subjectId).map((f) => f.id));
   const chapterIds = new Set(data.chapters.filter((c) => c.subjectId === subjectId).map((c) => c.id));
@@ -51,6 +56,8 @@ export function deleteSubject(data: AppData, subjectId: string): AppData {
         !(t.chapterId !== undefined && chapterIds.has(t.chapterId)),
     ),
     studySessions: data.studySessions.filter((s) => s.subjectId !== subjectId),
+    studentProfiles: data.studentProfiles.filter((p) => p.subjectId !== subjectId),
+    copies: data.copies.filter((c) => c.subjectId !== subjectId),
     busySlots: data.busySlots.map((slot) =>
       slot.subjectId === subjectId ? { ...slot, subjectId: undefined } : slot,
     ),
@@ -121,6 +128,7 @@ export function deleteChapter(data: AppData, chapterId: string): AppData {
     ),
     revisionTasks: data.revisionTasks.filter((t) => t.chapterId !== chapterId),
     studySessions: data.studySessions.map((s) => (s.chapterId === chapterId ? withoutTarget(s) : s)),
+    copies: data.copies.map((c) => (c.chapterIds?.includes(chapterId) ? { ...c, chapterIds: c.chapterIds.filter((id) => id !== chapterId) } : c)),
   };
 }
 
@@ -136,12 +144,21 @@ export function upsertDeadline(data: AppData, deadline: Deadline): AppData {
   return { ...data, deadlines: upsertById(data.deadlines, deadline) };
 }
 
+/** Deletes a deadline and its revision tasks; a copy that came from it stays, without the link (P2-M23). */
 export function deleteDeadline(data: AppData, deadlineId: string): AppData {
   return {
     ...data,
     deadlines: data.deadlines.filter((d) => d.id !== deadlineId),
     revisionTasks: data.revisionTasks.filter((t) => t.deadlineId !== deadlineId),
+    copies: data.copies.map((c) => (c.deadlineId === deadlineId ? withoutDeadline(c) : c)),
   };
+}
+
+/** A copy without its deadline link. */
+export function withoutDeadline(copy: Copy): Copy {
+  const next = { ...copy };
+  delete next.deadlineId;
+  return next;
 }
 
 export function updateSettings(data: AppData, patch: Partial<Settings>): AppData {
@@ -331,4 +348,23 @@ export function upsertStudySession(data: AppData, session: StudySession): AppDat
 
 export function deleteStudySession(data: AppData, sessionId: string): AppData {
   return { ...data, studySessions: data.studySessions.filter((s) => s.id !== sessionId) };
+}
+
+/** Saves the student's profile of a subject (P2-M23). */
+export function upsertStudentProfile(data: AppData, profile: StudentProfile): AppData {
+  return { ...data, studentProfiles: upsertById(data.studentProfiles, profile) };
+}
+
+export function deleteStudentProfile(data: AppData, profileId: string): AppData {
+  return { ...data, studentProfiles: data.studentProfiles.filter((p) => p.id !== profileId) };
+}
+
+/** Adds or corrects a scanned copy, a practice exam or a reference copy (P2-M23). */
+export function upsertCopy(data: AppData, copy: Copy): AppData {
+  return { ...data, copies: upsertById(data.copies, copy) };
+}
+
+/** Deletes a copy. Its online files are removed afterwards by the file cleanup, once nothing uses them. */
+export function deleteCopy(data: AppData, copyId: string): AppData {
+  return { ...data, copies: data.copies.filter((c) => c.id !== copyId) };
 }

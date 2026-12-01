@@ -2,6 +2,7 @@
 // Loaded with that screen only; the indicator's texts are in syncStatusText.ts.
 import type { SubjectKind } from '../../lib/schemas';
 import { KIND_LABELS, kindOfSubject, levelTextOf } from '../mastery/mastery';
+import { COPY_KIND_LABELS, formatGrade } from '../copies/copies';
 import type { Conflict, MergeScope } from './merge';
 
 const SCOPE_LABELS: Record<MergeScope, string> = {
@@ -18,6 +19,8 @@ const SCOPE_LABELS: Record<MergeScope, string> = {
   events: 'Événement',
   journal: 'Bilan du soir',
   studySessions: 'Temps de révision',
+  studentProfiles: 'Mon profil',
+  copies: 'Copie',
   settings: 'Réglages',
 };
 
@@ -73,12 +76,21 @@ const FIELD_LABELS: Record<string, string> = {
   parityByWeekNumber: 'Suivre le numéro de semaine',
   lastReviewedAt: 'Révisée le',
   level: 'Niveau',
+  strengths: 'Points forts',
+  weaknesses: 'Points faibles',
+  notesMd: 'Notes',
+  grade: 'Note',
+  analysisMd: 'Analyse',
+  files: 'Fichiers',
+  deadlineId: 'Échéance',
+  anonymized: 'Anonymisée',
+  updatedAt: 'Mis à jour le',
 };
 
 const STATUS_LABELS: Record<string, string> = { a_revoir: 'À revoir', moyen: 'Moyen', maitrise: 'Maîtrisé' };
 
 /** Fields shown for a deleted-or-kept item, in this order, when present. */
-const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'contentMd', 'text', 'notes'];
+const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'grade', 'files', 'contentMd', 'analysisMd', 'notesMd', 'text', 'notes'];
 
 /** Fields shown for a study session: never its start time. */
 const SESSION_SUMMARY_FIELDS = ['date', 'durationMin', 'type', 'level', 'note'];
@@ -90,6 +102,7 @@ export function scopeLabel(scope: MergeScope): string {
 /** Label of a field; `kind` and `note` mean something different depending on the item (a subject, a fixed slot, a session). */
 export function fieldLabel(field: string, scope?: MergeScope): string {
   if (field === 'kind' && scope === 'subjects') return 'Type de matière';
+  if (field === 'kind' && scope === 'copies') return 'Type de copie';
   if (field === 'note' && scope === 'studySessions') return 'Note sur l’entraînement';
   return FIELD_LABELS[field] ?? field;
 }
@@ -126,6 +139,12 @@ export function formatValue(field: string, value: unknown, context: ValueContext
   // « Niveau 3 – Approfondissement », not « 3 » (the words depend on the kind of subject).
   if (field === 'level') return levelTextOf(context.subjectKind, value) ?? String(value);
   if (field === 'kind' && context.scope === 'subjects' && typeof value === 'string') return KIND_LABELS[value as SubjectKind] ?? value;
+  if (field === 'kind' && context.scope === 'copies' && typeof value === 'string') return COPY_KIND_LABELS[value as keyof typeof COPY_KIND_LABELS] ?? value;
+  // A copy (P2-M23): « 14,5/20 », and its files by name (never their address).
+  if (field === 'grade' && typeof value === 'object' && typeof (value as { value?: unknown }).value === 'number')
+    return formatGrade(value as { value: number; outOf: number });
+  if (field === 'files' && Array.isArray(value))
+    return value.length ? value.map((f) => String((f as { name?: unknown }).name ?? 'fichier')).join(', ') : '(aucun)';
   if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
   if (Array.isArray(value)) return value.length ? value.map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(', ') : '(aucun)';
   if (typeof value === 'object') {
