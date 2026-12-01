@@ -88,6 +88,15 @@ export function chapterLevel(
   return effectiveLevel(chapter, kindOfSubject(chapter.subjectId, subjects), fiches);
 }
 
+/** Level shown for the chapter with this id (undefined when not rated yet or when the chapter does not exist). */
+export function chapterLevelById(
+  chapterId: string,
+  data: { chapters: readonly Chapter[]; subjects: readonly Pick<Subject, 'id' | 'kind'>[]; fiches: readonly Pick<Fiche, 'chapterId' | 'status'>[] },
+): Level | undefined {
+  const chapter = data.chapters.find((c) => c.id === chapterId);
+  return chapter ? chapterLevel(chapter, data.subjects, data.fiches).level : undefined;
+}
+
 function normalize(name: string): string {
   return name
     .normalize('NFD')

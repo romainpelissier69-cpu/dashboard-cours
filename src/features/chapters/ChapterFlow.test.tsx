@@ -32,7 +32,7 @@ describe('chapters screens', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Définition' })).toBeInTheDocument();
     await screen.findByText((_, element) => element?.tagName.toLowerCase() === 'mfrac');
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'Maîtrise du chapitre' })).getByRole('button', { name: 'Maîtrisée' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Statut du chapitre' })).getByRole('button', { name: 'Maîtrisée' }));
     expect(useAppStore.getState().chapters[0]).toMatchObject({ title: 'Dérivation', number: 1, status: 'maitrise' });
   });
 

@@ -9,8 +9,11 @@ import { showToast } from '../../ui/toast';
 import { useDismiss } from '../../ui/useDismiss';
 import { todayLocal } from '../../lib/dates';
 import { newId } from '../../lib/ids';
-import { STUDY_TYPES, type StudySession, type StudyType } from '../../lib/schemas';
+import { STUDY_TYPES, type Level, type StudySession, type StudyType } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { announceRating } from '../mastery/practiceActions';
+import { kindOfSubject, offersPracticeRating, withRating } from '../mastery/mastery';
+import { PracticeRatingFields } from '../mastery/PracticeRatingFields';
 import { sortSubjects } from '../subjects/subjects';
 import { decodeTarget, encodeTarget, formatDuration, manualStart, STUDY_TYPE_LABELS } from './study';
 import { TargetSelect } from './TargetSelect';
@@ -19,10 +22,17 @@ import { MAX_SESSION_MIN } from './timer';
 const QUICK_DURATIONS = [15, 30, 45, 60, 90];
 const undoAction = { label: 'Annuler', run: () => useAppStore.getState().undo() };
 
-type Props = { session?: StudySession; defaultSubjectId?: string; onClose: () => void };
+type Props = {
+  session?: StudySession;
+  defaultSubjectId?: string;
+  /** Target proposed for a new session (`chapter:<id>` or `fiche:<id>`) and its type. */
+  defaultTarget?: string;
+  defaultType?: StudyType;
+  onClose: () => void;
+};
 
 /** Manual entry of forgotten revision time, or correction of a session (date, duration, subject, target, type). */
-export function SessionDialog({ session, defaultSubjectId, onClose }: Props) {
+export function SessionDialog({ session, defaultSubjectId, defaultTarget, defaultType, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, onClose);
   const subjects = sortSubjects(useAppStore((s) => s.subjects));
@@ -32,8 +42,13 @@ export function SessionDialog({ session, defaultSubjectId, onClose }: Props) {
   const [date, setDate] = useState(session?.date ?? today);
   const [minutes, setMinutes] = useState(String(session?.durationMin ?? 30));
   const [subjectId, setSubjectId] = useState(session?.subjectId ?? defaultSubjectId ?? subjects[0]?.id ?? '');
-  const [target, setTarget] = useState(session ? encodeTarget(session) : '');
-  const [type, setType] = useState<StudyType>(session?.type ?? 'cours');
+  const [target, setTarget] = useState(session ? encodeTarget(session) : (defaultTarget ?? ''));
+  const [type, setType] = useState<StudyType>(session?.type ?? defaultType ?? 'cours');
+  const [level, setLevel] = useState<Level | undefined>(session?.level);
+  const [note, setNote] = useState(session?.note ?? '');
+  const subjectKind = useAppStore((s) => kindOfSubject(subjectId, s.subjects));
+  // The rating of a practice exam: offered for literary subjects, and kept visible when the session already has one.
+  const showRating = type === 'entrainement' && (offersPracticeRating(subjectKind) || session?.level !== undefined || session?.note !== undefined);
   const [error, setError] = useState<string>();
 
   const duration = Number(minutes);
@@ -52,8 +67,11 @@ export function SessionDialog({ session, defaultSubjectId, onClose }: Props) {
       subjectId,
       type,
     };
-    upsert({ ...base, ...decodeTarget(target) });
-    showToast(session ? 'Session corrigée' : `${formatDuration(duration)} ajoutée${duration > 1 ? 's' : ''}`, undoAction);
+    const saved = withRating({ ...base, ...decodeTarget(target) }, { level, note });
+    upsert(saved);
+    const message = session ? 'Session corrigée' : `${formatDuration(duration)} ajoutée${duration > 1 ? 's' : ''}`;
+    if (saved.level !== undefined) announceRating(saved, message);
+    else showToast(message, undoAction);
     onClose();
   }
 
@@ -144,6 +162,7 @@ export function SessionDialog({ session, defaultSubjectId, onClose }: Props) {
             ))}
           </div>
         </fieldset>
+        {showRating && <PracticeRatingFields kind={subjectKind} level={level} note={note} onLevel={setLevel} onNote={setNote} idPrefix="session" />}
         {error && (
           <p className="text-caption font-medium text-danger" role="alert">
             {error}

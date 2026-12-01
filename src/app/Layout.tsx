@@ -5,6 +5,7 @@ import { GraduationCap, MoreHorizontal } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
 import { SyncIndicator } from '../features/account/SyncIndicator';
 import { TimerBar } from '../features/study/TimerBar';
+import { PracticeRatingHost } from '../features/mastery/PracticeRatingDialog';
 import { Stagger } from '../ui/Stagger';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { Toaster } from '../ui/Toaster';
@@ -205,6 +206,7 @@ export function Layout() {
             <Outlet />
           </Stagger>
           <TimerBar hidden={pathname === '/'} />
+          <PracticeRatingHost />
         </div>
       </main>
       <BottomBar pathname={pathname} />
