@@ -11,10 +11,7 @@ Premier geste : applique ce titre à la session si tu en as le moyen ; sinon éc
 - Où : cloud. Tu vérifies toi-même dans Chromium (Playwright préinstallé) à 390 px (appareil « iPhone 13 » émulé) et à 1280 px, dans les deux thèmes, mouvement réduit compris. Pour les captures, n'installe PAS l'horloge simulée de Playwright (`page.clock`) : elle fige les animations d'entrée et rend les pages vides. Romain vérifie ensuite sur son iPhone, depuis l'aperçu Vercel de ta PR.
 
 # CONTEXTE
-- **P2-M18 (chronomètre) n'est PAS encore mergé** : il est sur la branche `claude/study-sessions-timer-xn17n8` (PR n° 14, `SCHEMA_VERSION` 10, collection `studySessions`). Romain veut **merger P2-M18 et P2-M19 ensemble** pour livrer la V2.4.
-  - Crée ta branche **à partir de `origin/claude/study-sessions-timer-xn17n8`**, pas de `main`. Vérifie d'abord qu'elle contient `src/features/study/` et `SCHEMA_VERSION = 10`.
-  - Ta PR vise `main` et contiendra donc P2-M18 + P2-M19. Écris en tête de sa description : « Contient P2-M18 (PR n° 14) : merger cette PR seule, **par un merge commit (pas squash)**, et la PR n° 14 se fermera comme mergée. »
-  - Si `main` a bougé entre-temps, fusionne `origin/main` dans ta branche (pas de rebase, pas de force-push).
+- **P2-M18 (chronomètre) est mergé dans `main`** (PR n° 14, 2026-12-01, `SCHEMA_VERSION` 10, collection `studySessions`), sans essai préalable sur iPhone. Crée ta branche depuis `main` (celle imposée par la session, ou par exemple v2-4-maitrise) ; vérifie d'abord qu'elle contient `src/features/study/` et `SCHEMA_VERSION = 10`.
 - `SCHEMA_VERSION` vaut 10. **Le prochain numéro est 11 : c'est le tien.**
 - Aujourd'hui, un chapitre a un `status` (`a_revoir`, `moyen`, `maitrise`, comme les fiches) choisi avec `StatusPicker` sur sa page. Il sert au tri des « Révisions du jour » (P2-M17, `revisions.ts`), au Planning, à `deadlineReadiness` (`src/lib/stats.ts`) et à la carte « Demander conseil à Claude » (`coach.ts`). Garde-le : il ne disparaît pas.
 - Les matières n'ont aujourd'hui **aucun type** (scientifique ou littéraire) : il faudra l'ajouter.
@@ -83,7 +80,7 @@ Critères d'acceptation :
 - Liste claire de ce que seul Romain peut vérifier : vrai iPhone, ses vraies matières (le bon type pour chacune), le réglage du niveau d'une main, le chronomètre de P2-M18 (écran verrouillé, app fermée, guide 15).
 
 # GIT
-- Branche créée depuis `origin/claude/study-sessions-timer-xn17n8` (voir CONTEXTE). Un commit par étape (message court, impératif, en anglais). Pousse la branche et ouvre une PR vers `main` (exception de CLAUDE.md pour les sessions cloud), SANS merger. La description indique qu'elle contient P2-M18 et qu'il faut la merger **par merge commit** ; elle dit ce qui change, ce qui n'est pas vérifié et ce que Romain doit regarder. Romain teste l'aperçu Vercel (en important sa sauvegarde JSON ; l'aperçu a une autre adresse, donc des données vides au départ) puis demande le merge.
+- Nouvelle branche basée sur `main`. Un commit par étape (message court, impératif, en anglais). Pousse la branche et ouvre une PR vers `main` (exception de CLAUDE.md pour les sessions cloud), SANS merger. La description dit ce qui change, ce qui n'est pas vérifié et ce que Romain doit regarder. Romain teste l'aperçu Vercel (en important sa sauvegarde JSON ; l'aperçu a une autre adresse, donc des données vides au départ) puis demande le merge.
 
 # DOCUMENTATION EN FIN DE MISSION
 - §12 : statut et commits de P2-M19 (et la V2.4 prête à livrer avec P2-M17 et P2-M18) ; §3.2 (chapitre, matière, Planning, Aujourd'hui si touché) ; §5.1, §5.4 (version 11), §5.6 (règle de fusion des nouveaux champs) ; §6.2 et §6.3 ; §11 si une limite apparaît ; §13 (décisions prises au cadrage) ; §14 (Q19 mise en œuvre) ; §16 journal ; docs/conception-resume.md (état, chiffres, carte du code, V2.4).
@@ -91,4 +88,4 @@ Critères d'acceptation :
 - Range ce prompt dans docs/prompts-et-consignes/ (il y est déjà : `16-prompt-m19-maitrise.md`, vérifie l'index du README) et écris un guide court pour Romain (`17-niveaux-de-maitrise.md` : l'échelle des deux types de matière, régler un niveau, le niveau 1 automatique, noter un entraînement, ce qu'il faut vérifier sur l'iPhone).
 
 # COMPTE RENDU FINAL (une ligne par point)
-Ce qui est fait ; lint / test / build ; frozenBackup ; migration 11 ; fusion ; vérification navigateur ; ce qui n'est pas vérifié ; ce que Romain doit regarder sur son iPhone (P2-M18 et P2-M19) ; comment merger (une seule PR, merge commit) ; prochaine décision (V2.5 : P2-M20 à P2-M22, titre `Mission M20-M22 V2.5`).
+Ce qui est fait ; lint / test / build ; frozenBackup ; migration 11 ; fusion ; vérification navigateur ; ce qui n'est pas vérifié ; ce que Romain doit regarder sur son iPhone (P2-M18 et P2-M19) ; prochaine décision (V2.5 : P2-M20 à P2-M22, titre `Mission M20-M22 V2.5`).
