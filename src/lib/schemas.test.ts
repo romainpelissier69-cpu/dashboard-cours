@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   busySlotSchema,
+  chapterSchema,
   dateSchema,
   DEFAULT_SETTINGS,
   deadlineSchema,
   ficheSchema,
   formatPath,
   settingsSchema,
+  studySessionSchema,
   subjectSchema,
   timeSchema,
 } from './schemas';
-import { makeDeadline, makeFiche, makeSubject } from '../test/fixtures';
+import { makeChapter, makeDeadline, makeFiche, makeSession, makeSubject } from '../test/fixtures';
 
 describe('dateSchema / timeSchema', () => {
   it('accepts local dates and 24h times', () => {
@@ -71,5 +73,34 @@ describe('settingsSchema', () => {
 describe('formatPath', () => {
   it('builds a readable path', () => {
     expect(formatPath(['fiches', 1, 'courseDate'])).toBe('fiches[1].courseDate');
+  });
+});
+
+describe('mastery levels (P2-M19)', () => {
+  it('accepts a subject kind and refuses any other value', () => {
+    expect(subjectSchema.safeParse(makeSubject({ kind: 'scientifique' })).success).toBe(true);
+    expect(subjectSchema.safeParse(makeSubject({ kind: 'litteraire' })).success).toBe(true);
+    expect(subjectSchema.safeParse(makeSubject()).success).toBe(true);
+    expect(subjectSchema.safeParse({ ...makeSubject(), kind: 'artistique' }).success).toBe(false);
+  });
+
+  it('accepts a chapter level from 0 to 4 and refuses the others with a clear message', () => {
+    for (const level of [0, 1, 2, 3, 4]) expect(chapterSchema.safeParse(makeChapter({ level: level as never })).success).toBe(true);
+    expect(chapterSchema.safeParse(makeChapter()).success).toBe(true);
+    for (const level of [-1, 5, 2.5]) {
+      const result = chapterSchema.safeParse({ ...makeChapter(), level });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(result.error.issues[0]!.message).toMatch(/niveau/i);
+    }
+  });
+
+  it('gives a level and a note only to a practice exam', () => {
+    expect(studySessionSchema.safeParse(makeSession({ type: 'entrainement', level: 3, note: 'Plan clair, contenu moyen' })).success).toBe(true);
+    expect(studySessionSchema.safeParse(makeSession({ type: 'entrainement' })).success).toBe(true);
+    expect(studySessionSchema.safeParse(makeSession({ type: 'cours', level: 3 })).success).toBe(false);
+    expect(studySessionSchema.safeParse(makeSession({ type: 'fiche', note: 'x' })).success).toBe(false);
+    expect(studySessionSchema.safeParse(makeSession({ type: 'entrainement', level: 5 as never })).success).toBe(false);
+    expect(studySessionSchema.safeParse(makeSession({ type: 'entrainement', note: 'a'.repeat(2001) })).success).toBe(false);
+    expect(studySessionSchema.safeParse(makeSession({ type: 'entrainement', note: 'a'.repeat(2000) })).success).toBe(true);
   });
 });

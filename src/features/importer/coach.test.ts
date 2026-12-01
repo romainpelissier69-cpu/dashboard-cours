@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Chapter } from '../../lib/schemas';
 import { makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
-import { buildActivityReport, buildCoachRequest, COACH_QUESTIONS, describePreparation, timedReport, type CoachQuestion } from './coach';
+import { buildActivityReport, buildCoachRequest, COACH_QUESTIONS, describePreparation, practiceReport, timedReport, type CoachQuestion } from './coach';
 
 const TODAY = '2026-11-25';
 const chapter = (n: number, overrides: Partial<Chapter> = {}): Chapter => ({
@@ -36,6 +36,62 @@ const data = makeData({
   ],
 });
 
+describe('mastery levels in the report for Claude (P2-M19)', () => {
+  const rated = makeData({
+    subjects: [makeSubject({ id: 'maths', name: 'Maths', kind: 'scientifique' }), makeSubject({ id: 'histoire', name: 'Histoire-Géo', kind: 'litteraire' })],
+    chapters: [
+      chapter(3, { level: 3, status: 'moyen', reviewedOn: ['2026-11-24'], lastReviewedAt: '2026-11-24' }),
+      chapter(4, { lastReviewedAt: '2026-11-24', reviewedOn: ['2026-11-24'] }),
+      { id: 'h1', subjectId: 'histoire', number: 1, title: 'Guerre froide', contentMd: '', status: 'a_revoir', level: 2, lastReviewedAt: '2026-11-24', reviewedOn: ['2026-11-24'] },
+    ],
+    fiches: [makeFiche({ id: 'f4', subjectId: 'maths', chapterId: 'ch4', status: 'maitrise' })],
+    deadlines: [makeDeadline({ id: 'ds-2', subjectId: 'maths', title: 'DS 2', date: '2026-11-30', chapterIds: ['ch3', 'ch4'] })],
+    studySessions: [
+      makeSession({ id: 'p1', date: '2026-11-20', start: '18:45', durationMin: 90, subjectId: 'histoire', chapterId: 'h1', type: 'entrainement', level: 3, note: 'Forme bien (plan net),\n  contenu moyen.' }),
+      makeSession({ id: 'p2', date: '2026-11-24', start: '17:10', durationMin: 120, subjectId: 'histoire', chapterId: 'h1', type: 'entrainement' }),
+      makeSession({ id: 'p3', date: '2026-11-26', start: '17:10', durationMin: 60, subjectId: 'histoire', type: 'entrainement', level: 4 }),
+      makeSession({ id: 'c1', date: '2026-11-24', start: '09:00', durationMin: 30, subjectId: 'maths', chapterId: 'ch3', type: 'cours' }),
+    ],
+  });
+
+  it('words the level next to the status of each chapter of the program, with the derived level 1 marked automatic', () => {
+    const lines = buildActivityReport(rated, TODAY);
+    const start = lines.indexOf('Programme des prochains DS :');
+    expect(lines.slice(start, start + 4)).toEqual([
+      'Programme des prochains DS :',
+      '- DS « DS 2 » (Maths), J-5 (2026-11-30) :',
+      '  - ch3 : Ch3 – Limites (moyen, niveau 3 – Approfondissement, révisé 1 fois, dernière révision le 2026-11-24)',
+      '  - ch4 : Ch4 – Dérivation (à revoir, niveau 1 – Cours appris (automatique), révisé 1 fois, dernière révision le 2026-11-24)',
+    ]);
+  });
+
+  it('lists the latest practice exams with level and note, a deleted target left out, never a time of day', () => {
+    const lines = buildActivityReport(rated, TODAY);
+    const start = lines.indexOf('Mes derniers entraînements (sujets faits) :');
+    expect(lines.slice(start, lines.indexOf('', start))).toEqual([
+      'Mes derniers entraînements (sujets faits) :',
+      '- 2026-11-24 : Histoire-Géo (Ch1 – Guerre froide), 2 h, pas noté',
+      '- 2026-11-20 : Histoire-Géo (Ch1 – Guerre froide), 1 h 30, niveau 3 – Bien (forme bien, contenu bien à moyen), note : « Forme bien (plan net), contenu moyen. »',
+    ]);
+    expect(lines.join('\n')).not.toMatch(/18:45|17:10|09:00/);
+  });
+
+  it('shortens a long note, keeps only the five latest exams and says nothing without any', () => {
+    const long = makeData({
+      subjects: [makeSubject({ kind: 'litteraire' })],
+      studySessions: Array.from({ length: 7 }, (_, n) =>
+        makeSession({ id: `e${n}`, date: `2026-11-${String(10 + n).padStart(2, '0')}`, type: 'entrainement', level: 2, note: n === 6 ? 'x'.repeat(500) : undefined }),
+      ),
+    });
+    const lines = practiceReport(long, TODAY);
+    expect(lines).toHaveLength(6);
+    expect(lines[1]).toContain(`note : « ${'x'.repeat(299)}… »`);
+    expect(lines[5]).toContain('2026-11-12');
+    expect(practiceReport(makeData(), TODAY)).toEqual([]);
+    expect(buildActivityReport(makeData(), TODAY).join('\n')).not.toContain('entraînements');
+  });
+});
+
 describe('activity report for Claude', () => {
   it('sums up the checks of the last two weeks, the program of the next DS, stale chapters, preparation and evening notes', () => {
     expect(buildActivityReport(data, TODAY)).toEqual([
@@ -54,12 +110,12 @@ describe('activity report for Claude', () => {
       '',
       'Programme des prochains DS :',
       '- DS « DS 2 » (Maths), J-5 (2026-11-30) :',
-      '  - ch3 : Ch3 – Limites (maîtrisée, révisé 2 fois, dernière révision le 2026-11-24)',
-      '  - ch4 : Ch4 – Dérivation (à revoir, jamais révisé)',
+      '  - ch3 : Ch3 – Limites (maîtrisée, niveau non évalué, révisé 2 fois, dernière révision le 2026-11-24)',
+      '  - ch4 : Ch4 – Dérivation (à revoir, niveau non évalué, jamais révisé)',
       '',
       'Chapitres jamais révisés ou pas depuis 14 jours :',
-      '- ch2 : Ch2 – Vecteurs (Maths, à revoir, dernière révision le 2026-10-01)',
-      '- ch4 : Ch4 – Dérivation (Maths, à revoir, jamais révisé)',
+      '- ch2 : Ch2 – Vecteurs (Maths, à revoir, niveau non évalué, dernière révision le 2026-10-01)',
+      '- ch4 : Ch4 – Dérivation (Maths, à revoir, niveau non évalué, jamais révisé)',
       '',
       'Préparation des prochaines échéances :',
       '- DS « DS 2 » (Maths), J-5 (2026-11-30) : programme Ch3 – Limites, Ch4 – Dérivation ; 1/2 chapitres maîtrisés ; 1/2 chapitres révisés au moins une fois',

@@ -3,8 +3,8 @@
   "version": 1,
   "createdAt": "2026-11-17T21:30:00+01:00",
   "subjects": [
-    { "id": "exemple-histoire", "name": "Histoire-Géo (exemple)", "color": "#7bc4a4", "coef": 6 },
-    { "id": "exemple-maths", "name": "Maths (exemple)", "color": "#f8c9b0", "coef": 16 }
+    { "id": "exemple-histoire", "name": "Histoire-Géo (exemple)", "color": "#7bc4a4", "coef": 6, "kind": "litteraire" },
+    { "id": "exemple-maths", "name": "Maths (exemple)", "color": "#f8c9b0", "coef": 16, "kind": "scientifique" }
   ],
   "teachers": [
     {

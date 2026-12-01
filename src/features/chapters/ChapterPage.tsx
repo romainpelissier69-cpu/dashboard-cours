@@ -15,6 +15,8 @@ import { NewFicheForm } from '../fiches/NewFicheForm';
 import { ReviewToggle } from '../revisions/ReviewToggle';
 import { STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
 import { StatusPicker } from '../fiches/StatusPicker';
+import { ChapterMastery } from '../mastery/ChapterMastery';
+import { ChapterPractices } from '../mastery/ChapterPractices';
 import { ChapterEditor } from './ChapterEditor';
 import { chapterLabel, fichesOfChapter } from './chapters';
 
@@ -98,9 +100,12 @@ export function ChapterPage() {
       />
 
       <Card className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <StatusPicker label="Maîtrise du chapitre" value={chapter.status} onChange={(status) => upsertChapter({ ...chapter, status })} />
+        <StatusPicker label="Statut du chapitre" value={chapter.status} onChange={(status) => upsertChapter({ ...chapter, status })} />
         <ReviewToggle kind="chapter" item={chapter} />
       </Card>
+
+      <ChapterMastery chapter={chapter} subject={subject} />
+      <ChapterPractices chapter={chapter} subject={subject} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <Card className="sm:p-8" aria-labelledby="course-title">

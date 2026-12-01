@@ -1,0 +1,29 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-12-01T21:00:00+01:00",
+  "chapters": [
+    {
+      "id": "exemple-maths-ch1-suites-recurrence",
+      "subjectId": "exemple-maths",
+      "number": 1,
+      "title": "Suites et raisonnement par récurrence",
+      "startDate": "2026-09-04",
+      "contentMd": "Cours à jour.",
+      "status": "moyen",
+      "level": 2
+    }
+  ],
+  "studySessions": [
+    {
+      "id": "exemple-session-2026-12-01-histoire-dissertation",
+      "date": "2026-12-01",
+      "start": "17:00",
+      "durationMin": 90,
+      "subjectId": "exemple-histoire",
+      "type": "entrainement",
+      "level": 3,
+      "note": "Forme bien (plan net, transitions), contenu bien à moyen : l'exemple de la guerre froide est trop rapide."
+    }
+  ]
+}

@@ -242,6 +242,75 @@ describe('study sessions (P2-M18)', () => {
   });
 });
 
+describe('mastery levels (P2-M19)', () => {
+  const book = (extra: object) => JSON.stringify({ format: 'dashboard-import', version: 1, subjects: [makeSubject()], ...extra });
+
+  it('survive an export followed by an import (kind, chapter level, practice level and note)', () => {
+    const data = makeData({
+      subjects: [makeSubject({ kind: 'litteraire' })],
+      chapters: [makeChapter({ level: 3 })],
+      studySessions: [makeSession({ type: 'entrainement', level: 2, note: 'Forme moyenne, contenu bien' })],
+    });
+    const parsed = parseImport(JSON.stringify(buildExport(data, '2026-12-01T20:00:00.000Z')));
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    const restored = applyImport(makeData(), parsed.payload);
+    expect(restored.subjects).toEqual(data.subjects);
+    expect(restored.chapters).toEqual(data.chapters);
+    expect(restored.studySessions).toEqual(data.studySessions);
+  });
+
+  it('accepts an old export without any of the new fields', () => {
+    const parsed = parseImport(book({ chapters: [makeChapter()], studySessions: [makeSession({ type: 'entrainement' })] }));
+    expect(parsed.ok).toBe(true);
+  });
+
+  it('refuses a level outside 0 to 4 with a message in French that names the chapter', () => {
+    const result = parseImport(book({ chapters: [{ ...makeChapter(), level: 7 }] }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0]).toContain('Chapitre n°1');
+      expect(result.errors[0]).toContain('niveau');
+      expect(result.errors[0]).toContain('de 0 à 4');
+    }
+    const session = parseImport(book({ studySessions: [{ ...makeSession({ type: 'entrainement' }), level: -1 }] }));
+    expect(session.ok).toBe(false);
+  });
+
+  it('refuses a level on a session that is not a practice exam, and an unknown kind of subject', () => {
+    expect(parseImport(book({ studySessions: [{ ...makeSession({ type: 'cours' }), level: 2 }] })).ok).toBe(false);
+    expect(parseImport(JSON.stringify({ format: 'dashboard-import', version: 1, subjects: [{ ...makeSubject(), kind: 'sportive' }] })).ok).toBe(false);
+  });
+
+  it('keeps the level of an existing chapter when the progress is kept, and lets an incoming level fill a gap', () => {
+    const existing = makeData({ subjects: [makeSubject()], chapters: [makeChapter({ level: 3 }), makeChapter({ id: 'ch-2', number: 2 })] });
+    const update: ImportPayload = {
+      format: 'dashboard-import',
+      version: 1,
+      chapters: [makeChapter({ contentMd: '# Cours', level: 1 }), makeChapter({ id: 'ch-2', number: 2, level: 4 })],
+    };
+    const kept = applyImport(existing, update, { keepProgress: true });
+    expect(kept.chapters[0]).toMatchObject({ contentMd: '# Cours', level: 3 });
+    expect(kept.chapters[1]).toMatchObject({ level: 4 });
+    const replaced = applyImport(existing, update);
+    expect(replaced.chapters[0]).toMatchObject({ level: 1 });
+  });
+
+  it('drops no level when a chapter without one is sent again with the progress kept', () => {
+    const existing = makeData({ subjects: [makeSubject()], chapters: [makeChapter({ level: 2 })] });
+    const update: ImportPayload = { format: 'dashboard-import', version: 1, chapters: [makeChapter({ contentMd: '# Mis à jour' })] };
+    expect(applyImport(existing, update, { keepProgress: true }).chapters[0]).toMatchObject({ level: 2 });
+    expect(applyImport(existing, update).chapters[0]).not.toHaveProperty('level');
+  });
+
+  it('keeps the kind of an existing subject when an import does not mention it', () => {
+    const existing = makeData({ subjects: [makeSubject({ kind: 'litteraire' })] });
+    const sameWithoutKind: ImportPayload = { format: 'dashboard-import', version: 1, subjects: [makeSubject({ name: 'Histoire-Géo' })] };
+    expect(applyImport(existing, sameWithoutKind).subjects[0]).toMatchObject({ name: 'Histoire-Géo', kind: 'litteraire' });
+    const other: ImportPayload = { format: 'dashboard-import', version: 1, subjects: [makeSubject({ kind: 'scientifique' })] };
+    expect(applyImport(existing, other).subjects[0]).toMatchObject({ kind: 'scientifique' });
+  });
+});
+
 describe('previewImport', () => {
   it('counts additions, updates and unchanged items', () => {
     const existing = makeData({ subjects: [makeSubject()], fiches: [makeFiche()] });

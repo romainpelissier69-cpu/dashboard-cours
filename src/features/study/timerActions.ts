@@ -3,6 +3,8 @@ import { newId } from '../../lib/ids';
 import { todayLocal } from '../../lib/dates';
 import { showToast } from '../../ui/toast';
 import { useAppStore } from '../../store/useAppStore';
+import { offersPracticeRating, kindOfSubject } from '../mastery/mastery';
+import { useRatingPrompt } from '../mastery/ratingPrompt';
 import { isReviewedOn } from '../revisions/revisions';
 import { formatDuration } from './study';
 import {
@@ -81,5 +83,9 @@ export function stopStudy(minutes?: number): StopOutcome {
       run: () => useAppStore.getState().setReviewed(target.kind, target.item.id, true),
     });
   } else showToast(message, undoAction);
+  // A practice exam of a literary subject is rated right away (the dialog can be left for later).
+  if (session.type === 'entrainement' && offersPracticeRating(kindOfSubject(session.subjectId, store.subjects))) {
+    useRatingPrompt.getState().ask(session.id);
+  }
   return 'saved';
 }

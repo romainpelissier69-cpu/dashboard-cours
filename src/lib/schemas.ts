@@ -25,12 +25,25 @@ export const idSchema = z.string().trim().min(1, 'Identifiant vide').max(160, 'I
 const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Couleur attendue au format #RRGGBB');
 const nameSchema = z.string().trim().min(1, 'Champ obligatoire').max(200, 'Texte trop long');
 
+/** Kind of subject (P2-M19): decides the wording of the mastery levels. Absent until the user chooses it. */
+export const SUBJECT_KINDS = ['scientifique', 'litteraire'] as const;
+export const subjectKindSchema = z.enum(SUBJECT_KINDS);
+
+/** Mastery level of a chapter or of a practice exam (P2-M19): 0 to 4, the wording depends on the subject kind. */
+export const levelSchema = z
+  .number()
+  .int('Le niveau est un nombre entier de 0 à 4')
+  .min(0, 'Le niveau va de 0 à 4')
+  .max(4, 'Le niveau va de 0 à 4');
+
 export const subjectSchema = z.strictObject({
   id: idSchema,
   name: nameSchema,
   color: colorSchema,
   coef: z.number().positive('Le coefficient doit être positif').max(100),
   teacherId: idSchema.optional(),
+  /** Scientific or literary (P2-M19); absent = not chosen yet. */
+  kind: subjectKindSchema.optional(),
 });
 
 export const teacherProfileSchema = z.strictObject({
@@ -61,6 +74,8 @@ export const chapterSchema = z.strictObject({
   lastReviewedAt: dateSchema.optional(),
   /** Days when the chapter was checked as revised (P2-M17): « révisé N fois » is their number. */
   reviewedOn: z.array(dateSchema).optional(),
+  /** Mastery level 0 to 4 entered by hand (P2-M19). The derived level 1 of a scientific subject is never stored. */
+  level: levelSchema.optional(),
 });
 
 export const ficheSchema = z.strictObject({
@@ -280,13 +295,23 @@ export const studySessionSchema = z
     ficheId: idSchema.optional(),
     chapterId: idSchema.optional(),
     type: studyTypeSchema,
+    /** Level 0 to 4 of a practice exam (P2-M19), only for the type `entrainement`. */
+    level: levelSchema.optional(),
+    /** Free note about a practice exam (form, content), only for the type `entrainement`. */
+    note: z.string().max(2000, 'Note trop longue (2 000 caractères au plus)').optional(),
   })
   .refine((s) => s.ficheId === undefined || s.chapterId === undefined, {
     message: 'Une session vise une fiche (ficheId) ou un chapitre (chapterId), pas les deux',
     path: ['chapterId'],
+  })
+  .refine((s) => s.type === 'entrainement' || (s.level === undefined && s.note === undefined), {
+    message: 'Un niveau et une note ne se donnent qu’à un entraînement (type « entrainement »)',
+    path: ['type'],
   });
 
 export type Subject = z.infer<typeof subjectSchema>;
+export type SubjectKind = z.infer<typeof subjectKindSchema>;
+export type Level = z.infer<typeof levelSchema>;
 export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
 export type FicheStatus = z.infer<typeof ficheStatusSchema>;
 export type Fiche = z.infer<typeof ficheSchema>;

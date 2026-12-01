@@ -6,12 +6,29 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
 import { formatDateTime } from './cloudSync';
-import { choiceLabels, conflictReason, conflictTitle, fieldLabel, fieldsToShow, formatValue } from './conflictView';
+import { choiceLabels, conflictReason, conflictSubjectKind, conflictTitle, fieldLabel, fieldsToShow, formatValue } from './conflictView';
 import { describePhase } from './syncStatusText';
 import { canKeepBoth, type Conflict, type ConflictChoice, type Item } from './merge';
 import { getSyncEngine, useSyncView } from './autoSync';
+import { useAppStore } from '../../store/useAppStore';
+import type { SubjectKind } from '../../lib/schemas';
+import type { MergeScope } from './merge';
 
-function VersionPanel({ title, item, fields, deletedText }: { title: string; item: Item | null; fields: string[]; deletedText: string }) {
+function VersionPanel({
+  title,
+  item,
+  fields,
+  deletedText,
+  scope,
+  subjectKind,
+}: {
+  title: string;
+  item: Item | null;
+  fields: string[];
+  deletedText: string;
+  scope: MergeScope;
+  subjectKind: SubjectKind | undefined;
+}) {
   return (
     <div className="min-w-0 rounded-control border border-border bg-surface-sunken/50 p-3">
       <p className="text-caption font-bold uppercase tracking-wide text-muted">{title}</p>
@@ -23,10 +40,10 @@ function VersionPanel({ title, item, fields, deletedText }: { title: string; ite
         <dl className="mt-2 flex flex-col gap-2 text-sm">
           {fields.map((field) => (
             <div key={field} className="min-w-0">
-              <dt className="text-caption font-semibold text-muted">{fieldLabel(field)}</dt>
+              <dt className="text-caption font-semibold text-muted">{fieldLabel(field, scope)}</dt>
               {/* Shown as plain text, never as HTML. */}
               <dd className="mt-0.5 max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded bg-warning-soft/60 px-2 py-1 text-text">
-                {formatValue(field, item[field])}
+                {formatValue(field, item[field], { scope, subjectKind })}
               </dd>
             </div>
           ))}
@@ -38,6 +55,8 @@ function VersionPanel({ title, item, fields, deletedText }: { title: string; ite
 
 function ConflictCard({ conflict, busy, onChoose }: { conflict: Conflict; busy: boolean; onChoose: (choice: ConflictChoice) => void }) {
   const fields = fieldsToShow(conflict);
+  const subjects = useAppStore((s) => s.subjects);
+  const subjectKind = conflictSubjectKind(conflict, subjects);
   const labels = choiceLabels(conflict);
   const titleId = `conflict-${conflict.key.replace(/[^a-zA-Z0-9-]/g, '-')}`;
   return (
@@ -51,13 +70,13 @@ function ConflictCard({ conflict, busy, onChoose }: { conflict: Conflict; busy: 
       <p className="mt-1 text-sm text-muted">{conflictReason(conflict)}</p>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-2">
-          <VersionPanel title="Dans ce navigateur" item={conflict.local} fields={fields} deletedText="Supprimé dans ce navigateur" />
+          <VersionPanel title="Dans ce navigateur" item={conflict.local} fields={fields} deletedText="Supprimé dans ce navigateur" scope={conflict.scope} subjectKind={subjectKind} />
           <Button variant="secondary" disabled={busy} onClick={() => onChoose('local')}>
             {labels.local}
           </Button>
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <VersionPanel title="Sur un autre appareil" item={conflict.remote} fields={fields} deletedText="Supprimé sur un autre appareil" />
+          <VersionPanel title="Sur un autre appareil" item={conflict.remote} fields={fields} deletedText="Supprimé sur un autre appareil" scope={conflict.scope} subjectKind={subjectKind} />
           <Button variant="secondary" disabled={busy} onClick={() => onChoose('remote')}>
             {labels.remote}
           </Button>

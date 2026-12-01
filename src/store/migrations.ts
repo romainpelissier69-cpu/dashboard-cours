@@ -4,7 +4,7 @@ import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from '.
  * Bump when the persisted shape changes, and add a step in {@link migrate} with a test.
  * Never remove an old step: data saved by any earlier version must still load (conception §5.5).
  */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 /** NEVER CHANGE: the user's data lives under this key at the production address. */
 export const STORAGE_KEY = 'dashboard-cours:v1';
@@ -63,7 +63,10 @@ export function migrate(persisted: unknown, fromVersion: number): PersistedState
   // planner preferences stay as they are.
   // Version 9 -> 10 (P2-M18): new `studySessions` collection (time measured by the timer or entered by hand),
   // filled with [] below. Nothing else is transformed: older data is left exactly as it was.
-  // Future steps go here, e.g. `if (fromVersion < 11) { ... }`.
+  // Version 10 -> 11 (P2-M19): optional `Subject.kind`, `Chapter.level` and, for a practice exam, `StudySession.level`
+  // and `note`. Absent means « not chosen » / « not rated yet »: nothing to transform, and nothing is invented for
+  // older data (a type guessed from a name or a level made up would be wrong, and would break the frozen backup test).
+  // Future steps go here, e.g. `if (fromVersion < 12) { ... }`.
   void fromVersion;
 
   for (const key of COLLECTION_KEYS) {

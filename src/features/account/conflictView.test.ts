@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { makeData, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
+import { makeChapter, makeData, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import * as ops from '../../store/operations';
-import { choiceLabels, conflictReason, conflictTitle, fieldsToShow, formatValue } from './conflictView';
+import { choiceLabels, conflictReason, conflictSubjectKind, conflictTitle, fieldLabel, fieldsToShow, formatValue } from './conflictView';
 import { describePhase, indicatorView } from './syncStatusText';
 import { mergeData } from './merge';
 
@@ -72,5 +72,43 @@ describe('indicator and status sentence', () => {
       '1 élément a été modifié des deux côtés : choisis la version à garder. Le reste est synchronisé.',
     );
     expect(describePhase({ phase: 'offline', conflicts: [], message: 'Hors-ligne : …' })).toBe('Hors-ligne : …');
+  });
+
+  it('words a mastery level conflict with the level and its label, not a bare number (P2-M19)', () => {
+    const maths = makeSubject({ id: 'maths', name: 'Maths', kind: 'scientifique' });
+    const start = makeData({ subjects: [maths], chapters: [makeChapter({ id: 'ch-1', subjectId: 'maths', title: 'Suites' })] });
+    const rate = (level: number) => ops.upsertChapter(start, { ...start.chapters[0]!, level: level as never });
+    const [conflict] = mergeData(start, rate(2), rate(3)).conflicts;
+    expect(conflictTitle(conflict!)).toBe('Chapitre « Suites »');
+    expect(conflictReason(conflict!)).toBe('Niveau modifié des deux côtés, différemment.');
+    expect(fieldsToShow(conflict!)).toEqual(['level']);
+    const kind = conflictSubjectKind(conflict!, start.subjects);
+    expect(kind).toBe('scientifique');
+    expect(formatValue('level', conflict!.local!.level, { scope: 'chapters', subjectKind: kind })).toBe('Niveau 2 – Exercices de base faits ou commencés');
+    expect(formatValue('level', 3, { scope: 'chapters', subjectKind: kind })).toBe('Niveau 3 – Approfondissement');
+    expect(formatValue('level', 3, { scope: 'chapters', subjectKind: 'litteraire' })).toBe('Niveau 3 – Bien (forme bien, contenu bien à moyen)');
+    expect(formatValue('level', 3)).toBe('Niveau 3');
+    expect(formatValue('level', undefined)).toBe('(vide)');
+  });
+
+  it('words the kind of subject and the note of a practice exam (P2-M19)', () => {
+    expect(fieldLabel('kind', 'subjects')).toBe('Type de matière');
+    expect(fieldLabel('kind', 'busySlots')).toBe('Genre');
+    expect(fieldLabel('note', 'studySessions')).toBe('Note sur l’entraînement');
+    expect(fieldLabel('level')).toBe('Niveau');
+    expect(formatValue('kind', 'litteraire', { scope: 'subjects' })).toBe('Littéraire');
+    expect(formatValue('kind', 'scientifique', { scope: 'subjects' })).toBe('Scientifique');
+    expect(formatValue('kind', 'cours', { scope: 'busySlots' })).toBe('cours');
+    const histoire = makeSubject({ kind: 'litteraire' });
+    const exam = makeSession({ id: 's', type: 'entrainement' });
+    const start = ops.upsertStudySession(makeData({ subjects: [histoire] }), exam);
+    const rated = (level: number) => ops.upsertStudySession(start, { ...exam, level: level as never });
+    const [conflict] = mergeData(start, rated(2), rated(4)).conflicts;
+    expect(conflictReason(conflict!)).toBe('Niveau modifié des deux côtés, différemment.');
+    expect(formatValue('level', 4, { scope: 'studySessions', subjectKind: conflictSubjectKind(conflict!, start.subjects) })).toBe('Niveau 4 – Excellent (forme et contenu excellents)');
+    // A deleted-or-kept session still never shows its start time, but shows its rating.
+    const withNote = ops.upsertStudySession(start, { ...exam, level: 3, note: 'Forme bien' });
+    const [deleted] = mergeData(start, ops.deleteStudySession(start, 's'), withNote).conflicts;
+    expect(fieldsToShow(deleted!)).toEqual(['date', 'durationMin', 'type', 'level', 'note']);
   });
 });
