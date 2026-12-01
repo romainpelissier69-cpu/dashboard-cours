@@ -157,7 +157,7 @@ describe('« Mon profil » and copies (P2-M23)', () => {
     fireEvent.change(await screen.findByLabelText('Titre'), { target: { value: 'DS' } });
     await chooseFiles([new File(['x'], 'IMG_0001.HEIC', { type: 'image/heic' })]);
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer et envoyer' }));
-    expect(await screen.findByText(/« IMG_0001.HEIC » : ce navigateur ne sait pas lire cette photo/)).toBeInTheDocument();
+    expect(await screen.findByText(/Copie enregistrée, fichier non envoyé : ce navigateur ne sait pas lire cette photo/)).toBeInTheDocument();
     expect(files.objects.size).toBe(0);
     expect(useAppStore.getState().copies).toHaveLength(1);
   });

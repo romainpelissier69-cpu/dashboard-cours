@@ -28,9 +28,9 @@ const backLinkClass = 'inline-flex items-center gap-1 font-medium text-muted hov
 
 function reportProblems(problems: string[]) {
   if (problems.length === 0) return;
-  showToast(
-    problems.length === 1 ? `Copie enregistrée, mais un fichier n’a pas été envoyé : ${problems[0]}` : `Copie enregistrée, mais ${problems.length} fichiers n’ont pas été envoyés. ${problems[0]}`,
-  );
+  // Short enough for the toast: the reason without the file name.
+  const reason = problems[0].replace(/^« [^»]* » : /, '');
+  showToast(problems.length === 1 ? `Copie enregistrée, fichier non envoyé : ${reason}` : `Copie enregistrée, ${problems.length} fichiers non envoyés : ${reason}`);
 }
 
 function NotFound({ back }: { back: string }) {

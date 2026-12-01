@@ -42,11 +42,13 @@ L'aperçu a une autre adresse que le vrai site : ses données sont vides au dép
 3. Paramètres → **Compte en ligne** → connecte-toi avec ton compte du projet **dev**.
 4. Fais les essais de la partie 4.
 
-## 3. Ensuite seulement : le projet de **production**
+## 3. Le projet de **production** (à faire dès que possible : la mission est déjà mergée)
 
-Quand l'essai sur l'aperçu est bon, **avant le merge** : refais la partie 1 dans le projet **`dashboard-cours`**
-(le vrai). Sans ce script, l'app de production ne pourra pas envoyer de fichiers (elle le dira), mais rien d'autre
-ne casse.
+La mission a été mergée le 2026-12-01 sans essai, à ta demande. Il reste **une seule chose indispensable** :
+refaire la partie 1 dans le projet **`dashboard-cours`** (le vrai). Tant que ce n'est pas fait, l'app affiche
+« Photos et PDF pas encore activés sur le serveur (script 002 du guide 21) » quand tu envoies un fichier ; la copie
+(titre, note, analyse) est enregistrée quand même, et rien d'autre ne casse. Le projet dev et l'essai de la partie 2
+sont facultatifs.
 
 ## 4. Ce qu'il faut vérifier sur l'iPhone
 

@@ -17,6 +17,8 @@ export type CloudErrorKind =
   | 'file-too-large'
   | 'file-type'
   | 'storage-full'
+  /** The bucket of the copies does not exist yet in this project (script 002 not run). */
+  | 'no-file-space'
   | 'unknown';
 
 export type CloudError = { kind: CloudErrorKind; message: string };
@@ -133,6 +135,7 @@ const MESSAGES: Record<CloudErrorKind, string> = {
   'file-too-large': 'Fichier refusé par le serveur : il dépasse 10 Mo. Réduis-le ou envoie des photos à la place.',
   'file-type': 'Fichier refusé par le serveur : seuls les photos (JPEG, PNG) et les PDF sont acceptés.',
   'storage-full': 'L’espace de fichiers du compte est plein. Supprime d’anciennes copies, puis réessaie.',
+  'no-file-space': 'Photos et PDF pas encore activés sur le serveur (script 002 du guide 21).',
   unknown: 'Le serveur a refusé la demande. Réessaie ; si cela continue, garde une sauvegarde et préviens Claude.',
 };
 
@@ -150,7 +153,8 @@ export function classifyError(error: unknown): CloudError {
   const status = typeof record.status === 'number' ? record.status : undefined;
   if (text.includes('revision_conflict')) return cloudError('conflict');
   if (text.includes('document_too_large')) return cloudError('too-large');
-  // Storage (P2-M23): refusals of the bucket.
+  // Storage (P2-M23): the bucket is missing (script 002 not run yet), or it refused the file.
+  if (text.includes('bucket not found')) return cloudError('no-file-space');
   if (text.includes('exceed_storage_size_quota') || text.includes('quota')) return cloudError('storage-full');
   if (text.includes('maximum allowed size') || text.includes('entitytoolarge') || text.includes('payload too large') || status === 413 || record.statusCode === '413')
     return cloudError('file-too-large');
