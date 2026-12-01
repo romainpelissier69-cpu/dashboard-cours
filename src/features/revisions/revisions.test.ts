@@ -67,6 +67,11 @@ describe('next DS', () => {
     expect(nextExams(deadlines, TODAY).map((d) => d.id)).toEqual(['comp', 'ds-c']);
   });
 
+  it('leaves evaluations out (P2-M20): a QCM is a deadline, not a DS', () => {
+    const deadlines = [ds('eval-1', '2026-12-01', { type: 'evaluation' }), ds('ds-b', '2026-12-07'), ds('eval-2', '2026-12-08', { type: 'evaluation' }), ds('ds-c', '2026-12-14')];
+    expect(nextExams(deadlines, TODAY).map((d) => d.id)).toEqual(['ds-b', 'ds-c']);
+  });
+
   it('slides: once a DS is over, the next one comes in; today still counts', () => {
     const deadlines = [ds('a', '2026-11-30'), ds('b', '2026-12-07'), ds('c', '2026-12-14')];
     expect(nextExams(deadlines, '2026-11-30').map((d) => d.id)).toEqual(['a', 'b']);

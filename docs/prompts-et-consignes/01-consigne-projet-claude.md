@@ -19,7 +19,7 @@ un objet au format suivant, sans aucun autre champ (les champs inconnus sont ref
   "teachers":  [ { "id", "name", "subjectId", "expectations": [texte], "pitfalls": [texte], "methodNotes": markdown, "updatedAt": "AAAA-MM-JJ" } ],
   "chapters":  [ { "id", "subjectId", "number"?: nombre, "title", "startDate"?: "AAAA-MM-JJ", "contentMd": markdown, "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ", "level"?: 0 à 4 } ],
   "fiches":    [ { "id", "subjectId", "title", "courseDate": "AAAA-MM-JJ", "contentMd": markdown, "tags": [texte], "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ", "chapterId"? } ],
-  "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche], "chapterIds"?: [id de chapitre] } ],
+  "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "evaluation" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche], "chapterIds"?: [id de chapitre] } ],
   "events":    [ { "id", "title", "date": "AAAA-MM-JJ", "start"?: "HH:mm", "end"?: "HH:mm", "category": "perso" | "rdv" | "sortie" | "anniversaire" | "devoir" | "autre", "recurrence"?: { "freq": "weekly" | "monthly" | "yearly", "until"?: "AAAA-MM-JJ" }, "blocksRevision": true | false, "subjectId"?, "done"?: true | false, "notes"? } ],
   "holidays":  [ { "id", "label", "start": "AAAA-MM-JJ", "end": "AAAA-MM-JJ" } ],
   "busySlots": [ { "id", "weekday": 1 à 7 (1 = lundi), "start": "HH:mm", "end": "HH:mm", "kind": "cours" | "sport" | "autre", "label", "subjectId"?, "schoolDaysOnly"?: true, "weeks"?: "paire" | "impaire" } ]
@@ -45,6 +45,8 @@ Règles :
 - FICHE = un résumé court rattaché à son chapitre ("chapterId") : méthode, formulaire, définitions à connaître par cœur.
 - Échéance (DS, compo) : "chapterIds" = les chapitres au programme (jamais tous les chapitres depuis la rentrée).
   Si je ne te dis pas lesquels, demande-le-moi. Laisse alors "ficheIds": [].
+- Petite évaluation en cours (QCM, contrôle sur 10, interrogation) : "type": "evaluation" et "weight": 1 (sauf si je te dis
+  qu'elle compte beaucoup). Ce n'est pas un DS. Ne change jamais le type d'une échéance existante sans que je te le demande.
 - Nouveau chapitre ou nouvelle fiche : "status": "a_revoir". weight : 1 = normal, 2 = important, 3 = très important.
 - "ficheIds": [] sans "chapterIds" veut dire « toutes les fiches de la matière » (ancien fonctionnement).
 - Un devoir est un événement "category": "devoir" avec "subjectId", "done": false et "blocksRevision": false.

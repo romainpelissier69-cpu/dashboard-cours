@@ -1,0 +1,18 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-12-01T21:30:00+01:00",
+  "deadlines": [
+    {
+      "id": "exemple-evaluation-histoire-2026-12-09",
+      "subjectId": "exemple-histoire",
+      "title": "QCM sur le Japon (sur 10)",
+      "type": "evaluation",
+      "date": "2026-12-09",
+      "startTime": "10:05",
+      "durationMin": 20,
+      "weight": 1,
+      "ficheIds": ["exemple-histoire-2026-11-17-japon"]
+    }
+  ]
+}

@@ -7,9 +7,15 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   DS: 'DS',
   composition: 'Composition',
   bac_blanc: 'Bac blanc',
+  evaluation: 'Évaluation',
   oral: 'Oral',
   autre: 'Autre',
 };
+
+/** Importance suggested when a deadline is created: « Normale » for a small evaluation (P2-M20), « Importante » otherwise. */
+export function defaultWeight(type: DeadlineType): Weight {
+  return type === 'evaluation' ? 1 : 2;
+}
 
 export const WEIGHT_LABELS: Record<Weight, string> = {
   1: 'Normale',

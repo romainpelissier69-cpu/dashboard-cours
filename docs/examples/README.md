@@ -14,6 +14,7 @@ Un test (`src/features/importer/examples.test.ts`) vérifie qu'ils restent valid
 | `06-chapitres.json` | Un chapitre avec son cours complet (formules en LaTeX), une fiche rangée dedans et un DS dont le programme est ce chapitre (V2.1) |
 | `07-temps-de-revision.json` | Deux sessions de révision chronométrées (P2-M18) : 40 min d'exercices sur un chapitre, 15 min sur une fiche. Normalement le chronomètre de l'app les crée ; Claude n'en écrit que si tu le lui demandes (temps oublié à rattraper) |
 | `08-niveaux-de-maitrise.json` | Un niveau de maîtrise (0 à 4) sur un chapitre et un sujet d'entraînement littéraire noté (niveau et note libre) (P2-M19). Le type de matière (`kind`) est dans `01`. Claude ne propose un niveau que si tu le lui demandes |
+| `09-evaluation.json` | Une petite évaluation en cours (type `evaluation`, P2-M20) : un QCM sur 10, importance 1 (normale), rattaché à une fiche. Elle compte comme une échéance, pas comme un DS (elle n'entre pas dans les « 2 prochains DS » du Planning) |
 | `erreurs-exemple.json` | Un bloc volontairement faux, pour voir les messages d'erreur |
 
 Une sauvegarde complète exportée par l'application peut aussi contenir `reviewedOn` (jours cochés) sur les fiches et les chapitres, `studySessions` (temps chronométré, P2-M18, avec `level` et `note` pour un entraînement, P2-M19), ainsi que `revisionTasks` (anciennes séances) : les exemples ci-dessus n'en ont pas besoin.

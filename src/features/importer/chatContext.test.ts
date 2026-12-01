@@ -41,7 +41,7 @@ describe('buildChatContext', () => {
       deadlines: [
         makeDeadline({ id: 'passe', date: '2026-11-01' }),
         makeDeadline({ date: '2026-12-05', ficheIds: ['fiche-1'] }),
-        makeDeadline({ id: 'compo', subjectId: 'maths', title: 'Compo', date: '2027-02-01' }),
+        makeDeadline({ id: 'compo', subjectId: 'maths', title: 'Compo', date: '2027-02-01', type: 'evaluation' }),
       ],
     });
     expect(buildChatContext(data, '2026-11-18').split('\n')).toEqual([
@@ -60,8 +60,8 @@ describe('buildChatContext', () => {
       '- fiche-1 : Asie-Pacifique (histoire, cours du 2026-11-10, à revoir)',
       '',
       'Échéances à venir :',
-      '- ds-1 : DS n°2 (histoire, 2026-12-05, fiches : fiche-1)',
-      '- compo : Compo (maths, 2027-02-01, toutes les fiches de la matière)',
+      '- ds-1 : DS n°2 (DS, histoire, 2026-12-05, fiches : fiche-1)',
+      '- compo : Compo (Évaluation, maths, 2027-02-01, toutes les fiches de la matière)',
     ]);
   });
 

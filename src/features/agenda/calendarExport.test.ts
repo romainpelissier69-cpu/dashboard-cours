@@ -21,6 +21,10 @@ describe('exportEvents', () => {
     expect(item.start).toBeUndefined();
     expect(item.categories).toEqual(['Échéance', 'Histoire']);
   });
+  it('names an evaluation « Évaluation » (P2-M20)', () => {
+    const [item] = exportEvents({ events: [], deadlines: [makeDeadline({ type: 'evaluation', title: 'QCM' })], subjects }, TODAY);
+    expect(item).toMatchObject({ summary: 'QCM', description: 'Évaluation · Histoire', categories: ['Échéance', 'Histoire'] });
+  });
   it('gives a timed deadline its duration, or 60 minutes', () => {
     const [a, b] = exportEvents(
       { events: [], deadlines: [makeDeadline({ id: 'a', startTime: '08:00', durationMin: 90 }), makeDeadline({ id: 'b', startTime: '23:30' })], subjects },

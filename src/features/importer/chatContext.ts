@@ -1,5 +1,6 @@
 // Text to paste in the Claude chat so it reuses the ids that already exist in the app. Pure.
 import type { AppData } from '../../store/data';
+import { DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { chapterLevelPhrase, KIND_LABELS } from '../mastery/mastery';
@@ -63,7 +64,8 @@ export function buildChatContext(data: AppData, today: string): string {
         : d.ficheIds.length > 0
           ? `fiches : ${d.ficheIds.join(', ')}`
           : 'toutes les fiches de la matière';
-    lines.push(`- ${d.id} : ${d.title} (${d.subjectId}, ${d.date}, ${scope})`);
+    // The type tells Claude a small evaluation (P2-M20) from a DS.
+    lines.push(`- ${d.id} : ${d.title} (${DEADLINE_TYPE_LABELS[d.type]}, ${d.subjectId}, ${d.date}, ${scope})`);
   }
   return lines.join('\n');
 }
