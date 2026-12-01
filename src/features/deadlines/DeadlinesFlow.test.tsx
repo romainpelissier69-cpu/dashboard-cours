@@ -124,4 +124,17 @@ describe('deadlines screen', () => {
 
     expect(screen.getByRole('article', { name: /DS n°3, J-10/ })).toBeInTheDocument();
   });
+
+  it('gives the compositions their own background', () => {
+    useAppStore.setState({
+      subjects: [makeSubject()],
+      deadlines: [
+        makeDeadline({ id: 'ds', title: 'DS 1', date: addDays(today, 3) }),
+        makeDeadline({ id: 'compo', title: 'Composition 2', type: 'composition', date: addDays(today, 9) }),
+      ],
+    });
+    renderDeadlines();
+    expect(screen.getByRole('article', { name: /Composition 2/ })).toHaveClass('bg-accent/60', 'border-accent-strong/30');
+    expect(screen.getByRole('article', { name: /DS 1/ })).not.toHaveClass('bg-accent/60');
+  });
 });

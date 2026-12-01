@@ -64,7 +64,11 @@ export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, 
 
   return (
     <article
-      className={`surface-card fx-spotlight fx-lift flex gap-4 rounded-card border border-border p-4 hover:border-border-strong/40 sm:p-5 ${past ? 'opacity-70' : ''}`}
+      className={`surface-card fx-spotlight fx-lift flex gap-4 rounded-card border p-4 sm:p-5 ${
+        deadline.type === 'composition'
+          ? 'border-accent-strong/30 bg-accent/60 hover:border-accent-strong/50'
+          : 'border-border hover:border-border-strong/40'
+      } ${past ? 'opacity-70' : ''}`}
       aria-label={`${deadline.title}, ${remaining.label}`}
     >
       <CountdownTile date={deadline.date} today={today} />
