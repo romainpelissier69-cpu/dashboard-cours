@@ -1,4 +1,4 @@
-import type { Chapter, Deadline, Fiche, Subject, TeacherProfile } from '../lib/schemas';
+import type { Chapter, Deadline, Fiche, StudySession, Subject, TeacherProfile } from '../lib/schemas';
 import { createEmptyData, type AppData } from '../store/data';
 
 export function makeSubject(overrides: Partial<Subject> = {}): Subject {
@@ -46,6 +46,10 @@ export function makeDeadline(overrides: Partial<Deadline> = {}): Deadline {
     ficheIds: [],
     ...overrides,
   };
+}
+
+export function makeSession(overrides: Partial<StudySession> = {}): StudySession {
+  return { id: 'session-1', date: '2026-11-30', start: '18:00', durationMin: 30, subjectId: 'histoire', type: 'cours', ...overrides };
 }
 
 export function makeData(overrides: Partial<AppData> = {}): AppData {

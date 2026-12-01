@@ -16,6 +16,7 @@ import { NewChapterForm } from '../chapters/NewChapterForm';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { sortFiches, STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
 import { StatusRing } from '../fiches/StatusChart';
+import { formatDuration, totalMinutes } from '../study/study';
 import { SubjectForm } from './SubjectForm';
 import { TeacherSection } from './TeacherSection';
 
@@ -26,6 +27,7 @@ export function SubjectPage() {
   const allFiches = useAppStore((s) => s.fiches);
   const allChapters = useAppStore((s) => s.chapters);
   const deadlineCount = useAppStore((s) => s.deadlines.filter((d) => d.subjectId === subjectId).length);
+  const timedMinutes = useAppStore((s) => totalMinutes(s.studySessions.filter((x) => x.subjectId === subjectId)));
   const upsertSubject = useAppStore((s) => s.upsertSubject);
   const deleteSubject = useAppStore((s) => s.deleteSubject);
   const [editing, setEditing] = useState(false);
@@ -56,6 +58,7 @@ export function SubjectPage() {
     if (!subject) return;
     const parts = [
       fiches.length > 0 && `${fiches.length} fiche${fiches.length > 1 ? 's' : ''}`,
+      timedMinutes > 0 && `${formatDuration(timedMinutes)} de temps chronométré`,
       deadlineCount > 0 && `${deadlineCount} échéance${deadlineCount > 1 ? 's' : ''}`,
       subject.teacherId && 'le profil du prof',
     ].filter(Boolean);
@@ -73,6 +76,7 @@ export function SubjectPage() {
           <span className="inline-flex items-center gap-2">
             <span className="h-3 w-3 rounded-full" style={{ backgroundColor: subjectDisplay(subject.color, theme).color }} aria-hidden="true" />
             Coefficient {subject.coef}
+            {timedMinutes > 0 && ` · ${formatDuration(timedMinutes)} chronométrée${timedMinutes > 1 ? 's' : ''}`}
           </span>
         }
         back={back}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import frozen from '../../test/fixtures/v1-backup.json';
-import { makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
+import { makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import { createEmptyData, type AppData } from '../../store/data';
 import { migrate } from '../../store/migrations';
 import * as ops from '../../store/operations';
@@ -347,6 +347,45 @@ describe('mergeData — fields with their own rule', () => {
     expect(result.merged.settings.lastExportAt).toBe('2026-11-29');
     expect(result.pulled).toBe(0);
     expect(result.pushed).toBe(0);
+  });
+});
+
+describe('mergeData — study sessions (P2-M18)', () => {
+  it('keeps the sessions added on two devices, without any conflict', () => {
+    const local = ops.upsertStudySession(base, makeSession({ id: 'pc', ficheId: 'f1' }));
+    const remote = ops.upsertStudySession(base, makeSession({ id: 'phone', subjectId: 'maths', type: 'exercices' }));
+    const result = mergeData(base, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.studySessions.map((s) => s.id).sort()).toEqual(['pc', 'phone']);
+    expect(result.upload.studySessions.map((s) => s.id).sort()).toEqual(['pc', 'phone']);
+    valid(result.merged);
+  });
+
+  it('keeps a session whose fiche was deleted on the other device, without the link', () => {
+    const local = ops.upsertStudySession(base, makeSession({ id: 's', ficheId: 'f2' }));
+    const remote = ops.deleteFiche(base, 'f2');
+    const result = mergeData(base, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.studySessions).toEqual([makeSession({ id: 's' })]);
+    valid(result.merged);
+    valid(result.upload);
+  });
+
+  it('keeps a subject deleted on the account when a session was timed on it here', () => {
+    const local = ops.upsertStudySession(base, makeSession({ id: 's', subjectId: 'maths' }));
+    const remote = ops.deleteSubject(base, 'maths');
+    const result = mergeData(base, local, remote);
+    expect(result.merged.subjects.map((s) => s.id)).toContain('maths');
+    expect(result.merged.studySessions.map((s) => s.id)).toEqual(['s']);
+    valid(result.merged);
+  });
+
+  it('does not bring back a session deleted on one side', () => {
+    const withSession = ops.upsertStudySession(base, makeSession({ id: 's' }));
+    const result = mergeData(withSession, ops.deleteStudySession(withSession, 's'), withSession);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.studySessions).toEqual([]);
+    expect(result.upload.studySessions).toEqual([]);
   });
 });
 

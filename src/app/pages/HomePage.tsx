@@ -22,6 +22,8 @@ import { HomeworkCard } from '../../features/agenda/HomeworkCard';
 import { RevisionRow } from '../../features/revisions/RevisionRow';
 import { planningExams, todayRevisions } from '../../features/revisions/revisions';
 import { CoachCard } from '../../features/importer/CoachCard';
+import { StudyWeekCard } from '../../features/study/StudyWeekCard';
+import { TimerCard } from '../../features/study/TimerCard';
 
 const UPCOMING_LIMIT = 5;
 const TITLE = "Aujourd’hui";
@@ -153,6 +155,8 @@ export function HomePage() {
 
       {data.subjects.length === 0 && <FirstSteps />}
 
+      {data.subjects.length > 0 && <TimerCard className="mb-6" />}
+
       <HomeworkCard today={today} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
@@ -283,6 +287,8 @@ export function HomePage() {
           )}
         </Card>
       </div>
+
+      {data.subjects.length > 0 && <StudyWeekCard className="mt-6" today={today} />}
 
       {data.subjects.length > 0 && <CoachCard className="mt-6" />}
     </>

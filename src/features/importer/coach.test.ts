@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Chapter } from '../../lib/schemas';
-import { makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
-import { buildActivityReport, buildCoachRequest, COACH_QUESTIONS, describePreparation, type CoachQuestion } from './coach';
+import { makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
+import { buildActivityReport, buildCoachRequest, COACH_QUESTIONS, describePreparation, timedReport, type CoachQuestion } from './coach';
 
 const TODAY = '2026-11-25';
 const chapter = (n: number, overrides: Partial<Chapter> = {}): Chapter => ({
@@ -23,6 +23,13 @@ const data = makeData({
   ],
   fiches: [makeFiche({ id: 'f1', subjectId: 'maths', title: 'Suites', lastReviewedAt: TODAY, reviewedOn: [TODAY] })],
   deadlines: [makeDeadline({ id: 'ds-2', subjectId: 'maths', title: 'DS 2', date: '2026-11-30', chapterIds: ['ch3', 'ch4'] })],
+  studySessions: [
+    makeSession({ id: 's1', date: TODAY, start: '17:10', durationMin: 45, subjectId: 'maths', chapterId: 'ch3', type: 'exercices' }),
+    makeSession({ id: 's2', date: '2026-11-24', start: '18:00', durationMin: 30, subjectId: 'maths', ficheId: 'f1', type: 'fiche' }),
+    makeSession({ id: 's3', date: '2026-11-20', start: '18:00', durationMin: 50, subjectId: 'maths', chapterId: 'ch3', type: 'cours' }),
+    // Older than two weeks: left out of the totals.
+    makeSession({ id: 's4', date: '2026-11-01', durationMin: 90, subjectId: 'maths', type: 'cours' }),
+  ],
   journal: [
     { id: 'journal-2026-11-24', date: '2026-11-24', text: 'Cours sur les limites,\n  pas tout compris.' },
     { id: 'journal-2026-11-20', date: '2026-11-20', text: '  ' },
@@ -36,6 +43,14 @@ describe('activity report for Claude', () => {
       '- 3 coches sur 2 éléments (1 fiche, 1 chapitre)',
       '- Maths : 3 coches (1 fiche, 1 chapitre)',
       '- cochées aujourd’hui : Suites',
+      '',
+      'Mon temps chronométré des 14 derniers jours :',
+      '- 2 h 05 sur 3 jours (3 sessions)',
+      '- par matière : Maths 2 h 05',
+      '- par type : cours 50 min, exercices 45 min, fiche 30 min',
+      '- cette semaine : 1 h 15 (semaine dernière : 50 min)',
+      '- aujourd’hui : 45 min',
+      '- fiches et chapitres les plus travaillés : ch3 : Ch3 – Limites (1 h 35) ; f1 : Suites (30 min)',
       '',
       'Programme des prochains DS :',
       '- DS « DS 2 » (Maths), J-5 (2026-11-30) :',
@@ -58,6 +73,28 @@ describe('activity report for Claude', () => {
     expect(buildActivityReport(makeData(), TODAY)).toEqual([
       'Mes révisions des 14 derniers jours :',
       '- aucune fiche ni aucun chapitre coché sur cette période',
+      '',
+      'Mon temps chronométré des 14 derniers jours :',
+      '- aucun temps chronométré sur cette période',
+    ]);
+  });
+
+  it('sums the timed work per subject, leaves out the future and names a deleted fiche by nothing', () => {
+    const timed = makeData({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths' }), makeSubject()],
+      studySessions: [
+        makeSession({ id: 'a', date: TODAY, durationMin: 20, subjectId: 'histoire', ficheId: 'gone', type: 'entrainement' }),
+        makeSession({ id: 'b', date: '2026-11-23', durationMin: 70, subjectId: 'maths', type: 'exercices' }),
+        makeSession({ id: 'c', date: '2026-11-26', durationMin: 30, subjectId: 'maths', type: 'cours' }),
+      ],
+    });
+    expect(timedReport(timed, TODAY)).toEqual([
+      'Mon temps chronométré des 14 derniers jours :',
+      '- 1 h 30 sur 2 jours (2 sessions)',
+      '- par matière : Maths 1 h 10, Histoire 20 min',
+      '- par type : exercices 1 h 10, entraînement 20 min',
+      '- cette semaine : 1 h 30 (semaine dernière : 0 min)',
+      '- aujourd’hui : 20 min',
     ]);
   });
 
@@ -130,7 +167,7 @@ describe('activity report for Claude', () => {
     ]);
     expect(lastLines('semaine')).toEqual([
       'Fais le bilan de ma semaine de révision : ce qui va, ce qui coince (fiches pas cochées, chapitres jamais revus avant',
-      'une échéance, matières délaissées) et 3 conseils concrets pour la semaine prochaine.',
+      'une échéance, matières délaissées, temps chronométré mal réparti) et 3 conseils concrets pour la semaine prochaine.',
       'Termine par un bloc json d’import seulement si des changements sont utiles (statuts, programme d’une échéance).',
     ]);
     expect(lastLines('prochain-ds')).toEqual([

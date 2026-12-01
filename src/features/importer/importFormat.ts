@@ -13,6 +13,7 @@ import {
   revisionTaskSchema,
   settingsSchema,
   slotExceptionSchema,
+  studySessionSchema,
   subjectSchema,
   teacherProfileSchema,
   type Chapter,
@@ -45,6 +46,7 @@ export const importPayloadSchema = z
     holidays: z.array(holidaySchema).optional(),
     events: z.array(calendarEventSchema).optional(),
     journal: z.array(journalEntrySchema).optional(),
+    studySessions: z.array(studySessionSchema).optional(),
     settings: settingsSchema.optional(),
   })
   .superRefine((payload, ctx) => {
@@ -152,6 +154,7 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   holidays: 'Vacances',
   events: 'Événement',
   journal: 'Note du journal',
+  studySessions: 'Session de révision',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -324,6 +327,7 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
   for (const holiday of payload.holidays ?? []) next.holidays = upsertById(next.holidays, holiday);
   for (const event of payload.events ?? []) next.events = upsertById(next.events, event);
   for (const entry of payload.journal ?? []) next.journal = upsertById(next.journal, entry);
+  for (const session of payload.studySessions ?? []) next.studySessions = upsertById(next.studySessions, session);
   if (payload.settings) next.settings = { ...payload.settings };
   return next;
 }
@@ -379,6 +383,12 @@ export function checkReferences(data: AppData): string[] {
     if (e.subjectId && !subjectIds.has(e.subjectId))
       errors.push(`Événement « ${e.title} » : matière « ${e.subjectId} » introuvable`);
   }
+  for (const s of data.studySessions) {
+    if (!subjectIds.has(s.subjectId)) errors.push(`Session « ${s.id} » : matière « ${s.subjectId} » introuvable`);
+    if (s.ficheId !== undefined && !ficheIds.has(s.ficheId)) errors.push(`Session « ${s.id} » : fiche « ${s.ficheId} » introuvable`);
+    if (s.chapterId !== undefined && !chapterIds.has(s.chapterId))
+      errors.push(`Session « ${s.id} » : chapitre « ${s.chapterId} » introuvable`);
+  }
   return errors;
 }
 
@@ -395,6 +405,7 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   holidays: 'Vacances',
   events: 'Événements',
   journal: 'Journal',
+  studySessions: 'Temps de révision',
 };
 
 export type ItemChange = 'new' | 'updated' | 'unchanged';
@@ -547,6 +558,7 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     holidays: data.holidays,
     events: data.events,
     journal: data.journal,
+    studySessions: data.studySessions,
     settings: data.settings,
   };
 }

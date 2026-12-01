@@ -1,0 +1,25 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-11-30T21:00:00+01:00",
+  "studySessions": [
+    {
+      "id": "exemple-session-2026-11-30-maths",
+      "date": "2026-11-30",
+      "start": "17:45",
+      "durationMin": 40,
+      "subjectId": "exemple-maths",
+      "chapterId": "exemple-maths-ch1-suites-recurrence",
+      "type": "exercices"
+    },
+    {
+      "id": "exemple-session-2026-11-30-maths-fiche",
+      "date": "2026-11-30",
+      "start": "18:30",
+      "durationMin": 15,
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-11-25-recurrence-methode",
+      "type": "fiche"
+    }
+  ]
+}

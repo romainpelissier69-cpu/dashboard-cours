@@ -1,8 +1,8 @@
 // « Demander conseil à Claude » (V2.1, reworked in P2-M17): a report of the revision activity, added to the context,
 // with a ready-made question. Revising is checking fiches and chapters: the report counts those checks and lists the
-// program of the next DS, with no session, time or plan (timed work will come with the stopwatch, P2-M18). Pure: the
-// text is copied by the user and pasted in the Claude project (no network).
-import { addDays, daysBetween } from '../../lib/dates';
+// program of the next DS, with no planned session or time of day. Since P2-M18 it also sums the time measured by the
+// timer (durations only). Pure: the text is copied by the user and pasted in the Claude project (no network).
+import { addDays, daysBetween, startOfWeek } from '../../lib/dates';
 import type { Chapter, Deadline, Fiche } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
 import type { AppData } from '../../store/data';
@@ -10,12 +10,15 @@ import { chapterLabel, scopeChapters, sortChapters } from '../chapters/chapters'
 import { DEADLINE_TYPE_LABELS, scopeFiches, splitDeadlines } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { countLabel, isReviewedOn, planningExams, reviewCount, reviewDays } from '../revisions/revisions';
+import { formatDuration, minutesBySubject, minutesByType, sessionTargetLabel, STUDY_TYPE_LABELS, totalMinutes } from '../study/study';
 import { buildChatContext } from './chatContext';
 
 /** Days of history in the report. */
 export const HISTORY_DAYS = 14;
 /** A chapter not reviewed for this many days is reported as stale. */
 export const STALE_DAYS = 14;
+/** Fiches or chapters listed as the most worked on (timed). */
+export const TOP_TARGETS = 5;
 /** Journal entries (bilan du soir) quoted, and their maximum length. */
 export const JOURNAL_ENTRIES = 3;
 export const JOURNAL_CHARS = 500;
@@ -58,6 +61,9 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   }
   const checkedToday = units.filter((unit) => isReviewedOn(unit.item, today));
   if (checkedToday.length > 0) lines.push(`- cochées aujourd’hui : ${checkedToday.map((unit) => unit.title).join(', ')}`);
+
+  // 1bis. Time measured by the timer (P2-M18): durations only, never a time of day.
+  lines.push('', ...timedReport(data, today));
 
   // 2. Program of the next two DS.
   const exams = planningExams(data, today);
@@ -105,6 +111,36 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   return lines;
 }
 
+/** « Temps chronométré » section of the report: totals per subject, type, week and fiche or chapter. */
+export function timedReport(data: AppData, today: string): string[] {
+  const since = addDays(today, -HISTORY_DAYS);
+  const sessions = data.studySessions.filter((s) => s.date >= since && s.date <= today);
+  const lines = [`Mon temps chronométré des ${HISTORY_DAYS} derniers jours :`];
+  if (sessions.length === 0) return [...lines, '- aucun temps chronométré sur cette période'];
+  const days = new Set(sessions.map((s) => s.date)).size;
+  lines.push(`- ${formatDuration(totalMinutes(sessions))} sur ${plural(days, 'jour')} (${plural(sessions.length, 'session')})`);
+  const subjectName = (id: string) => data.subjects.find((s) => s.id === id)?.name ?? id;
+  lines.push(`- par matière : ${minutesBySubject(sessions, since, today).map((m) => `${subjectName(m.subjectId)} ${formatDuration(m.minutes)}`).join(', ')}`);
+  lines.push(`- par type : ${minutesByType(sessions).map((t) => `${STUDY_TYPE_LABELS[t.type].toLowerCase()} ${formatDuration(t.minutes)}`).join(', ')}`);
+  const monday = startOfWeek(today);
+  const thisWeek = totalMinutes(data.studySessions.filter((s) => s.date >= monday && s.date <= today));
+  const lastWeek = totalMinutes(data.studySessions.filter((s) => s.date >= addDays(monday, -7) && s.date < monday));
+  lines.push(`- cette semaine : ${formatDuration(thisWeek)} (semaine dernière : ${formatDuration(lastWeek)})`);
+  lines.push(`- aujourd’hui : ${formatDuration(totalMinutes(sessions.filter((s) => s.date === today)))}`);
+  const byTarget = new Map<string, { label: string; minutes: number }>();
+  for (const s of sessions) {
+    const id = s.ficheId ?? s.chapterId;
+    const label = sessionTargetLabel(s, data);
+    if (!id || !label) continue;
+    const entry = byTarget.get(id) ?? { label: `${id} : ${label}`, minutes: 0 };
+    entry.minutes += s.durationMin;
+    byTarget.set(id, entry);
+  }
+  const top = [...byTarget.values()].sort((a, b) => b.minutes - a.minutes || a.label.localeCompare(b.label, 'fr')).slice(0, TOP_TARGETS);
+  if (top.length > 0) lines.push(`- fiches et chapitres les plus travaillés : ${top.map((t) => `${t.label} (${formatDuration(t.minutes)})`).join(' ; ')}`);
+  return lines;
+}
+
 /** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres maîtrisés ; 2/2 chapitres révisés au moins une fois ». */
 export function describePreparation(deadline: Deadline, data: AppData, today: string): string {
   const subject = data.subjects.find((s) => s.id === deadline.subjectId)?.name ?? deadline.subjectId;
@@ -147,7 +183,7 @@ function question(kind: CoachQuestion, data: AppData, today: string): string {
     case 'semaine':
       return [
         'Fais le bilan de ma semaine de révision : ce qui va, ce qui coince (fiches pas cochées, chapitres jamais revus avant',
-        'une échéance, matières délaissées) et 3 conseils concrets pour la semaine prochaine.',
+        'une échéance, matières délaissées, temps chronométré mal réparti) et 3 conseils concrets pour la semaine prochaine.',
         'Termine par un bloc json d’import seulement si des changements sont utiles (statuts, programme d’une échéance).',
       ].join('\n');
     case 'prochain-ds':

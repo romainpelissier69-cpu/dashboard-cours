@@ -10,6 +10,7 @@ import {
   type ManualBlock,
   type RevisionTask,
   type Settings,
+  type StudySession,
   type SlotException,
   type Subject,
   type TeacherProfile,
@@ -35,6 +36,8 @@ export type AppData = {
   holidays: Holiday[];
   events: CalendarEvent[];
   journal: JournalEntry[];
+  /** Time really spent revising (P2-M18). */
+  studySessions: StudySession[];
   settings: Settings;
 };
 
@@ -51,6 +54,7 @@ export const COLLECTION_KEYS = [
   'holidays',
   'events',
   'journal',
+  'studySessions',
 ] as const;
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -69,6 +73,7 @@ export function createEmptyData(): AppData {
     holidays: [],
     events: [],
     journal: [],
+    studySessions: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }

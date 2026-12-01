@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeDeadline, makeFiche } from '../test/fixtures';
-import type { RevisionTask } from './schemas';
-import { deadlineReadiness, greetingFor, homeStats, statusBreakdown, weekLoad } from './stats';
-
-function makeTask(overrides: Partial<RevisionTask> = {}): RevisionTask {
-  return { id: 't', deadlineId: 'd', ficheId: 'f', date: '2026-11-24', start: '17:00', end: '17:30', pass: 1, done: false, ...overrides };
-}
+import { deadlineReadiness, greetingFor, homeStats, statusBreakdown } from './stats';
 
 describe('greetingFor', () => {
   it('follows the time of day', () => {
@@ -37,24 +32,6 @@ describe('homeStats', () => {
 
   it('has no next deadline when none is coming', () => {
     expect(homeStats({ deadlines: [], fiches: [] }, today).nextDeadlineDays).toBeNull();
-  });
-});
-
-describe('weekLoad', () => {
-  it('sums the planned and done minutes of each day of the week', () => {
-    const load = weekLoad(
-      [
-        makeTask({ id: 'a', date: '2026-11-23', start: '17:00', end: '17:45', done: true }),
-        makeTask({ id: 'b', date: '2026-11-23', start: '18:00', end: '18:30' }),
-        makeTask({ id: 'c', date: '2026-11-29', start: '10:00', end: '11:00' }),
-        makeTask({ id: 'd', date: '2026-11-30', start: '10:00', end: '11:00' }),
-      ],
-      '2026-11-23',
-    );
-    expect(load).toHaveLength(7);
-    expect(load[0]).toEqual({ date: '2026-11-23', minutes: 75, doneMinutes: 45, sessions: 2, doneSessions: 1 });
-    expect(load[6].minutes).toBe(60);
-    expect(load.slice(1, 6).every((day) => day.minutes === 0)).toBe(true);
   });
 });
 

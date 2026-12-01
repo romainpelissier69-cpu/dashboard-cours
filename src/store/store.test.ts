@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../lib/schemas';
-import { makeData, makeDeadline, makeFiche, makeSubject, makeTeacher } from '../test/fixtures';
+import { makeChapter, makeData, makeDeadline, makeFiche, makeSession, makeSubject, makeTeacher } from '../test/fixtures';
 import { createEmptyData } from './data';
 import { reviewCount } from '../features/revisions/revisions';
 import { migrate, SCHEMA_VERSION, STORAGE_KEY } from './migrations';
@@ -31,7 +31,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(9);
+    expect(SCHEMA_VERSION).toBe(10);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -52,6 +52,7 @@ describe('migrate', () => {
     expect(result.events).toEqual([]);
     expect(result.journal).toEqual([]);
     expect(result.chapters).toEqual([]);
+    expect(result.studySessions).toEqual([]);
   });
 
   it('migrates version 7 data to version 8: chapters start empty, fiches and sessions are untouched', () => {
@@ -93,6 +94,31 @@ describe('migrate', () => {
     const v9 = { fiches: [makeFiche({ lastReviewedAt: '2026-11-30', reviewedOn: ['2026-11-20', '2026-11-30'] })] };
     expect(migrate(v9, 9).fiches).toEqual(v9.fiches);
     expect(migrate(v9, 8).fiches).toEqual(v9.fiches);
+  });
+
+  it('migrates version 9 data to version 10: study sessions start empty, nothing else changes', () => {
+    const v9 = {
+      subjects: [makeSubject()],
+      fiches: [makeFiche({ lastReviewedAt: '2026-11-30', reviewedOn: ['2026-11-30'] })],
+      revisionTasks: [
+        { id: 't', deadlineId: 'ds-1', ficheId: 'fiche-1', date: '2026-11-20', start: '18:00', end: '18:45', pass: 2, done: true },
+      ],
+      settings: { ...DEFAULT_SETTINGS, breakMin: 10 },
+      planMeta: null,
+    };
+    const result = migrate(v9, 9);
+    expect(result.studySessions).toEqual([]);
+    expect(result.subjects).toEqual(v9.subjects);
+    expect(result.fiches).toEqual(v9.fiches);
+    expect(result.revisionTasks).toEqual(v9.revisionTasks);
+    expect(result.settings).toEqual(v9.settings);
+  });
+
+  it('keeps the study sessions of version 10 data', () => {
+    const studySessions = [
+      { id: 's1', date: '2026-11-30', start: '18:00', durationMin: 25, subjectId: 'histoire', ficheId: 'fiche-1', type: 'fiche' },
+    ];
+    expect(migrate({ studySessions }, 10).studySessions).toEqual(studySessions);
   });
 
   it('migrates version 5 settings to version 6 without adding or losing anything', () => {
@@ -186,6 +212,33 @@ describe('operations', () => {
     expect(linked.subjects.find((s) => s.id === 'maths')?.teacherId).toBe('prof-maths');
     const unlinked = ops.deleteTeacher(linked, 'prof-maths');
     expect(unlinked.subjects.find((s) => s.id === 'maths')?.teacherId).toBeUndefined();
+  });
+
+  it('deletes the study sessions of a deleted subject (P2-M18)', () => {
+    const data = makeData({
+      subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths' })],
+      studySessions: [makeSession(), makeSession({ id: 's-maths', subjectId: 'maths' })],
+    });
+    expect(ops.deleteSubject(data, 'histoire').studySessions.map((s) => s.id)).toEqual(['s-maths']);
+  });
+
+  it('keeps the time of a session whose fiche or chapter is deleted, without the link (P2-M18)', () => {
+    const data = makeData({
+      subjects: [makeSubject()],
+      fiches: [makeFiche()],
+      chapters: [makeChapter()],
+      studySessions: [makeSession({ id: 'a', ficheId: 'fiche-1' }), makeSession({ id: 'b', chapterId: 'ch-1' }), makeSession({ id: 'c' })],
+    });
+    const noFiche = ops.deleteFiche(data, 'fiche-1');
+    expect(noFiche.studySessions).toEqual([makeSession({ id: 'a' }), makeSession({ id: 'b', chapterId: 'ch-1' }), makeSession({ id: 'c' })]);
+    expect(ops.deleteChapter(noFiche, 'ch-1').studySessions).toEqual([makeSession({ id: 'a' }), makeSession({ id: 'b' }), makeSession({ id: 'c' })]);
+  });
+
+  it('adds, corrects and deletes a study session', () => {
+    let data = ops.upsertStudySession(makeData(), makeSession());
+    data = ops.upsertStudySession(data, makeSession({ durationMin: 45 }));
+    expect(data.studySessions).toEqual([makeSession({ durationMin: 45 })]);
+    expect(ops.deleteStudySession(data, 'session-1').studySessions).toEqual([]);
   });
 
   it('drops revision tasks of a deleted deadline', () => {

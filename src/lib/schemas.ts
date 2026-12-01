@@ -261,6 +261,31 @@ export const journalEntrySchema = z.strictObject({
   text: z.string().max(20000, 'Texte trop long'),
 });
 
+export const STUDY_TYPES = ['cours', 'exercices', 'fiche', 'entrainement'] as const;
+export const studyTypeSchema = z.enum(STUDY_TYPES);
+
+/**
+ * Time really spent revising (P2-M18), measured by the timer or entered by hand. `start` is stored (local
+ * start time, kept for the record and the merge) but never shown: only durations are displayed.
+ */
+export const studySessionSchema = z
+  .strictObject({
+    id: idSchema,
+    /** Local day of the start (`YYYY-MM-DD`): a session crossing midnight belongs to the day it started. */
+    date: dateSchema,
+    start: timeSchema,
+    durationMin: z.number().int('Nombre entier attendu').min(1, 'Au moins 1 minute').max(24 * 60, '24 heures au plus'),
+    subjectId: idSchema,
+    /** What was revised, optional: a fiche or a chapter, never both. */
+    ficheId: idSchema.optional(),
+    chapterId: idSchema.optional(),
+    type: studyTypeSchema,
+  })
+  .refine((s) => s.ficheId === undefined || s.chapterId === undefined, {
+    message: 'Une session vise une fiche (ficheId) ou un chapitre (chapterId), pas les deux',
+    path: ['chapterId'],
+  });
+
 export type Subject = z.infer<typeof subjectSchema>;
 export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
 export type FicheStatus = z.infer<typeof ficheStatusSchema>;
@@ -280,6 +305,8 @@ export type EventCategory = z.infer<typeof eventCategorySchema>;
 export type Recurrence = z.infer<typeof recurrenceSchema>;
 export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 export type JournalEntry = z.infer<typeof journalEntrySchema>;
+export type StudyType = z.infer<typeof studyTypeSchema>;
+export type StudySession = z.infer<typeof studySessionSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

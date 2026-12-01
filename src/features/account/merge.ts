@@ -4,6 +4,7 @@
 // ever dropped silently: until a conflict is settled, this browser keeps its version and the account
 // keeps its own.
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
+import { withoutTarget } from '../../store/operations';
 import { stableStringify } from '../importer/importFormat';
 
 /** Any item of a collection (or the settings, seen as one item). */
@@ -196,7 +197,7 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   const subjectIds = new Set(next.subjects.map((s) => s.id));
   const restored: Item[] = [];
   // A subject deleted on one side and still used on the other (e.g. a fiche added meanwhile) is kept.
-  const needed = [...next.teachers, ...next.chapters, ...next.fiches, ...next.deadlines].map((item) => item.subjectId);
+  const needed = [...next.teachers, ...next.chapters, ...next.fiches, ...next.deadlines, ...next.studySessions].map((item) => item.subjectId);
   for (const subjectId of needed) {
     if (subjectIds.has(subjectId)) continue;
     const found = sources.map((source) => source.subjects.find((s) => s.id === subjectId)).find(Boolean);
@@ -209,6 +210,7 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   next.chapters = next.chapters.filter((c) => subjectIds.has(c.subjectId));
   next.fiches = next.fiches.filter((f) => subjectIds.has(f.subjectId));
   next.deadlines = next.deadlines.filter((d) => subjectIds.has(d.subjectId));
+  next.studySessions = next.studySessions.filter((session) => subjectIds.has(session.subjectId));
 
   // Optional links are cleared, as a deletion does it.
   const teacherIds = new Set(next.teachers.map((t) => t.id));
@@ -238,6 +240,12 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
     void _s;
     return rest as T;
   };
+  // A study session keeps its time when its fiche or chapter is gone (P2-M18), as `deleteFiche` does.
+  next.studySessions = next.studySessions.map((session) =>
+    (session.ficheId !== undefined && !ficheIds.has(session.ficheId)) || (session.chapterId !== undefined && !chapterIds.has(session.chapterId))
+      ? withoutTarget(session)
+      : session,
+  );
   next.busySlots = next.busySlots.map(dropSubject);
   next.events = next.events.map(dropSubject);
 

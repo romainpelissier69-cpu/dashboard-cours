@@ -12,11 +12,12 @@ Un test (`src/features/importer/examples.test.ts`) vérifie qu'ils restent valid
 | `04-emploi-du-temps.json` | Créneaux fixes, indisponibilité ponctuelle et réglages du planning (avec les préférences de P2-M6) |
 | `05-agenda-et-vacances.json` | Vacances, créneau une semaine sur deux, trajet « jours de cours seulement », événements de l'agenda (anniversaire, rendez-vous, devoir) |
 | `06-chapitres.json` | Un chapitre avec son cours complet (formules en LaTeX), une fiche rangée dedans et un DS dont le programme est ce chapitre (V2.1) |
+| `07-temps-de-revision.json` | Deux sessions de révision chronométrées (P2-M18) : 40 min d'exercices sur un chapitre, 15 min sur une fiche. Normalement le chronomètre de l'app les crée ; Claude n'en écrit que si tu le lui demandes (temps oublié à rattraper) |
 | `erreurs-exemple.json` | Un bloc volontairement faux, pour voir les messages d'erreur |
 
-Une sauvegarde complète exportée par l'application peut aussi contenir `reviewedOn` (jours cochés) sur les fiches et les chapitres, ainsi que `revisionTasks` (anciennes séances) : les exemples ci-dessus n'en ont pas besoin.
+Une sauvegarde complète exportée par l'application peut aussi contenir `reviewedOn` (jours cochés) sur les fiches et les chapitres, `studySessions` (temps chronométré, P2-M18), ainsi que `revisionTasks` (anciennes séances) : les exemples ci-dessus n'en ont pas besoin.
 
-Les fichiers `02`, `03`, `05` et `06` s'appuient sur les matières du `01` : importe-les dans l'ordre.
+Les fichiers `02`, `03`, `05`, `06` et `07` s'appuient sur les matières du `01` : importe-les dans l'ordre.
 
 ## Dans l'application
 
