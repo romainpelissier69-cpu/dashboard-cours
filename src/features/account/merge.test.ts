@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import frozen from '../../test/fixtures/v1-backup.json';
-import { makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
+import { makeChapter, makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import { createEmptyData, type AppData } from '../../store/data';
 import { migrate } from '../../store/migrations';
 import * as ops from '../../store/operations';
@@ -386,6 +386,71 @@ describe('mergeData — study sessions (P2-M18)', () => {
     expect(result.conflicts).toEqual([]);
     expect(result.merged.studySessions).toEqual([]);
     expect(result.upload.studySessions).toEqual([]);
+  });
+});
+
+describe('mergeData — mastery levels (P2-M19)', () => {
+  const chapter = makeChapter({ id: 'ch-1', subjectId: 'maths', number: 1, title: 'Suites' });
+  const withChapter = makeData({ ...base, chapters: [chapter] });
+  const setLevel = (data: AppData, level: number | undefined): AppData => {
+    const { level: _old, ...rest } = data.chapters[0]!;
+    void _old;
+    return ops.upsertChapter(data, { ...rest, ...(level !== undefined ? { level: level as never } : {}) });
+  };
+
+  it('takes a level entered on one device only, without any conflict', () => {
+    const result = mergeData(withChapter, setLevel(withChapter, 2), withChapter);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.chapters[0]!.level).toBe(2);
+    const other = mergeData(withChapter, withChapter, setLevel(withChapter, 4));
+    expect(other.merged.chapters[0]!.level).toBe(4);
+    valid(result.merged);
+  });
+
+  it('merges a level on one device with a status or a course edited on the other', () => {
+    const remote = ops.upsertChapter(withChapter, { ...chapter, status: 'maitrise', contentMd: '# Suites' });
+    const result = mergeData(withChapter, setLevel(withChapter, 3), remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.chapters[0]).toMatchObject({ level: 3, status: 'maitrise', contentMd: '# Suites' });
+  });
+
+  it('presents the same level changed differently as a conflict on the field « level »', () => {
+    const result = mergeData(withChapter, setLevel(withChapter, 2), setLevel(withChapter, 3));
+    expect(result.conflicts).toHaveLength(1);
+    expect(result.conflicts[0]).toMatchObject({ scope: 'chapters', id: 'ch-1', fields: ['level'] });
+    expect(result.conflicts[0]!.local).toMatchObject({ level: 2 });
+    expect(result.conflicts[0]!.remote).toMatchObject({ level: 3 });
+  });
+
+  it('treats the same level on both devices as no change, and a removed level as a change', () => {
+    expect(mergeData(withChapter, setLevel(withChapter, 2), setLevel(withChapter, 2)).conflicts).toEqual([]);
+    const rated = setLevel(withChapter, 2);
+    const result = mergeData(rated, setLevel(rated, undefined), rated);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.chapters[0]).not.toHaveProperty('level');
+  });
+
+  it('takes the kind of a subject chosen on one device, and conflicts when both choose differently', () => {
+    const setKind = (data: AppData, kind: 'scientifique' | 'litteraire'): AppData =>
+      ops.upsertSubject(data, { ...data.subjects.find((s) => s.id === 'maths')!, kind });
+    const result = mergeData(base, setKind(base, 'scientifique'), base);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.subjects.find((s) => s.id === 'maths')!.kind).toBe('scientifique');
+    const clash = mergeData(base, setKind(base, 'scientifique'), setKind(base, 'litteraire'));
+    expect(clash.conflicts[0]).toMatchObject({ scope: 'subjects', id: 'maths', fields: ['kind'] });
+  });
+
+  it('merges the level and the note of a practice exam field by field, and conflicts on the same note', () => {
+    const exam = makeSession({ id: 'dissert', type: 'entrainement', subjectId: 'histoire' });
+    const start = ops.upsertStudySession(base, exam);
+    const local = ops.upsertStudySession(start, { ...exam, level: 3 });
+    const remote = ops.upsertStudySession(start, { ...exam, note: 'Contenu bien' });
+    const result = mergeData(start, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.studySessions[0]).toMatchObject({ level: 3, note: 'Contenu bien' });
+    valid(result.merged);
+    const clash = mergeData(start, ops.upsertStudySession(start, { ...exam, note: 'A' }), ops.upsertStudySession(start, { ...exam, note: 'B' }));
+    expect(clash.conflicts[0]).toMatchObject({ scope: 'studySessions', fields: ['note'] });
   });
 });
 

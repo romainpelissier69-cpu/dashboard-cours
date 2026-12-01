@@ -31,7 +31,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(10);
+    expect(SCHEMA_VERSION).toBe(11);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -119,6 +119,42 @@ describe('migrate', () => {
       { id: 's1', date: '2026-11-30', start: '18:00', durationMin: 25, subjectId: 'histoire', ficheId: 'fiche-1', type: 'fiche' },
     ];
     expect(migrate({ studySessions }, 10).studySessions).toEqual(studySessions);
+  });
+
+  it('migrates version 10 data to version 11: nothing is added or invented (no subject kind, no level)', () => {
+    const v10 = {
+      subjects: [makeSubject({ id: 'maths', name: 'Mathématiques' }), makeSubject()],
+      chapters: [{ id: 'ch-1', subjectId: 'maths', title: 'Suites', contentMd: '', status: 'maitrise' }],
+      fiches: [makeFiche({ chapterId: 'ch-1', status: 'maitrise' })],
+      studySessions: [
+        { id: 's1', date: '2026-11-30', start: '18:00', durationMin: 60, subjectId: 'histoire', type: 'entrainement' },
+      ],
+      settings: { ...DEFAULT_SETTINGS },
+      planMeta: null,
+    };
+    const result = migrate(v10, 10);
+    expect(result.subjects).toEqual(v10.subjects);
+    expect(result.subjects.every((s) => !('kind' in s))).toBe(true);
+    expect(result.chapters).toEqual(v10.chapters);
+    expect(result.chapters[0]).not.toHaveProperty('level');
+    expect(result.fiches).toEqual(v10.fiches);
+    expect(result.studySessions).toEqual(v10.studySessions);
+    expect(result.studySessions[0]).not.toHaveProperty('level');
+    expect(SCHEMA_VERSION).toBe(11);
+  });
+
+  it('keeps the kind, the level and the practice rating of version 11 data', () => {
+    const v11 = {
+      subjects: [makeSubject({ kind: 'litteraire' })],
+      chapters: [{ id: 'ch-1', subjectId: 'histoire', title: 'Asie', contentMd: '', status: 'moyen', level: 3 }],
+      studySessions: [
+        { id: 's1', date: '2026-11-30', start: '18:00', durationMin: 60, subjectId: 'histoire', type: 'entrainement', level: 2, note: 'Forme à revoir' },
+      ],
+    };
+    const result = migrate(v11, 11);
+    expect(result.subjects).toEqual(v11.subjects);
+    expect(result.chapters).toEqual(v11.chapters);
+    expect(result.studySessions).toEqual(v11.studySessions);
   });
 
   it('migrates version 5 settings to version 6 without adding or losing anything', () => {

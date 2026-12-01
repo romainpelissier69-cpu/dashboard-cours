@@ -189,6 +189,8 @@ const FIELD_LABELS: Record<string, string> = {
   start: 'début',
   end: 'fin',
   kind: 'type',
+  level: 'niveau',
+  note: 'note',
   label: 'libellé',
   deadlineId: 'échéance (deadlineId)',
   ficheId: 'fiche (ficheId)',
@@ -293,8 +295,12 @@ function withProgressOf<T extends Fiche | Chapter>(incoming: T, existing: T): T 
   const { lastReviewedAt: _ignored, reviewedOn: _days, ...rest } = incoming;
   void _ignored;
   void _days;
+  // The level entered by hand (P2-M19, chapters only) is progress too: the existing one wins, an incoming one only fills a gap.
+  const { level: incomingLevel, ...withoutLevel } = rest as typeof rest & { level?: number };
+  const level = (existing as { level?: number }).level ?? incomingLevel;
   return {
-    ...rest,
+    ...withoutLevel,
+    ...(level !== undefined ? { level } : {}),
     status: existing.status,
     ...(existing.lastReviewedAt ? { lastReviewedAt: existing.lastReviewedAt } : {}),
     ...(existing.reviewedOn ? { reviewedOn: existing.reviewedOn } : {}),
@@ -307,7 +313,9 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
   for (const subject of payload.subjects ?? []) {
     const existing = next.subjects.find((s) => s.id === subject.id);
     const teacherId = subject.teacherId ?? existing?.teacherId;
-    next.subjects = upsertById(next.subjects, { ...subject, ...(teacherId ? { teacherId } : {}) });
+    // The kind of subject (P2-M19) is chosen in the app: an import that does not mention it keeps it.
+    const kind = subject.kind ?? existing?.kind;
+    next.subjects = upsertById(next.subjects, { ...subject, ...(teacherId ? { teacherId } : {}), ...(kind ? { kind } : {}) });
   }
   for (const teacher of payload.teachers ?? []) next = upsertTeacher(next, teacher);
   for (const chapter of payload.chapters ?? []) {

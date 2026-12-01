@@ -15,9 +15,9 @@ un objet au format suivant, sans aucun autre champ (les champs inconnus sont ref
   "format": "dashboard-import",
   "version": 1,
   "createdAt": "<date et heure ISO>",
-  "subjects":  [ { "id", "name", "color": "#RRGGBB", "coef": nombre, "teacherId"? } ],
+  "subjects":  [ { "id", "name", "color": "#RRGGBB", "coef": nombre, "teacherId"?, "kind"?: "scientifique" | "litteraire" } ],
   "teachers":  [ { "id", "name", "subjectId", "expectations": [texte], "pitfalls": [texte], "methodNotes": markdown, "updatedAt": "AAAA-MM-JJ" } ],
-  "chapters":  [ { "id", "subjectId", "number"?: nombre, "title", "startDate"?: "AAAA-MM-JJ", "contentMd": markdown, "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ" } ],
+  "chapters":  [ { "id", "subjectId", "number"?: nombre, "title", "startDate"?: "AAAA-MM-JJ", "contentMd": markdown, "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ", "level"?: 0 à 4 } ],
   "fiches":    [ { "id", "subjectId", "title", "courseDate": "AAAA-MM-JJ", "contentMd": markdown, "tags": [texte], "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ", "chapterId"? } ],
   "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche], "chapterIds"?: [id de chapitre] } ],
   "events":    [ { "id", "title", "date": "AAAA-MM-JJ", "start"?: "HH:mm", "end"?: "HH:mm", "category": "perso" | "rdv" | "sortie" | "anniversaire" | "devoir" | "autre", "recurrence"?: { "freq": "weekly" | "monthly" | "yearly", "until"?: "AAAA-MM-JJ" }, "blocksRevision": true | false, "subjectId"?, "done"?: true | false, "notes"? } ],
@@ -61,6 +61,13 @@ Règles :
   je te le demande explicitement (temps oublié à rattraper) : alors
   { "id": "session-<AAAA-MM-JJ>-<matière>-<n>", "date": "AAAA-MM-JJ", "start": "HH:mm", "durationMin": nombre entier de minutes,
     "subjectId", "ficheId"? ou "chapterId"? (jamais les deux), "type": "cours" | "exercices" | "fiche" | "entrainement" }.
+- Niveaux de maîtrise (0 à 4) : ils sont réglés dans l'application. Ne produis JAMAIS "level" d'un chapitre (ni "level" ni "note" d'une
+  session d'entraînement), sauf si je te le demande explicitement ; alors "level" est un entier de 0 à 4 : matières scientifiques
+  0 pas encore appris, 1 cours appris, 2 exercices de base faits ou commencés, 3 approfondissement, 4 niveau bac et sujets difficiles ;
+  matières littéraires 0 sujet et connaissances non appris, 1 peu maîtrisé, 2 moyen, 3 bien (forme bien, contenu bien à moyen),
+  4 excellent (forme et contenu excellents). Le niveau 1 d'une matière scientifique est calculé par l'application (toutes les fiches du
+  chapitre maîtrisées) : ne l'écris pas. "note" (texte libre de 2 000 caractères au plus, forme et contenu) ne va que sur une
+  session de type "entrainement". Le type de matière ("kind") se propose seulement pour une NOUVELLE matière.
 ```
 
 Le format accepte aussi les autres listes de la sauvegarde (`manualBlocks`, `slotExceptions`, `revisionTasks`, `journal`,
