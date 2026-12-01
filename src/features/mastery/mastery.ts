@@ -15,7 +15,7 @@ const WORDINGS: Record<SubjectKind, Record<Level, Wording>> = {
     0: { short: 'Pas appris', full: 'Pas encore appris' },
     1: { short: 'Cours appris', full: 'Cours appris' },
     2: { short: 'Exercices', full: 'Exercices de base faits ou commencés' },
-    3: { short: 'Approfondi', full: 'Approfondissement' },
+    3: { short: 'Avancé', full: 'Approfondissement' },
     4: { short: 'Niveau bac', full: 'Niveau bac et sujets difficiles' },
   },
   litteraire: {

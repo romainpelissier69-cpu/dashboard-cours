@@ -43,7 +43,7 @@ describe('wording of the levels', () => {
 
   it('gives short wordings for the buttons, and only the number when the kind is not chosen', () => {
     expect(levelShort('litteraire', 3)).toBe('Bien');
-    expect(levelShort('scientifique', 3)).toBe('Approfondi');
+    expect(levelShort('scientifique', 3)).toBe('Avancé');
     expect(levelShort(undefined, 3)).toBe('Niveau 3');
     expect(levelText(undefined, 3)).toBe('Niveau 3');
     expect(levelBadge(2)).toBe('Niv. 2');
