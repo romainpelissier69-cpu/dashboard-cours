@@ -43,7 +43,8 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
 
 const headingClasses = ['text-2xl tracking-tight', 'text-xl tracking-tight', 'text-lg', 'text-base', 'text-base', 'text-sm'];
 
-function BlockNode({ block }: { block: Block }) {
+/** `compact`: tight spacing, for a preview of a few lines (P2-M21). */
+function BlockNode({ block, compact = false }: { block: Block; compact?: boolean }) {
   switch (block.type) {
     case 'heading': {
       const Tag = `h${block.level}` as const;
@@ -55,16 +56,16 @@ function BlockNode({ block }: { block: Block }) {
     }
     case 'paragraph':
       return (
-        <p className="my-2.5 leading-relaxed">
+        <p className={`${compact ? 'my-1' : 'my-2.5'} leading-relaxed`}>
           <InlineNodes nodes={block.children} />
         </p>
       );
     case 'list': {
       const Tag = block.ordered ? 'ol' : 'ul';
       return (
-        <Tag className={`my-2.5 pl-5 marker:text-primary ${block.ordered ? 'list-decimal' : 'list-disc'}`}>
+        <Tag className={`${compact ? 'my-1' : 'my-2.5'} pl-5 marker:text-primary ${block.ordered ? 'list-decimal' : 'list-disc'}`}>
           {block.items.map((item, index) => (
-            <li key={index} style={{ marginLeft: `${item.depth * 1.25}rem` }} className="my-1 leading-relaxed">
+            <li key={index} style={{ marginLeft: `${item.depth * 1.25}rem` }} className={`${compact ? 'my-0.5' : 'my-1'} leading-relaxed`}>
               <InlineNodes nodes={item.children} />
             </li>
           ))}
@@ -73,7 +74,7 @@ function BlockNode({ block }: { block: Block }) {
     }
     case 'quote':
       return (
-        <blockquote className="my-4 rounded-r-control border-l-2 border-primary/60 bg-primary-soft/40 py-2 pl-4 pr-3 text-text">
+        <blockquote className={`${compact ? 'my-1' : 'my-4'} rounded-r-control border-l-2 border-primary/60 bg-primary-soft/40 py-2 pl-4 pr-3 text-text`}>
           <InlineNodes nodes={block.children} />
         </blockquote>
       );
@@ -117,13 +118,33 @@ function BlockNode({ block }: { block: Block }) {
   }
 }
 
+const SIZE_CLASSES = {
+  normal: 'text-[0.9375rem]',
+  /** Full-screen reading (P2-M21): a little larger, for long courses. */
+  large: 'text-base leading-relaxed md:text-[1.0625rem]',
+};
+
 /** Renders Markdown as React elements only (no raw HTML). */
-export function Markdown({ source }: { source: string }) {
+export function Markdown({ source, size = 'normal' }: { source: string; size?: keyof typeof SIZE_CLASSES }) {
   const blocks = useMemo(() => parseMarkdown(source), [source]);
   return (
-    <div className="text-[0.9375rem] text-text">
+    <div className={`${SIZE_CLASSES[size]} text-text`}>
       {blocks.map((block, index) => (
         <BlockNode key={index} block={block} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A few blocks already cut by `excerpt` (P2-M21), in small muted text with tight spacing. Still React elements
+ * only; links have been turned into text by `excerpt`.
+ */
+export function MarkdownPreview({ blocks, className = '' }: { blocks: Block[]; className?: string }) {
+  return (
+    <div className={`text-sm text-muted ${className}`}>
+      {blocks.map((block, index) => (
+        <BlockNode key={index} block={block} compact />
       ))}
     </div>
   );
