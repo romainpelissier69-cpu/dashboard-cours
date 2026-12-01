@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Pencil, Trash2, UserRound } from 'lucide-react';
+import { Maximize2, Pencil, Trash2, UserRound } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Field } from '../../ui/Field';
-import { Markdown } from '../../ui/Markdown';
+import { useOpenReader } from '../../ui/readerReturn';
 import { inputClass } from '../../ui/styles';
 import { formatLongDate, todayLocal } from '../../lib/dates';
 import { newId } from '../../lib/ids';
 import { teacherProfileSchema, type Subject } from '../../lib/schemas';
 import { parseLines } from '../../lib/text';
 import { useAppStore } from '../../store/useAppStore';
+import { summarizePoints } from './subjects';
 
 export function TeacherSection({ subject }: { subject: Subject }) {
   const teacher = useAppStore((s) => s.teachers.find((t) => t.subjectId === subject.id));
@@ -21,6 +22,7 @@ export function TeacherSection({ subject }: { subject: Subject }) {
   const [pitfalls, setPitfalls] = useState('');
   const [methodNotes, setMethodNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const openReader = useOpenReader();
 
   function startEditing() {
     setName(teacher?.name ?? '');
@@ -57,9 +59,23 @@ export function TeacherSection({ subject }: { subject: Subject }) {
   return (
     <Card aria-labelledby="teacher-title">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="teacher-title" className="text-heading text-brand">
-          Profil du prof
-        </h2>
+        <div className="flex min-w-0 items-center gap-1">
+          {teacher && !editing && (
+            <Button
+              id="open-teacher-profile"
+              variant="ghost"
+              className="-ml-2 min-h-11 shrink-0"
+              onClick={() => openReader(`/matieres/${subject.id}/profil`, 'open-teacher-profile')}
+              aria-label="Ouvrir le profil complet en plein écran"
+              title="Profil complet"
+            >
+              <Maximize2 size={16} aria-hidden="true" />
+            </Button>
+          )}
+          <h2 id="teacher-title" className="truncate text-heading text-brand">
+            Profil du prof
+          </h2>
+        </div>
         {teacher && !editing && (
           <div className="flex gap-1">
             <Button variant="ghost" onClick={startEditing} aria-label="Modifier le profil">
@@ -119,12 +135,17 @@ export function TeacherSection({ subject }: { subject: Subject }) {
           </div>
           <TeacherList title="Ce qu’il valorise" items={teacher.expectations} />
           <TeacherList title="Ce qu’il sanctionne" items={teacher.pitfalls} />
-          {teacher.methodNotes.trim() && (
-            <div>
-              <p className="mb-1 font-medium">Notes de méthode</p>
-              <Markdown source={teacher.methodNotes} />
-            </div>
-          )}
+          <p className="text-muted">
+            {teacher.methodNotes.trim() ? 'Notes de méthode : à lire dans le profil complet.' : 'Pas encore de notes de méthode.'}
+          </p>
+          <Button
+            id="open-teacher-profile-full"
+            variant="secondary"
+            className="self-start"
+            onClick={() => openReader(`/matieres/${subject.id}/profil`, 'open-teacher-profile-full')}
+          >
+            <Maximize2 size={16} aria-hidden="true" /> Voir le profil complet
+          </Button>
           <p className="text-xs text-muted">Ce profil est une aide : il se complète au fil des copies.</p>
         </div>
       ) : (
@@ -140,7 +161,9 @@ export function TeacherSection({ subject }: { subject: Subject }) {
   );
 }
 
+/** First points of a list (P2-M22): the whole list is in the full profile. */
 function TeacherList({ title, items }: { title: string; items: string[] }) {
+  const { shown, hidden } = summarizePoints(items);
   return (
     <div>
       <p className="mb-1 font-medium">{title}</p>
@@ -148,9 +171,12 @@ function TeacherList({ title, items }: { title: string; items: string[] }) {
         <p className="text-muted">Rien de noté pour l’instant.</p>
       ) : (
         <ul className="list-disc pl-5">
-          {items.map((item, index) => (
-            <li key={index}>{item}</li>
+          {shown.map((item, index) => (
+            <li key={index}>
+              <span className="line-clamp-2">{item}</span>
+            </li>
           ))}
+          {hidden > 0 && <li className="list-none text-muted">+ {hidden} autre{hidden > 1 ? 's' : ''}</li>}
         </ul>
       )}
     </div>

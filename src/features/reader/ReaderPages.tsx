@@ -1,6 +1,7 @@
-// Full-screen pages (P2-M21): a chapter's course or a fiche, read in a wide column. No new data.
+// Full-screen pages (P2-M21): a chapter's course or a fiche, read in a wide column; and the full teacher profile
+// (P2-M22). No new data.
 import { Link, useParams } from 'react-router';
-import { BookOpen, FileText } from 'lucide-react';
+import { BookOpen, FileText, UserRound } from 'lucide-react';
 import { EmptyState } from '../../ui/EmptyState';
 import { FullScreenReader } from '../../ui/FullScreenReader';
 import { FichesArt, NotFoundArt } from '../../ui/illustrations';
@@ -84,5 +85,71 @@ export function FicheReaderPage() {
         />
       )}
     </FullScreenReader>
+  );
+}
+
+export function TeacherProfilePage() {
+  const { subjectId } = useParams();
+  const subject = useAppStore((s) => s.subjects.find((x) => x.id === subjectId));
+  const teacher = useAppStore((s) => s.teachers.find((t) => t.subjectId === subjectId));
+  const fallback = subject ? `/matieres/${subject.id}` : '/matieres';
+
+  if (!subject || !teacher) {
+    return (
+      <FullScreenReader title="Profil du prof" fallback={fallback}>
+        <EmptyState
+          icon={UserRound}
+          art={<NotFoundArt className="h-28 w-auto" />}
+          title={subject ? `Aucun profil de prof pour ${subject.name}.` : 'Cette matière n’existe pas ou a été supprimée.'}
+          action={
+            subject && (
+              <Link to={fallback} className={linkClass}>
+                Créer le profil depuis la page {subject.name}
+              </Link>
+            )
+          }
+        />
+      </FullScreenReader>
+    );
+  }
+
+  return (
+    <FullScreenReader title={`Profil de ${teacher.name}`} subtitle={`${subject.name} · mis à jour le ${formatLongDate(teacher.updatedAt)}`} fallback={fallback}>
+      <div className="grid gap-6 md:grid-cols-2">
+        <PointList id="teacher-expectations-title" title="Ce qu’il valorise" items={teacher.expectations} />
+        <PointList id="teacher-pitfalls-title" title="Ce qu’il sanctionne" items={teacher.pitfalls} />
+      </div>
+      <section aria-labelledby="teacher-notes-title" className="mt-8">
+        <h2 id="teacher-notes-title" className="mb-2 text-heading text-brand">
+          Notes de méthode
+        </h2>
+        {teacher.methodNotes.trim() ? (
+          <Markdown source={teacher.methodNotes} size="large" />
+        ) : (
+          <p className="text-muted">Pas encore de notes de méthode. Ajoute-les avec « Modifier » dans la carte du profil.</p>
+        )}
+      </section>
+    </FullScreenReader>
+  );
+}
+
+function PointList({ id, title, items }: { id: string; title: string; items: string[] }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mb-2 text-heading text-brand">
+        {title}
+      </h2>
+      {items.length === 0 ? (
+        <p className="text-muted">Rien de noté pour l’instant.</p>
+      ) : (
+        <ul className="list-disc pl-5 text-base leading-relaxed marker:text-primary">
+          {items.map((item, index) => (
+            <li key={index} className="my-1">
+              {item}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -12,3 +12,11 @@ export function pickSubjectColor(subjects: Subject[]): string {
 export function sortSubjects(subjects: Subject[]): Subject[] {
   return [...subjects].sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
 }
+
+/** Points of each list shown in the teacher card (P2-M22); the rest is in the full profile. */
+export const TEACHER_SUMMARY_COUNT = 3;
+
+/** First points of a list and how many are left for the full profile (« + 2 autres »). */
+export function summarizePoints(items: string[], count = TEACHER_SUMMARY_COUNT): { shown: string[]; hidden: number } {
+  return { shown: items.slice(0, count), hidden: Math.max(0, items.length - count) };
+}

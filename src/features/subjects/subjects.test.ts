@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeFiche, makeSubject } from '../../test/fixtures';
 import { parseLines, parseTags } from '../../lib/text';
 import { countByStatus, createFiche, sortFiches } from '../fiches/fiches';
-import { pickSubjectColor, sortSubjects, SUBJECT_COLORS } from './subjects';
+import { pickSubjectColor, sortSubjects, SUBJECT_COLORS, summarizePoints } from './subjects';
 
 describe('subjects', () => {
   it('picks the first unused palette color', () => {
@@ -54,5 +54,13 @@ describe('text helpers', () => {
 
   it('parses comma-separated tags without duplicates', () => {
     expect(parseTags('guerre froide, Dates, , dates ,URSS')).toEqual(['guerre froide', 'Dates', 'URSS']);
+  });
+});
+
+describe('summarizePoints (teacher card, P2-M22)', () => {
+  it('keeps the first three points and counts the others', () => {
+    expect(summarizePoints(['a', 'b', 'c', 'd', 'e'])).toEqual({ shown: ['a', 'b', 'c'], hidden: 2 });
+    expect(summarizePoints(['a', 'b'])).toEqual({ shown: ['a', 'b'], hidden: 0 });
+    expect(summarizePoints([])).toEqual({ shown: [], hidden: 0 });
   });
 });
