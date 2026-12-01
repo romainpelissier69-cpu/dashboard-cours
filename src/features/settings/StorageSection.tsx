@@ -11,6 +11,7 @@ import { formatDateTime, readSyncBackup } from '../account/cloudSync';
 import { listSyncSnapshots } from '../account/autoSync';
 import type { SyncSnapshot } from '../account/syncStore';
 import { useAppStore } from '../../store/useAppStore';
+import { formatBytes, totalFileBytes } from '../copies/copies';
 
 export function StorageSection() {
   // Re-render when the data changes, so the figure stays current.
@@ -19,6 +20,8 @@ export function StorageSection() {
   const percent = Math.min(100, Math.round(usage.ratio * 100));
   const backup = readMigrationBackup(localStorage);
   const syncBackup = readSyncBackup(localStorage);
+  const copies = useAppStore((s) => s.copies);
+  const fileCount = copies.reduce((sum, c) => sum + (c.files?.length ?? 0), 0);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [snapshots, setSnapshots] = useState<SyncSnapshot[]>([]);
 
@@ -95,6 +98,19 @@ export function StorageSection() {
             anciennes dont tu n’as plus besoin.
           </span>
         </p>
+      )}
+
+      {fileCount > 0 && (
+        <>
+          <h3 className="mt-5 text-sm font-bold text-brand">Photos et PDF des copies</h3>
+          <p className="mt-1 text-sm">
+            {fileCount} fichier{fileCount > 1 ? 's' : ''} dans ton compte en ligne : <strong>{formatBytes(totalFileBytes(copies))}</strong>
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            Ils ne prennent pas de place dans ce navigateur et ne sont pas dans les sauvegardes JSON. La formule gratuite du service garde 1 Go
+            de fichiers pour tous les comptes.
+          </p>
+        </>
       )}
 
       <h3 className="mt-5 text-sm font-bold text-brand">Copie de sécurité</h3>

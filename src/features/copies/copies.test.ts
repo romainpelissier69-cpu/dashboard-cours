@@ -31,3 +31,20 @@ describe('copies (P2-M23)', () => {
     expect(totalFileBytes(copies)).toBe(150);
   });
 });
+
+describe('grade typed in the form', () => {
+  it('reads a French decimal grade on its scale, or explains the mistake', async () => {
+    const { readGrade, parseDecimal, folderOf } = await import('./copies');
+    expect(parseDecimal('14,5')).toBe(14.5);
+    expect(parseDecimal('')).toBeNull();
+    expect(parseDecimal('abc')).toBeNaN();
+    expect(readGrade('', '20')).toEqual({ ok: true });
+    expect(readGrade('14,5', '20')).toEqual({ ok: true, grade: { value: 14.5, outOf: 20 } });
+    expect(readGrade('7', '10')).toEqual({ ok: true, grade: { value: 7, outOf: 10 } });
+    expect(readGrade('21', '20')).toEqual({ ok: false, message: 'La note dépasse le barème.' });
+    expect(readGrade('quinze', '20')).toEqual({ ok: false, message: 'Note : écris un nombre, par exemple 14,5.' });
+    expect(readGrade('12', '')).toEqual({ ok: false, message: 'Barème : écris un nombre positif, par exemple 20.' });
+    expect(folderOf({ files: [{ path: 'c-1/a.jpg', name: 'a', type: 'image/jpeg', size: 1 }] })).toBe('c-1');
+    expect(folderOf({})).toBeNull();
+  });
+});

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { HomePage } from './pages/HomePage';
@@ -15,6 +15,15 @@ import { ChapterReaderPage, FicheReaderPage, TeacherProfilePage } from '../featu
 
 // Loaded on demand: only a browser linked to an account ever opens it (keeps the first load light).
 const SyncPage = lazy(() => import('../features/account/SyncPage').then((module) => ({ default: module.SyncPage })));
+// The screens of the copies (P2-M23), with the code that makes photos smaller and sends them.
+const copyPages = () => import('../features/copies/CopyPages');
+const NewCopyPage = lazy(() => copyPages().then((module) => ({ default: module.NewCopyPage })));
+const CopyPage = lazy(() => copyPages().then((module) => ({ default: module.CopyPage })));
+const CopyViewerPage = lazy(() => copyPages().then((module) => ({ default: module.CopyViewerPage })));
+
+function Loading({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<p className="text-sm text-muted">Chargement…</p>}>{children}</Suspense>;
+}
 
 export function AppRoutes() {
   return (
@@ -27,6 +36,22 @@ export function AppRoutes() {
         <Route path="echeances" element={<DeadlinesPage />} />
         <Route path="matieres" element={<SubjectsPage />} />
         <Route path="matieres/:subjectId" element={<SubjectPage />} />
+        <Route
+          path="matieres/:subjectId/copies/nouvelle"
+          element={
+            <Loading>
+              <NewCopyPage />
+            </Loading>
+          }
+        />
+        <Route
+          path="copies/:copyId"
+          element={
+            <Loading>
+              <CopyPage />
+            </Loading>
+          }
+        />
         <Route path="chapitres/:chapterId" element={<ChapterPage />} />
         <Route path="fiches/:ficheId" element={<FichePage />} />
         <Route path="import" element={<ImportPage />} />
@@ -45,6 +70,14 @@ export function AppRoutes() {
       <Route path="chapitres/:chapterId/plein-ecran" element={<ChapterReaderPage />} />
       <Route path="fiches/:ficheId/plein-ecran" element={<FicheReaderPage />} />
       <Route path="matieres/:subjectId/profil" element={<TeacherProfilePage />} />
+      <Route
+        path="copies/:copyId/plein-ecran"
+        element={
+          <Loading>
+            <CopyViewerPage />
+          </Loading>
+        }
+      />
     </Routes>
   );
 }

@@ -46,3 +46,30 @@ export function objectsOf(file: FileRef): string[] {
 export function totalFileBytes(copies: readonly Copy[]): number {
   return copies.reduce((sum, c) => sum + (c.files ?? []).reduce((s, f) => s + f.size, 0), 0);
 }
+
+/** A number typed with a comma or a dot (« 14,5 »); null when empty, NaN when not a number. */
+export function parseDecimal(text: string): number | null {
+  const clean = text.trim().replace(',', '.');
+  if (!clean) return null;
+  return /^\d+(\.\d+)?$/.test(clean) ? Number(clean) : Number.NaN;
+}
+
+/** The grade typed in the form: none when the grade is empty, otherwise a value on its scale. */
+export function readGrade(valueText: string, outOfText: string): { ok: true; grade?: Grade } | { ok: false; message: string } {
+  const value = parseDecimal(valueText);
+  if (value === null) return { ok: true };
+  const outOf = parseDecimal(outOfText);
+  if (Number.isNaN(value)) return { ok: false, message: 'Note : écris un nombre, par exemple 14,5.' };
+  if (outOf === null || Number.isNaN(outOf) || outOf <= 0) return { ok: false, message: 'Barème : écris un nombre positif, par exemple 20.' };
+  if (value > outOf) return { ok: false, message: 'La note dépasse le barème.' };
+  return { ok: true, grade: { value, outOf } };
+}
+
+/** The folder of the files already sent for a copy (new files go next to them), or null. */
+export function folderOf(copy: Pick<Copy, 'files'> | undefined): string | null {
+  const first = copy?.files?.[0]?.path;
+  return first ? first.slice(0, first.indexOf('/')) : null;
+}
+
+/** Template of the analysis of a reference copy (what it does well, what to take from it). */
+export const REFERENCE_TEMPLATE = '## Ce qu’elle réussit\n- \n\n## Ce dont m’inspirer\n- ';
