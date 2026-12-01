@@ -1,5 +1,6 @@
 // Revisions without timetable (P2-M17): a fiche or a chapter is checked as revised, « révisée N fois » is the
 // number of days it was checked. The next two big tests (DS) and their program drive what is shown. Pure.
+import { daysBetween, startOfWeek } from '../../lib/dates';
 import type { Chapter, Deadline, DeadlineType, Fiche, FicheStatus } from '../../lib/schemas';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { splitDeadlines } from '../deadlines/deadlines';
@@ -9,6 +10,8 @@ export type Reviewable = { lastReviewedAt?: string; reviewedOn?: string[] };
 
 /** Deadline types counted as « DS » in the Planning (small evaluations do not count). */
 export const EXAM_TYPES: readonly DeadlineType[] = ['DS', 'composition', 'bac_blanc'];
+/** A week of compositions shows up in the Planning this many days before its Monday (about five weeks). */
+export const COMPOSITION_LEAD_DAYS = 35;
 /** Number of next DS shown in the Planning. */
 export const EXAM_COUNT = 2;
 /** Units still to do shown in « Révisions du jour ». */
@@ -133,7 +136,26 @@ export function examProgram(deadline: Deadline, data: { fiches: Fiche[]; chapter
   return { deadline, unit: 'fiche', units, needsProgram: units.length === 0 };
 }
 
-/** The Planning: the next two DS and their program. */
+/**
+ * What the Planning shows: the next two DS, plus every composition of a week of compositions as soon as that week
+ * is `COMPOSITION_LEAD_DAYS` days away (the compositions of a term come together, one per subject). Soonest first.
+ */
+export function planningDeadlines(deadlines: Deadline[], today: string): Deadline[] {
+  const next = nextExams(deadlines, today);
+  const shown = new Set(next.map((d) => d.id));
+  const compositions = splitDeadlines(
+    deadlines.filter((d) => d.type === 'composition' && !shown.has(d.id)),
+    today,
+  ).upcoming.filter((d) => daysBetween(today, startOfWeek(d.date)) <= COMPOSITION_LEAD_DAYS);
+  return splitDeadlines([...next, ...compositions], today).upcoming;
+}
+
+/** The Planning screen: the next two DS and the coming week of compositions, each with its program. */
+export function planningPrograms(data: { deadlines: Deadline[]; fiches: Fiche[]; chapters: Chapter[] }, today: string): ExamProgram[] {
+  return planningDeadlines(data.deadlines, today).map((deadline) => examProgram(deadline, data, today));
+}
+
+/** The next two DS and their program: what « Aujourd’hui » and the Claude report use. */
 export function planningExams(data: { deadlines: Deadline[]; fiches: Fiche[]; chapters: Chapter[] }, today: string): ExamProgram[] {
   return nextExams(data.deadlines, today).map((deadline) => examProgram(deadline, data, today));
 }

@@ -100,6 +100,25 @@ describe('planning screen', () => {
     expect(within(card).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
+  it('adds the compositions about five weeks before, with their own tint, and waits before that', () => {
+    resetStore({
+      subjects: [makeSubject()],
+      fiches: [makeFiche({ id: 'chine', title: 'La Chine' })],
+      deadlines: [
+        makeDeadline({ id: 'ds-a', title: 'DS A', date: addDays(today, 3), ficheIds: ['chine'] }),
+        makeDeadline({ id: 'ds-b', title: 'DS B', date: addDays(today, 10), ficheIds: ['chine'] }),
+        makeDeadline({ id: 'compo', title: 'Composition du trimestre', type: 'composition', date: addDays(today, 28), ficheIds: ['chine'] }),
+        makeDeadline({ id: 'compo-3', title: 'Composition du trimestre 3', type: 'composition', date: addDays(today, 140), ficheIds: ['chine'] }),
+      ],
+    });
+    renderPlanning();
+    const compo = screen.getByRole('region', { name: 'Composition du trimestre' });
+    expect(compo).toHaveClass('bg-accent/60');
+    expect(screen.getByRole('region', { name: 'DS A' })).not.toHaveClass('bg-accent/60');
+    expect(within(compo).getByRole('checkbox', { name: 'La Chine : révisée aujourd’hui' })).toBeInTheDocument();
+    expect(screen.queryByText('Composition du trimestre 3')).not.toBeInTheDocument();
+  });
+
   it('slides to the next DS once one has passed', () => {
     resetStore({
       subjects: [makeSubject()],

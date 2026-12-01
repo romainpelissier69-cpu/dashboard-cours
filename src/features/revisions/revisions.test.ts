@@ -4,6 +4,7 @@ import {
   examProgram,
   isReviewedOn,
   nextExams,
+  planningDeadlines,
   planningExams,
   reviewCount,
   reviewCountLabel,
@@ -193,5 +194,44 @@ describe('« Révisions du jour »', () => {
   it('is empty without a DS or without a program', () => {
     expect(todayRevisions({ deadlines: [], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
     expect(todayRevisions({ deadlines: [makeDeadline()], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+  });
+});
+
+describe('week of compositions in the Planning', () => {
+  // 2026-11-30 is a Monday; the week of compositions starts on Monday 2027-01-04, exactly five weeks later.
+  const today = '2026-11-30';
+  const comp = (id: string, date: string) => makeDeadline({ id, date, title: id, type: 'composition' });
+  const ds = (id: string, date: string) => makeDeadline({ id, date, title: id });
+  const ids = (list: { id: string }[]) => list.map((d) => d.id);
+
+  it('adds every composition of the week five weeks before, one per subject', () => {
+    const deadlines = [ds('ds-a', '2026-12-07'), ds('ds-b', '2026-12-14'), comp('c-lun', '2027-01-04'), comp('c-mer', '2027-01-06'), comp('c-ven', '2027-01-08')];
+    expect(ids(planningDeadlines(deadlines, today))).toEqual(['ds-a', 'ds-b', 'c-lun', 'c-mer', 'c-ven']);
+  });
+
+  it('shows the whole week at once, even the days that are more than five weeks away', () => {
+    expect(ids(planningDeadlines([comp('c-ven', '2027-01-08')], today))).toEqual(['c-ven']);
+    expect(ids(planningDeadlines([comp('c-sam', '2027-01-09')], today))).toEqual(['c-sam']);
+  });
+
+  it('waits until the week is five weeks away', () => {
+    const deadlines = [ds('ds-a', '2026-12-07'), ds('ds-b', '2026-12-14'), comp('c-later', '2027-01-11')];
+    expect(ids(planningDeadlines(deadlines, today))).toEqual(['ds-a', 'ds-b']);
+    expect(ids(planningDeadlines(deadlines, '2026-12-07'))).toEqual(['ds-a', 'ds-b', 'c-later']);
+  });
+
+  it('does not show a composition twice when it is already among the next two DS', () => {
+    const deadlines = [ds('ds-a', '2026-12-07'), comp('c-near', '2026-12-10'), comp('c-next', '2026-12-11')];
+    expect(ids(planningDeadlines(deadlines, today))).toEqual(['ds-a', 'c-near', 'c-next']);
+  });
+
+  it('leaves out the compositions that are over and the orals (a mock exam still counts as a DS)', () => {
+    const deadlines = [comp('c-past', '2026-11-27'), makeDeadline({ id: 'oral', date: '2026-12-20', type: 'oral' }), makeDeadline({ id: 'bb', date: '2027-01-05', type: 'bac_blanc' })];
+    expect(ids(planningDeadlines(deadlines, today))).toEqual(['bb']);
+  });
+
+  it('only changes the Planning: « Aujourd’hui » still follows the next two DS', () => {
+    const data = { deadlines: [ds('ds-a', '2026-12-07'), comp('c-lun', '2027-01-04')], fiches: [], chapters: [] };
+    expect(planningExams(data, today).map((p) => p.deadline.id)).toEqual(['ds-a', 'c-lun']);
   });
 });

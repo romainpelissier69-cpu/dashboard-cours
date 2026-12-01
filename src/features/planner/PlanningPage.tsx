@@ -13,12 +13,13 @@ import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { countdown, DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 import { RevisionRow } from '../revisions/RevisionRow';
-import { EXAM_COUNT, planningExams } from '../revisions/revisions';
+import { COMPOSITION_LEAD_DAYS, EXAM_COUNT, planningPrograms } from '../revisions/revisions';
 
 const countdownTones = { neutral: 'neutral', primary: 'primary', success: 'success', warning: 'warning', danger: 'danger' } as const;
 
 /**
- * Planning (P2-M17): the next two DS and, for each, what is left to revise. No time, no session, no generation:
+ * Planning (P2-M17): the next two DS, and the week of compositions from about five weeks before, each with what is
+ * left to revise. No time, no session, no generation:
  * revising means checking fiches (or chapters).
  */
 export function PlanningPage() {
@@ -27,13 +28,13 @@ export function PlanningPage() {
   const theme = useTheme();
   const today = todayLocal();
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
-  const exams = planningExams(data, today);
+  const exams = planningPrograms(data, today);
 
   return (
     <>
       <PageHeader
         title="Planning"
-        subtitle={`Les ${EXAM_COUNT} prochains DS et les fiches à réviser pour chacun. Coche une fiche quand tu l’as révisée.`}
+        subtitle={`Les ${EXAM_COUNT} prochains DS, et la semaine de composition dès ${COMPOSITION_LEAD_DAYS / 7} semaines avant, avec les fiches à réviser pour chacun. Coche une fiche quand tu l’as révisée.`}
       />
 
       {exams.length === 0 ? (
@@ -56,7 +57,7 @@ export function PlanningPage() {
             const color = subjectDisplay(subject?.color, theme).color;
             const done = units.filter((u) => u.reviewedToday).length;
             return (
-              <Card key={deadline.id} flush aria-labelledby={`exam-${deadline.id}`}>
+              <Card key={deadline.id} flush tone={deadline.type === 'composition' ? 'accent' : 'default'} aria-labelledby={`exam-${deadline.id}`}>
                 <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3.5 sm:px-5">
                   <div className="min-w-0 flex-1">
                     <h2 id={`exam-${deadline.id}`} className="flex items-center gap-2 text-heading text-brand">
