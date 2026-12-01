@@ -15,11 +15,14 @@ Un test (`src/features/importer/examples.test.ts`) vérifie qu'ils restent valid
 | `07-temps-de-revision.json` | Deux sessions de révision chronométrées (P2-M18) : 40 min d'exercices sur un chapitre, 15 min sur une fiche. Normalement le chronomètre de l'app les crée ; Claude n'en écrit que si tu le lui demandes (temps oublié à rattraper) |
 | `08-niveaux-de-maitrise.json` | Un niveau de maîtrise (0 à 4) sur un chapitre et un sujet d'entraînement littéraire noté (niveau et note libre) (P2-M19). Le type de matière (`kind`) est dans `01`. Claude ne propose un niveau que si tu le lui demandes |
 | `09-evaluation.json` | Une petite évaluation en cours (type `evaluation`, P2-M20) : un QCM sur 10, importance 1 (normale), rattaché à une fiche. Elle compte comme une échéance, pas comme un DS (elle n'entre pas dans les « 2 prochains DS » du Planning) |
+| `10-profil-et-copies.json` | « Mon profil » d'une matière (points forts, points faibles, notes) et deux copies (P2-M23) : un DS noté 13,5/20 avec son analyse, rattaché au DS du `02`, et une **copie de référence** anonymisée (ce qu'elle réussit, ce dont s'inspirer). **Aucun fichier** : les photos et PDF s'ajoutent dans l'app, jamais par un import ; Claude n'invente jamais de note |
 | `erreurs-exemple.json` | Un bloc volontairement faux, pour voir les messages d'erreur |
 
 Une sauvegarde complète exportée par l'application peut aussi contenir `reviewedOn` (jours cochés) sur les fiches et les chapitres, `studySessions` (temps chronométré, P2-M18, avec `level` et `note` pour un entraînement, P2-M19), ainsi que `revisionTasks` (anciennes séances) : les exemples ci-dessus n'en ont pas besoin.
 
-Les fichiers `02`, `03`, `05`, `06`, `07` et `08` s'appuient sur les matières du `01` : importe-les dans l'ordre.
+Une sauvegarde complète peut aussi contenir `files` dans une copie (chemin, nom, type et taille des photos et PDF envoyés depuis l'app, jamais leur contenu) ; un import qui n'en parle pas garde les fichiers déjà là.
+
+Les fichiers `02`, `03`, `05`, `06`, `07`, `08` et `10` s'appuient sur les matières du `01` : importe-les dans l'ordre.
 
 ## Dans l'application
 

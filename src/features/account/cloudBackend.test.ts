@@ -69,6 +69,10 @@ describe('classifyError', () => {
   it('recognises the cases explained to the user', () => {
     expect(classifyError({ message: 'revision_conflict', code: 'P0001' }).kind).toBe('conflict');
     expect(classifyError({ message: 'document_too_large' }).kind).toBe('too-large');
+    // P2-M23: the bucket of the copies is missing, or refuses a file.
+    expect(classifyError({ statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' }).kind).toBe('no-file-space');
+    expect(classifyError({ statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' }).kind).toBe('file-too-large');
+    expect(classifyError({ statusCode: '415', error: 'invalid_mime_type', message: 'mime type image/heic is not supported' }).kind).toBe('file-type');
     expect(classifyError({ status: 429, message: 'email rate limit exceeded' }).kind).toBe('rate-limit');
     expect(classifyError({ code: 'otp_expired', message: 'Token has expired or is invalid' }).kind).toBe('bad-code');
     expect(classifyError({ message: 'Signups not allowed for otp' }).kind).toBe('not-invited');

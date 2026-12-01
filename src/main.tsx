@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { startAutoSync } from './features/account/autoSync';
+import { startFileCleanup } from './features/copies/fileCleanupRuntime';
 import { requestPersistentStorage } from './lib/backup';
 import './index.css';
 
@@ -15,6 +16,8 @@ if (/[?&](code|error_description)=/.test(window.location.search)) {
 
 // Automatic synchronisation with the account, once this browser is linked to one (P2-M15).
 startAutoSync();
+// Deletion of the online files no copy uses any more (P2-M23), once it is safe.
+startFileCleanup();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

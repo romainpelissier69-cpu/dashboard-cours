@@ -12,7 +12,8 @@ import { parseLines } from '../../lib/text';
 import { useAppStore } from '../../store/useAppStore';
 import { summarizePoints } from './subjects';
 
-export function TeacherSection({ subject }: { subject: Subject }) {
+/** `embedded`: inside the « Prof » tab of the profiles card (P2-M23), without a card of its own. */
+export function TeacherSection({ subject, embedded = false }: { subject: Subject; embedded?: boolean }) {
   const teacher = useAppStore((s) => s.teachers.find((t) => t.subjectId === subject.id));
   const upsertTeacher = useAppStore((s) => s.upsertTeacher);
   const deleteTeacher = useAppStore((s) => s.deleteTeacher);
@@ -56,8 +57,8 @@ export function TeacherSection({ subject }: { subject: Subject }) {
     if (teacher && window.confirm(`Supprimer le profil de ${teacher.name} ?`)) deleteTeacher(teacher.id);
   }
 
-  return (
-    <Card aria-labelledby="teacher-title">
+  const content = (
+    <>
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1">
           {teacher && !editing && (
@@ -157,8 +158,9 @@ export function TeacherSection({ subject }: { subject: Subject }) {
           </Button>
         </div>
       )}
-    </Card>
+    </>
   );
+  return embedded ? content : <Card aria-labelledby="teacher-title">{content}</Card>;
 }
 
 /** First points of a list (P2-M22): the whole list is in the full profile. */

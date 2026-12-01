@@ -22,7 +22,9 @@ un objet au format suivant, sans aucun autre champ (les champs inconnus sont ref
   "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "evaluation" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche], "chapterIds"?: [id de chapitre] } ],
   "events":    [ { "id", "title", "date": "AAAA-MM-JJ", "start"?: "HH:mm", "end"?: "HH:mm", "category": "perso" | "rdv" | "sortie" | "anniversaire" | "devoir" | "autre", "recurrence"?: { "freq": "weekly" | "monthly" | "yearly", "until"?: "AAAA-MM-JJ" }, "blocksRevision": true | false, "subjectId"?, "done"?: true | false, "notes"? } ],
   "holidays":  [ { "id", "label", "start": "AAAA-MM-JJ", "end": "AAAA-MM-JJ" } ],
-  "busySlots": [ { "id", "weekday": 1 à 7 (1 = lundi), "start": "HH:mm", "end": "HH:mm", "kind": "cours" | "sport" | "autre", "label", "subjectId"?, "schoolDaysOnly"?: true, "weeks"?: "paire" | "impaire" } ]
+  "busySlots": [ { "id", "weekday": 1 à 7 (1 = lundi), "start": "HH:mm", "end": "HH:mm", "kind": "cours" | "sport" | "autre", "label", "subjectId"?, "schoolDaysOnly"?: true, "weeks"?: "paire" | "impaire" } ],
+  "studentProfiles": [ { "id": "profil-<subjectId>", "subjectId", "strengths": [texte], "weaknesses": [texte], "notesMd": markdown, "updatedAt": "AAAA-MM-JJ" } ],
+  "copies":    [ { "id", "subjectId", "kind": "copie" | "entrainement" | "reference", "title", "date": "AAAA-MM-JJ", "grade"?: { "value": nombre, "outOf": nombre }, "coef"?: nombre, "deadlineId"?, "chapterIds"?: [id de chapitre], "analysisMd": markdown } ]
 }
 
 Règles :
@@ -70,9 +72,19 @@ Règles :
   4 excellent (forme et contenu excellents). Le niveau 1 d'une matière scientifique est calculé par l'application (toutes les fiches du
   chapitre maîtrisées) : ne l'écris pas. "note" (texte libre de 2 000 caractères au plus, forme et contenu) ne va que sur une
   session de type "entrainement". Le type de matière ("kind") se propose seulement pour une NOUVELLE matière.
+- Mon profil ("studentProfiles") : UN par matière, id "profil-<subjectId>" (celui du contexte s'il existe). Points forts et
+  points faibles = phrases courtes et concrètes, tirées de mes copies et de ce que je te dis ; "notesMd" = conseils en Markdown.
+  Renvoie le profil en entier (les listes remplacent les anciennes).
+- Copies ("copies") : je les ajoute dans l'application avec leurs photos et PDF ; tu ne vois JAMAIS ces fichiers. Tu peux écrire
+  ou compléter l'analyse ("analysisMd") d'une copie du contexte (même "id", en renvoyant ses autres champs tels quels), ou créer
+  une copie sans fichier si je te la décris. "kind" : "copie" (évaluation, DS, composition notée), "entrainement" (sujet fait
+  et corrigé), "reference" (copie d'un très bon élève : analyse en deux parties « ## Ce qu'elle réussit » et
+  « ## Ce dont m'inspirer », AUCUN nom d'élève). N'invente JAMAIS de note : "grade" seulement si je te la donne
+  (ex. { "value": 14.5, "outOf": 20 }), "coef" seulement si je te le donne. Ne produis JAMAIS "files" ni "anonymized" :
+  l'application les gère (un import sans "files" garde mes fichiers).
 ```
 
 Le format accepte aussi les autres listes de la sauvegarde (`manualBlocks`, `slotExceptions`, `revisionTasks`, `journal`,
-`studySessions` (temps chronométré, P2-M18 ; seulement sur demande, voir la règle ci-dessus), `settings`) et le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) :
+`studySessions` (temps chronométré, P2-M18 ; seulement sur demande, voir la règle ci-dessus), `settings`), le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) et, dans une copie (P2-M23), `files` (chemin, nom, type et taille des photos et PDF envoyés depuis l'app) et `anonymized` (copie de référence dont le nom a été masqué) :
 le chat n'a pas à les produire.
 Des fichiers d'exemple sont dans [`../examples`](../examples/README.md).

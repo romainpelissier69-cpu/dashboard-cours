@@ -21,6 +21,7 @@ describe('docs/examples', () => {
       '07-temps-de-revision.json',
       '08-niveaux-de-maitrise.json',
       '09-evaluation.json',
+      '10-profil-et-copies.json',
       'erreurs-exemple.json',
     ]);
   });
@@ -49,6 +50,12 @@ describe('docs/examples', () => {
       weight: 1,
       ficheIds: ['exemple-histoire-2026-11-17-japon'],
     });
+    // P2-M23: the student's profile and two copies written by Claude, without any file.
+    expect(data.studentProfiles.map((p) => p.subjectId)).toEqual(['exemple-histoire']);
+    expect(data.copies.map((c) => [c.kind, c.grade, c.files])).toEqual([
+      ['copie', { value: 13.5, outOf: 20 }, undefined],
+      ['reference', undefined, undefined],
+    ]);
   });
 
   it('the update example updates a fiche of the evening example', () => {

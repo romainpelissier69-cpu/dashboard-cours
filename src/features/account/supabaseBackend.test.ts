@@ -47,7 +47,13 @@ function setup(respond: (call: Call) => { status?: number; body: unknown }) {
   const fetchStub = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const text = await request.text();
-    const call: Call = { url: request.url, method: request.method, headers: request.headers, body: text ? JSON.parse(text) : null };
+    let sent: unknown = null;
+    try {
+      sent = text ? JSON.parse(text) : null;
+    } catch {
+      sent = text; // A file sent to the storage (P2-M23).
+    }
+    const call: Call = { url: request.url, method: request.method, headers: request.headers, body: sent };
     calls.push(call);
     const { status = 200, body } = respond(call);
     return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -174,5 +180,49 @@ describe('Supabase backend', () => {
       },
     );
     expect(await backend.sendCode('eleve@example.test')).toMatchObject({ ok: false, error: { kind: 'offline' } });
+  });
+
+  it('keeps the files in the signed-in account’s own folder of the private bucket (P2-M23)', async () => {
+    const { backend, calls } = setup((call) => {
+      if (call.url.includes('/auth/v1/verify')) return { body: session };
+      if (call.url.includes('/object/sign/')) return { body: [{ path: `${USER.id}/c-1/p1.jpg`, signedURL: `/object/sign/copies/${USER.id}/c-1/p1.jpg?token=t`, error: null }] };
+      if (call.url.includes('/object/list/')) {
+        const prefix = (call.body as { prefix: string }).prefix;
+        return prefix === USER.id
+          ? { body: [{ name: 'c-1', id: null }] }
+          : { body: [{ name: 'p1.jpg', id: 'x', created_at: '2026-12-01T20:00:00Z' }] };
+      }
+      return { body: { Key: 'copies/x' } };
+    });
+    const files = backend.files!;
+    expect(await files.upload('c-1/p1.jpg', new Blob(['x'], { type: 'image/jpeg' }), 'image/jpeg')).toMatchObject({ ok: false, error: { kind: 'signed-out' } });
+    await backend.verifyCode('eleve@example.test', '123456');
+
+    expect(await files.upload('c-1/p1.jpg', new Blob(['x'], { type: 'image/jpeg' }), 'image/jpeg')).toEqual({ ok: true, value: undefined });
+    const upload = calls.find((c) => c.method === 'POST' && c.url.includes('/storage/v1/object/copies/'))!;
+    expect(upload.url).toBe(`${URL_BASE}/storage/v1/object/copies/${USER.id}/c-1/p1.jpg`);
+    expect(upload.headers.get('authorization')).toBe(`Bearer ${accessToken}`);
+    expect(upload.headers.get('x-upsert')).toBe('false');
+
+    const urls = await files.signedUrls(['c-1/p1.jpg'], 600);
+    expect(urls).toEqual({ ok: true, value: { 'c-1/p1.jpg': expect.stringContaining(`/storage/v1/object/sign/copies/${USER.id}/c-1/p1.jpg?token=t`) } });
+    expect(calls.find((c) => c.url.includes('/object/sign/copies'))?.body).toEqual({ expiresIn: 600, paths: [`${USER.id}/c-1/p1.jpg`] });
+
+    expect(await files.list()).toEqual({ ok: true, value: [{ path: 'c-1/p1.jpg', createdAt: '2026-12-01T20:00:00Z' }] });
+
+    expect(await files.remove(['c-1/p1.jpg'])).toEqual({ ok: true, value: undefined });
+    const removal = calls.find((c) => c.method === 'DELETE')!;
+    expect(removal.url).toBe(`${URL_BASE}/storage/v1/object/copies`);
+    expect(removal.body).toEqual({ prefixes: [`${USER.id}/c-1/p1.jpg`] });
+  });
+
+  it('explains a file refused by the bucket', async () => {
+    const { backend } = setup((call) => {
+      if (call.url.includes('/auth/v1/verify')) return { body: session };
+      return { status: 413, body: { statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' } };
+    });
+    await backend.verifyCode('eleve@example.test', '123456');
+    const result = await backend.files!.upload('c-1/big.pdf', new Blob(['x']), 'application/pdf');
+    expect(result).toMatchObject({ ok: false, error: { kind: 'file-too-large' } });
   });
 });

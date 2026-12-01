@@ -22,7 +22,8 @@ import { effectiveLevel, levelBadge } from '../mastery/mastery';
 import { StatusRing } from '../fiches/StatusChart';
 import { formatDuration, totalMinutes } from '../study/study';
 import { SubjectForm } from './SubjectForm';
-import { TeacherSection } from './TeacherSection';
+import { CopiesCard } from '../copies/CopyList';
+import { ProfilesCard } from '../copies/ProfilesCard';
 
 export function SubjectPage() {
   const { subjectId } = useParams();
@@ -255,7 +256,8 @@ export function SubjectPage() {
               <StatusRing fiches={fiches} size={116} />
             </Card>
           )}
-          <TeacherSection subject={subject} />
+          <ProfilesCard subject={subject} />
+          <CopiesCard subject={subject} />
         </div>
       </div>
     </>

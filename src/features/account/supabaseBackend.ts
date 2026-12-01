@@ -8,7 +8,9 @@ import {
   type CloudBackend,
   type CloudConfig,
   type CloudUser,
+  type FileStore,
   type SaveInput,
+  type StoredObject,
 } from './cloudBackend';
 import { parisDateTime, toCloudData, type RemoteDocument } from './cloudSync';
 
@@ -18,6 +20,10 @@ export const AUTH_STORAGE_KEY = 'dashboard-cours:auth';
 export const DOCUMENTS_TABLE = 'app_documents';
 export const HISTORY_TABLE = 'app_document_history';
 export const SAVE_FUNCTION = 'save_document';
+/** Private bucket of the copies (P2-M23, docs/supabase/002-copies-storage.sql). */
+export const FILES_BUCKET = 'copies';
+/** Most files listed or removed per request. */
+const PAGE = 1000;
 
 type Options = {
   fetch?: typeof fetch;
@@ -57,7 +63,93 @@ export function createSupabaseBackend(config: CloudConfig, options: Options = {}
     return toUser(data.session?.user);
   }
 
+  /** The account's own folder in front of a relative path (`<user>/<folder>/<file>`). */
+  async function withOwnFolder<T>(work: (userId: string) => Promise<T>): Promise<T | { ok: false; error: ReturnType<typeof cloudError> }> {
+    const user = await currentUser();
+    if (!user) return { ok: false, error: cloudError('signed-out') };
+    return work(user.id);
+  }
+
+  const bucket = () => client.storage.from(FILES_BUCKET);
+
+  const files: FileStore = {
+    async upload(path, body, contentType) {
+      try {
+        return await withOwnFolder(async (userId) => {
+          // Never replaces a file (`upsert: false`): every file sent has a new name.
+          const { error } = await bucket().upload(`${userId}/${path}`, body, { contentType, upsert: false, cacheControl: '3600' });
+          return error ? { ok: false as const, error: classifyError(error) } : { ok: true as const, value: undefined };
+        });
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+
+    async signedUrls(paths, expiresInSeconds) {
+      if (paths.length === 0) return { ok: true, value: {} };
+      try {
+        return await withOwnFolder(async (userId) => {
+          const prefix = `${userId}/`;
+          const { data, error } = await bucket().createSignedUrls(paths.map((p) => prefix + p), expiresInSeconds);
+          if (error) return { ok: false as const, error: classifyError(error) };
+          const urls: Record<string, string> = {};
+          for (const item of data ?? []) {
+            if (item.signedUrl && item.path?.startsWith(prefix)) urls[item.path.slice(prefix.length)] = item.signedUrl;
+          }
+          return { ok: true as const, value: urls };
+        });
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+
+    async remove(paths) {
+      if (paths.length === 0) return { ok: true, value: undefined };
+      try {
+        return await withOwnFolder(async (userId) => {
+          for (let start = 0; start < paths.length; start += PAGE) {
+            const { error } = await bucket().remove(paths.slice(start, start + PAGE).map((p) => `${userId}/${p}`));
+            if (error) return { ok: false as const, error: classifyError(error) };
+          }
+          return { ok: true as const, value: undefined };
+        });
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+
+    async list() {
+      try {
+        return await withOwnFolder(async (userId) => {
+          // The bucket lists one level at a time: the account's folders, then the files of each one.
+          const folders: string[] = [];
+          for (let offset = 0; ; offset += PAGE) {
+            const { data, error } = await bucket().list(userId, { limit: PAGE, offset });
+            if (error) return { ok: false as const, error: classifyError(error) };
+            for (const item of data ?? []) if (item.id === null) folders.push(item.name);
+            if ((data ?? []).length < PAGE) break;
+          }
+          const objects: StoredObject[] = [];
+          for (const folder of folders) {
+            for (let offset = 0; ; offset += PAGE) {
+              const { data, error } = await bucket().list(`${userId}/${folder}`, { limit: PAGE, offset });
+              if (error) return { ok: false as const, error: classifyError(error) };
+              for (const item of data ?? []) {
+                if (item.id !== null) objects.push({ path: `${folder}/${item.name}`, createdAt: item.created_at ?? new Date(0).toISOString() });
+              }
+              if ((data ?? []).length < PAGE) break;
+            }
+          }
+          return { ok: true as const, value: objects };
+        });
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+  };
+
   return {
+    files,
     getUser: currentUser,
 
     onUserChange(listener) {

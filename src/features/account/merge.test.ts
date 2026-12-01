@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import frozen from '../../test/fixtures/v1-backup.json';
-import { makeChapter, makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
+import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeSession, makeStudentProfile, makeSubject } from '../../test/fixtures';
 import { createEmptyData, type AppData } from '../../store/data';
 import { migrate } from '../../store/migrations';
 import * as ops from '../../store/operations';
-import type { RevisionTask } from '../../lib/schemas';
+import type { FileRef, RevisionTask } from '../../lib/schemas';
 import { buildExport, checkReferences, importPayloadSchema } from '../importer/importFormat';
 import { dataFingerprint } from './cloudSync';
 import { canKeepBoth, countDeletions, mergeData, nextBase, resolveConflict, type MergeResult } from './merge';
@@ -389,6 +389,92 @@ describe('mergeData — study sessions (P2-M18)', () => {
   });
 });
 
+describe('mergeData — student profile and copies (P2-M23)', () => {
+  const photo = (name: string): FileRef => ({ path: `c-1/${name}.jpg`, name: `${name}.jpg`, type: 'image/jpeg', size: 400_000, thumb: true });
+  const withCopy = ops.upsertCopy(base, makeCopy({ deadlineId: 'ds-1', files: [photo('p1')] }));
+
+  it('keeps the photos added to the same copy on two devices, without any conflict', () => {
+    const local = ops.upsertCopy(withCopy, makeCopy({ deadlineId: 'ds-1', files: [photo('p1'), photo('pc')] }));
+    const remote = ops.upsertCopy(withCopy, makeCopy({ deadlineId: 'ds-1', files: [photo('p1'), photo('tel')] }));
+    const result = mergeData(withCopy, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.copies[0].files?.map((f) => f.name)).toEqual(['p1.jpg', 'pc.jpg', 'tel.jpg']);
+    expect(result.upload.copies[0].files).toEqual(result.merged.copies[0].files);
+    valid(result.merged);
+  });
+
+  it('removes a photo removed on one device while the other changed the analysis', () => {
+    const local = ops.upsertCopy(withCopy, makeCopy({ deadlineId: 'ds-1', files: [] }));
+    const remote = ops.upsertCopy(withCopy, makeCopy({ deadlineId: 'ds-1', files: [photo('p1')], analysisMd: 'Bonne intro' }));
+    const result = mergeData(withCopy, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.copies[0]).toMatchObject({ files: [], analysisMd: 'Bonne intro' });
+  });
+
+  it('makes two different grades a conflict, worded in full', () => {
+    const local = ops.upsertCopy(withCopy, makeCopy({ deadlineId: 'ds-1', files: [photo('p1')], grade: { value: 14, outOf: 20 } }));
+    const remote = ops.upsertCopy(withCopy, makeCopy({ deadlineId: 'ds-1', files: [photo('p1')], grade: { value: 15, outOf: 20 } }));
+    const result = mergeData(withCopy, local, remote);
+    expect(result.conflicts.map((c) => [c.key, c.fields])).toEqual([['copies/copie-1', ['grade']]]);
+  });
+
+  it('keeps a copy whose deadline was deleted on the other device, without the link', () => {
+    const local = ops.upsertCopy(withCopy, makeCopy({ deadlineId: 'ds-1', files: [photo('p1')], analysisMd: 'Relu' }));
+    const remote = ops.deleteDeadline(withCopy, 'ds-1');
+    const result = mergeData(withCopy, local, remote);
+    expect(result.merged.copies[0]).not.toHaveProperty('deadlineId');
+    expect(result.merged.copies[0].analysisMd).toBe('Relu');
+    valid(result.merged);
+    valid(result.upload);
+  });
+
+  it('drops the link of a copy to a deadline in conflict, never the copy (known limit, like the chapter of a fiche)', () => {
+    // The DS is deleted here and renamed on the phone, which adds a copy of it meanwhile.
+    const local = ops.deleteDeadline(base, 'ds-1');
+    const renamed = ops.upsertDeadline(base, { ...base.deadlines[0], title: 'DS renommé' });
+    const remote = ops.upsertCopy(renamed, makeCopy({ deadlineId: 'ds-1' }));
+    const first = mergeData(base, local, remote);
+    expect(first.conflicts.map((c) => c.key)).toEqual(['deadlines/ds-1']);
+    expect(first.merged.copies[0]).not.toHaveProperty('deadlineId');
+    expect(first.upload.copies[0].deadlineId).toBe('ds-1');
+    const state = afterUpload(first, base);
+    const again = mergeData(state.base, state.local, state.remote);
+    // The copy, its grade and its files are kept on both sides; only the optional link goes.
+    expect(again.upload.copies.map((c) => c.id)).toEqual(['copie-1']);
+    expect(again.upload.copies[0]).not.toHaveProperty('deadlineId');
+    valid(again.upload);
+  });
+
+  it('keeps a subject deleted on the account when a copy was added to it here', () => {
+    const local = ops.upsertCopy(base, makeCopy({ id: 'c-maths', subjectId: 'maths' }));
+    const remote = ops.deleteSubject(base, 'maths');
+    const result = mergeData(base, local, remote);
+    expect(result.merged.subjects.map((s) => s.id)).toContain('maths');
+    expect(result.notices).toHaveLength(1);
+    valid(result.merged);
+  });
+
+  it('merges the profile written on two devices field by field (same id for the same subject)', () => {
+    const withProfile = ops.upsertStudentProfile(base, makeStudentProfile());
+    const local = ops.upsertStudentProfile(withProfile, makeStudentProfile({ strengths: ['Introduction', 'Plan'], updatedAt: '2026-12-02' }));
+    const remote = ops.upsertStudentProfile(withProfile, makeStudentProfile({ notesMd: 'Revoir les dates', updatedAt: '2026-12-03' }));
+    const result = mergeData(withProfile, local, remote);
+    expect(result.conflicts).toEqual([]);
+    expect(result.merged.studentProfiles).toEqual([
+      makeStudentProfile({ strengths: ['Introduction', 'Plan'], notesMd: 'Revoir les dates', updatedAt: '2026-12-03' }),
+    ]);
+  });
+
+  it('keeps one profile per subject when two devices imported it under two ids', () => {
+    const local = ops.upsertStudentProfile(base, makeStudentProfile({ id: 'profil-a' }));
+    const remote = ops.upsertStudentProfile(base, makeStudentProfile({ id: 'profil-b' }));
+    const result = mergeData(base, local, remote);
+    expect(result.merged.studentProfiles.map((p) => p.id)).toEqual(['profil-a']);
+    valid(result.merged);
+    valid(result.upload);
+  });
+});
+
 describe('mergeData — mastery levels (P2-M19)', () => {
   const chapter = makeChapter({ id: 'ch-1', subjectId: 'maths', number: 1, title: 'Suites' });
   const withChapter = makeData({ ...base, chapters: [chapter] });
@@ -536,8 +622,16 @@ describe('mergeData — random edits on both sides', () => {
       else if (roll < 0.6 && fiche) result = ops.deleteFiche(result, fiche.id);
       else if (roll < 0.75) result = ops.upsertFiche(result, makeFiche({ id: `${tag}-${step}`, subjectId: next() < 0.5 ? 'maths' : 'histoire', title: `Nouvelle ${tag}` }));
       else if (roll < 0.82) result = ops.deleteSubject(result, next() < 0.5 ? 'maths' : 'histoire');
-      else if (roll < 0.9) result = ops.updateSettings(result, { dayStart: next() < 0.5 ? '07:00' : '08:00' });
-      else {
+      else if (roll < 0.88) result = ops.updateSettings(result, { dayStart: next() < 0.5 ? '07:00' : '08:00' });
+      else if (roll < 0.94) {
+        // A copy with a photo (P2-M23). Not linked to the DS: a link to an item in conflict is dropped one round
+        // later (tested on its own below), as for the chapter of a fiche.
+        const file = { path: `${tag}-${step}/p.jpg`, name: 'p.jpg', type: 'image/jpeg' as const, size: 1000 };
+        const copy = result.copies[0];
+        result = copy && next() < 0.5
+          ? ops.upsertCopy(result, { ...copy, files: [...(copy.files ?? []), file] })
+          : ops.upsertCopy(result, makeCopy({ id: `${tag}-copy-${step}`, files: [file] }));
+      } else {
         const deadline = result.deadlines[0];
         if (deadline) result = ops.upsertDeadline(result, { ...deadline, title: `DS ${tag}` });
       }

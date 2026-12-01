@@ -128,7 +128,8 @@ describe('teacher profile: summary and full profile (P2-M22)', () => {
   it('shows three points of each list in the card, and everything in the full profile', () => {
     useAppStore.setState({ teachers: [teacher] });
     renderAt('/matieres/histoire');
-    const card = screen.getByRole('region', { name: 'Profil du prof' });
+    // P2-M23: the teacher's profile is the « Prof » tab of the profiles card.
+    const card = screen.getByRole('tabpanel', { name: 'Prof' });
     expect(within(card).getByText('Croquis soigné')).toBeInTheDocument();
     expect(within(card).queryByText('Problématique')).not.toBeInTheDocument();
     expect(within(card).getByText('+ 2 autres')).toBeInTheDocument();

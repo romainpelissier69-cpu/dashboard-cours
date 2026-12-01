@@ -4,6 +4,17 @@ import { DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { chapterLevelPhrase, KIND_LABELS } from '../mastery/mastery';
+import { COPY_KIND_LABELS, formatGrade, sortCopies } from '../copies/copies';
+
+/** Copies listed in the context (the most recent; older ones are summarized by a count). */
+export const CONTEXT_COPY_LIMIT = 30;
+/** Characters of a copy's analysis shown in the context. */
+export const CONTEXT_ANALYSIS_CHARS = 300;
+
+function oneLine(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
 
 /** Most recent fiches listed in the context (older ones are summarized by a count). */
 export const CONTEXT_FICHE_LIMIT = 60;
@@ -51,6 +62,31 @@ export function buildChatContext(data: AppData, today: string): string {
     );
   }
   if (fiches.length > CONTEXT_FICHE_LIMIT) lines.push(`- … et ${fiches.length - CONTEXT_FICHE_LIMIT} fiches plus anciennes`);
+
+  // P2-M23: the student's own profile and the copies, as text only (never a file, a path or an address).
+  if (data.studentProfiles.length > 0) {
+    lines.push('', 'Mon profil par matière (studentProfiles, un seul par matière) :');
+    for (const p of [...data.studentProfiles].sort((a, b) => a.id.localeCompare(b.id))) {
+      lines.push(`- ${p.id} (${subjectName.get(p.subjectId) ?? p.subjectId}, mis à jour le ${p.updatedAt})`);
+      lines.push(`  points forts : ${p.strengths.length ? p.strengths.join(' ; ') : '(aucun)'}`);
+      lines.push(`  points faibles : ${p.weaknesses.length ? p.weaknesses.join(' ; ') : '(aucun)'}`);
+    }
+  }
+  if (data.copies.length > 0) {
+    lines.push('', 'Copies (copies ; les fichiers restent dans l’app, tu ne les vois pas), les plus récentes d’abord :');
+    const copies = sortCopies(data.copies);
+    for (const c of copies.slice(0, CONTEXT_COPY_LIMIT)) {
+      const parts = [COPY_KIND_LABELS[c.kind], c.subjectId, c.date];
+      parts.push(c.grade ? `note ${formatGrade(c.grade)}${c.coef ? `, coef. ${c.coef}` : ''}` : 'pas de note');
+      if (c.deadlineId) parts.push(`échéance : ${c.deadlineId}`);
+      if (c.chapterIds?.length) parts.push(`chapitres : ${c.chapterIds.join(', ')}`);
+      const count = c.files?.length ?? 0;
+      parts.push(`${count} fichier${count > 1 ? 's' : ''}`);
+      lines.push(`- ${c.id} : ${c.title} (${parts.join(', ')})`);
+      lines.push(`  analyse : ${c.analysisMd.trim() ? oneLine(c.analysisMd, CONTEXT_ANALYSIS_CHARS) : '(à écrire)'}`);
+    }
+    if (copies.length > CONTEXT_COPY_LIMIT) lines.push(`- … et ${copies.length - CONTEXT_COPY_LIMIT} copies plus anciennes`);
+  }
 
   lines.push('', 'Échéances à venir :');
   const deadlines = data.deadlines

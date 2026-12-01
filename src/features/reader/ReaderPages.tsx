@@ -1,5 +1,6 @@
 // Full-screen pages (P2-M21): a chapter's course or a fiche, read in a wide column; and the full teacher profile
 // (P2-M22). No new data.
+import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { BookOpen, FileText, UserRound } from 'lucide-react';
 import { EmptyState } from '../../ui/EmptyState';
@@ -9,6 +10,7 @@ import { Markdown } from '../../ui/Markdown';
 import { formatLongDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { chapterLabel } from '../chapters/chapters';
+import { copiesOf, formatGrade } from '../copies/copies';
 
 const linkClass = 'font-medium text-primary hover:underline';
 /** Same size as a heading of the notes (`##`), so the sections stay above them. */
@@ -94,6 +96,9 @@ export function TeacherProfilePage() {
   const { subjectId } = useParams();
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === subjectId));
   const teacher = useAppStore((s) => s.teachers.find((t) => t.subjectId === subjectId));
+  const copies = useAppStore((s) => s.copies);
+  // Reference copies of very good students (P2-M23), with what they do well.
+  const references = useMemo(() => (subjectId ? copiesOf(copies, subjectId, ['reference']) : []), [copies, subjectId]);
   const fallback = subject ? `/matieres/${subject.id}` : '/matieres';
 
   if (!subject || !teacher) {
@@ -133,6 +138,28 @@ export function TeacherProfilePage() {
           <p className="text-muted">Pas encore de notes de méthode. Ajoute-les avec « Modifier » dans la carte du profil.</p>
         )}
       </section>
+      {references.length > 0 && (
+        <section aria-labelledby="teacher-references-title" className="mt-8">
+          <h2 id="teacher-references-title" className={sectionTitleClass}>
+            Copies de référence
+          </h2>
+          <ul className="flex flex-col gap-4">
+            {references.map((copy) => (
+              <li key={copy.id} className="rounded-card border border-border bg-surface p-4 sm:p-6">
+                <Link to={`/copies/${copy.id}`} className="text-lg font-semibold text-primary hover:underline">
+                  {copy.title}
+                </Link>
+                <p className="mb-3 text-sm text-muted">
+                  {formatLongDate(copy.date)}
+                  {copy.grade ? ` · ${formatGrade(copy.grade)}` : ''}
+                  {copy.files?.length ? ` · ${copy.files.length} fichier${copy.files.length > 1 ? 's' : ''}` : ''}
+                </p>
+                {copy.analysisMd.trim() ? <Markdown source={copy.analysisMd} /> : <p className="text-muted">Pas encore d’analyse.</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </FullScreenReader>
   );
 }

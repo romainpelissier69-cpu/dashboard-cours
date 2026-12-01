@@ -3,6 +3,7 @@ import {
   type BusySlot,
   type CalendarEvent,
   type Chapter,
+  type Copy,
   type Deadline,
   type Fiche,
   type Holiday,
@@ -11,6 +12,7 @@ import {
   type RevisionTask,
   type Settings,
   type StudySession,
+  type StudentProfile,
   type SlotException,
   type Subject,
   type TeacherProfile,
@@ -38,6 +40,10 @@ export type AppData = {
   journal: JournalEntry[];
   /** Time really spent revising (P2-M18). */
   studySessions: StudySession[];
+  /** The student's own profile per subject (P2-M23). */
+  studentProfiles: StudentProfile[];
+  /** Scanned papers: graded copies, practice exams, reference copies (P2-M23). Files are online, only referenced here. */
+  copies: Copy[];
   settings: Settings;
 };
 
@@ -55,6 +61,8 @@ export const COLLECTION_KEYS = [
   'events',
   'journal',
   'studySessions',
+  'studentProfiles',
+  'copies',
 ] as const;
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -74,6 +82,8 @@ export function createEmptyData(): AppData {
     events: [],
     journal: [],
     studySessions: [],
+    studentProfiles: [],
+    copies: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }

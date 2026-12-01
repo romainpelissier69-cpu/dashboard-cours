@@ -5,7 +5,21 @@ import type { RemoteDocument } from './cloudSync';
 
 export type CloudUser = { id: string; email: string };
 
-export type CloudErrorKind = 'offline' | 'not-invited' | 'bad-code' | 'rate-limit' | 'signed-out' | 'conflict' | 'too-large' | 'unknown';
+export type CloudErrorKind =
+  | 'offline'
+  | 'not-invited'
+  | 'bad-code'
+  | 'rate-limit'
+  | 'signed-out'
+  | 'conflict'
+  | 'too-large'
+  /** A file refused by the bucket (P2-M23): too big, of another type, or the project is full. */
+  | 'file-too-large'
+  | 'file-type'
+  | 'storage-full'
+  /** The bucket of the copies does not exist yet in this project (script 002 not run). */
+  | 'no-file-space'
+  | 'unknown';
 
 export type CloudError = { kind: CloudErrorKind; message: string };
 
@@ -19,6 +33,23 @@ export type SaveInput = {
 };
 
 export type SavedDocument = { revision: number; updatedAt: string };
+
+/** A file of the account (P2-M23): its path inside the account's folder, and when it was sent (ISO). */
+export type StoredObject = { path: string; createdAt: string };
+
+/**
+ * The private files of the signed-in account (P2-M23, bucket `copies`). Paths are relative
+ * (`<folder>/<file>`): the account's own folder is added by the implementation, so an account can only
+ * ever name its own files (and the server's rules refuse anything else).
+ */
+export interface FileStore {
+  upload(path: string, body: Blob, contentType: string): Promise<CloudResult<void>>;
+  /** Short-lived addresses to read files (never public links). A path the account cannot read is absent. */
+  signedUrls(paths: string[], expiresInSeconds: number): Promise<CloudResult<Record<string, string>>>;
+  remove(paths: string[]): Promise<CloudResult<void>>;
+  /** Every file of the account, for the cleanup of orphans. */
+  list(): Promise<CloudResult<StoredObject[]>>;
+}
 
 export interface CloudBackend {
   /** The signed-in user of this browser, if any (read from the saved session). */
@@ -41,6 +72,8 @@ export interface CloudBackend {
   fetchVersion(revision: number): Promise<CloudResult<RemoteDocument | null>>;
   /** Replaces the document only if the account still holds `expectedRevision` (otherwise `conflict`). */
   saveDocument(input: SaveInput): Promise<CloudResult<SavedDocument>>;
+  /** The account's files (P2-M23); absent when this service has no file storage. */
+  files?: FileStore;
 }
 
 export type CloudConfig = { url: string; key: string };
@@ -99,6 +132,10 @@ const MESSAGES: Record<CloudErrorKind, string> = {
   'signed-out': 'Ta connexion a expiré. Reconnecte-toi.',
   conflict: 'Ton compte a été modifié entre-temps (depuis un autre navigateur). Rien n’a été écrasé : regarde la situation ci-dessous.',
   'too-large': 'Tes données sont trop volumineuses pour être envoyées en une fois.',
+  'file-too-large': 'Fichier refusé par le serveur : il dépasse 10 Mo. Réduis-le ou envoie des photos à la place.',
+  'file-type': 'Fichier refusé par le serveur : seuls les photos (JPEG, PNG) et les PDF sont acceptés.',
+  'storage-full': 'L’espace de fichiers du compte est plein. Supprime d’anciennes copies, puis réessaie.',
+  'no-file-space': 'Photos et PDF pas encore activés sur le serveur (script 002 du guide 21).',
   unknown: 'Le serveur a refusé la demande. Réessaie ; si cela continue, garde une sauvegarde et préviens Claude.',
 };
 
@@ -109,13 +146,19 @@ export function cloudError(kind: CloudErrorKind, detail?: string): CloudError {
 /** Sorts an error of the service or of the network into one of the cases above. */
 export function classifyError(error: unknown): CloudError {
   const record = (typeof error === 'object' && error !== null ? error : {}) as Record<string, unknown>;
-  const text = [record.code, record.error_code, record.message, record.name]
+  const text = [record.code, record.error_code, record.error, record.message, record.name]
     .filter((value): value is string => typeof value === 'string')
     .join(' ')
     .toLowerCase();
   const status = typeof record.status === 'number' ? record.status : undefined;
   if (text.includes('revision_conflict')) return cloudError('conflict');
   if (text.includes('document_too_large')) return cloudError('too-large');
+  // Storage (P2-M23): the bucket is missing (script 002 not run yet), or it refused the file.
+  if (text.includes('bucket not found')) return cloudError('no-file-space');
+  if (text.includes('exceed_storage_size_quota') || text.includes('quota')) return cloudError('storage-full');
+  if (text.includes('maximum allowed size') || text.includes('entitytoolarge') || text.includes('payload too large') || status === 413 || record.statusCode === '413')
+    return cloudError('file-too-large');
+  if (text.includes('mime type') || text.includes('invalid_mime_type') || text.includes('invalidmimetype')) return cloudError('file-type');
   if (text.includes('rate') || text.includes('over_email_send') || status === 429) return cloudError('rate-limit');
   if (text.includes('otp_expired') || text.includes('invalid') && text.includes('otp') || text.includes('token has expired'))
     return cloudError('bad-code');

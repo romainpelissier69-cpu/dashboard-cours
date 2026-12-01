@@ -1,13 +1,17 @@
 // A real Postgres (PGlite, in memory) dressed like a Supabase project, to test the server rules of
-// docs/supabase/001-app-documents.sql without any account, network or Docker. Test code only.
+// docs/supabase/001-app-documents.sql and 002-copies-storage.sql without any account, network or Docker.
+// Test code only. Files: the `storage` schema is reproduced (tables, `storage.foldername`, row-level security
+// on) and the Storage API is simulated (it checks the bucket's size and types, then writes the row with the
+// user's rights, as the real API does); the bytes of the files are not kept.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PGlite, type Transaction } from '@electric-sql/pglite';
-import { classifyError, cloudError, type CloudBackend, type CloudUser } from '../features/account/cloudBackend';
+import { classifyError, cloudError, type CloudBackend, type CloudUser, type FileStore } from '../features/account/cloudBackend';
 import { parisDateTime, toCloudData, type RemoteDocument } from '../features/account/cloudSync';
 
 // Tests run from the repository root (import.meta.url is not a file address under jsdom).
 export const SCHEMA_SQL_PATH = resolve(process.cwd(), 'docs/supabase/001-app-documents.sql');
+export const STORAGE_SQL_PATH = resolve(process.cwd(), 'docs/supabase/002-copies-storage.sql');
 
 /** What a Supabase project already has before our script runs: roles, `auth.users`, `auth.uid()`. */
 const SUPABASE_BASE = `
@@ -29,12 +33,55 @@ const SUPABASE_BASE = `
   -- the script must take these rights back itself.
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on functions to anon, authenticated;
+
+  -- Storage, as in a Supabase project: the tables of the Storage API, row-level security on, and the full
+  -- table rights given to anon and authenticated (only the rules of the script decide what they may do).
+  create schema storage;
+  create table storage.buckets (
+    id text primary key,
+    name text not null unique,
+    owner uuid,
+    public boolean default false,
+    file_size_limit bigint,
+    allowed_mime_types text[],
+    created_at timestamptz default now(),
+    updated_at timestamptz default now()
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text,
+    owner uuid,
+    owner_id text,
+    created_at timestamptz default now(),
+    updated_at timestamptz default now(),
+    last_accessed_at timestamptz default now(),
+    metadata jsonb,
+    path_tokens text[] generated always as (string_to_array(name, '/')) stored,
+    version text,
+    user_metadata jsonb,
+    unique (bucket_id, name)
+  );
+  alter table storage.buckets enable row level security;
+  alter table storage.objects enable row level security;
+  -- Same definition as Supabase: the folders of a path, without the file name.
+  create function storage.foldername(name text) returns text[] language plpgsql as $$
+  declare _parts text[];
+  begin
+    select string_to_array(name, '/') into _parts;
+    return _parts[1 : array_length(_parts, 1) - 1];
+  end
+  $$;
+  grant usage on schema storage to anon, authenticated;
+  grant all on storage.buckets, storage.objects to anon, authenticated;
+  grant execute on function storage.foldername(text) to anon, authenticated;
 `;
 
 export async function createSupabaseLikeDb(): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_BASE);
   await db.exec(readFileSync(SCHEMA_SQL_PATH, 'utf8'));
+  await db.exec(readFileSync(STORAGE_SQL_PATH, 'utf8'));
   return db;
 }
 
@@ -62,9 +109,86 @@ function toDocument(row: Row): RemoteDocument {
   return { schemaVersion: Number(row.schema_version), revision: Number(row.revision), updatedAt: parisDateTime(iso(row.updated_at)), data: row.data };
 }
 
+type Bucket = { file_size_limit: number | string | null; allowed_mime_types: string[] | null };
+
+/** What the Storage API answers when the bucket refuses a file. */
+function storageRefusal(status: string, error: string, message: string) {
+  return Object.assign(new Error(message), { statusCode: status, error });
+}
+
+/**
+ * The Storage API for `user`, on this database: the bucket's limits are checked as the API does (with its own
+ * rights), then every read, write and deletion runs with the user's rights, so the rules of 002 apply.
+ */
+export function createPgliteFiles(db: PGlite, user: CloudUser | null, bucketId = 'copies'): FileStore {
+  const fail = (error: unknown) => ({ ok: false as const, error: classifyError(error) });
+  const signedOut = { ok: false as const, error: cloudError('signed-out') };
+  return {
+    async upload(path, body, contentType) {
+      if (!user) return signedOut;
+      try {
+        const bucket = (await db.query<Bucket>('select file_size_limit, allowed_mime_types from storage.buckets where id = $1', [bucketId])).rows[0];
+        if (!bucket) throw storageRefusal('404', 'Bucket not found', 'Bucket not found');
+        if (bucket.file_size_limit !== null && body.size > Number(bucket.file_size_limit))
+          throw storageRefusal('413', 'Payload too large', 'The object exceeded the maximum allowed size');
+        if (bucket.allowed_mime_types && !bucket.allowed_mime_types.includes(contentType))
+          throw storageRefusal('415', 'invalid_mime_type', `mime type ${contentType} is not supported`);
+        await asUser(db, user.id, (tx) =>
+          tx.query('insert into storage.objects (bucket_id, name, owner_id, metadata) values ($1, $2, $3, $4)', [
+            bucketId,
+            `${user.id}/${path}`,
+            user.id,
+            JSON.stringify({ size: body.size, mimetype: contentType }),
+          ]),
+        );
+        return { ok: true, value: undefined };
+      } catch (error) {
+        return fail(error);
+      }
+    },
+    async signedUrls(paths, expiresInSeconds) {
+      if (!user) return signedOut;
+      try {
+        const names = paths.map((p) => `${user.id}/${p}`);
+        const { rows } = await asUser(db, user.id, (tx) =>
+          tx.query<{ name: string }>('select name from storage.objects where bucket_id = $1 and name = any($2)', [bucketId, names]),
+        );
+        const urls: Record<string, string> = {};
+        for (const row of rows) urls[row.name.slice(user.id.length + 1)] = `https://storage.test/sign/${bucketId}/${row.name}?expires=${expiresInSeconds}`;
+        return { ok: true, value: urls };
+      } catch (error) {
+        return fail(error);
+      }
+    },
+    async remove(paths) {
+      if (!user) return signedOut;
+      try {
+        await asUser(db, user.id, (tx) =>
+          tx.query('delete from storage.objects where bucket_id = $1 and name = any($2)', [bucketId, paths.map((p) => `${user.id}/${p}`)]),
+        );
+        return { ok: true, value: undefined };
+      } catch (error) {
+        return fail(error);
+      }
+    },
+    async list() {
+      if (!user) return signedOut;
+      try {
+        const { rows } = await asUser(db, user.id, (tx) =>
+          tx.query<{ name: string; created_at: Date | string }>('select name, created_at from storage.objects where bucket_id = $1 order by name', [bucketId]),
+        );
+        return { ok: true, value: rows.map((row) => ({ path: row.name.slice(user.id.length + 1), createdAt: iso(row.created_at) })) };
+      } catch (error) {
+        return fail(error);
+      }
+    },
+  };
+}
+
 /** The online service of the app, backed by this database for `user` (sign-in is not simulated). */
 export function createPgliteBackend(db: PGlite, user: CloudUser | null): CloudBackend {
   return {
+    files: createPgliteFiles(db, user),
     getUser: async () => user,
     onUserChange: () => () => undefined,
     sendCode: async () => ({ ok: true, value: undefined }),

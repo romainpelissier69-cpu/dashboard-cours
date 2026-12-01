@@ -4,6 +4,7 @@ import {
   busySlotSchema,
   calendarEventSchema,
   chapterSchema,
+  copySchema,
   deadlineSchema,
   ficheSchema,
   formatPath,
@@ -13,10 +14,12 @@ import {
   revisionTaskSchema,
   settingsSchema,
   slotExceptionSchema,
+  studentProfileSchema,
   studySessionSchema,
   subjectSchema,
   teacherProfileSchema,
   type Chapter,
+  type Copy,
   type Fiche,
 } from '../../lib/schemas';
 import { formatShortDate } from '../../lib/dates';
@@ -47,6 +50,8 @@ export const importPayloadSchema = z
     events: z.array(calendarEventSchema).optional(),
     journal: z.array(journalEntrySchema).optional(),
     studySessions: z.array(studySessionSchema).optional(),
+    studentProfiles: z.array(studentProfileSchema).optional(),
+    copies: z.array(copySchema).optional(),
     settings: settingsSchema.optional(),
   })
   .superRefine((payload, ctx) => {
@@ -59,6 +64,14 @@ export const importPayloadSchema = z
         seen.add(item.id);
       });
     }
+    // One student profile per subject (P2-M23).
+    const profiled = new Set<string>();
+    (payload.studentProfiles ?? []).forEach((profile, index) => {
+      if (profiled.has(profile.subjectId)) {
+        ctx.addIssue({ code: 'custom', path: ['studentProfiles', index, 'subjectId'], message: `Un seul profil par matière : « ${profile.subjectId} » en a déjà un` });
+      }
+      profiled.add(profile.subjectId);
+    });
   });
 
 export type ImportPayload = z.infer<typeof importPayloadSchema>;
@@ -155,6 +168,8 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   events: 'Événement',
   journal: 'Note du journal',
   studySessions: 'Session de révision',
+  studentProfiles: 'Mon profil',
+  copies: 'Copie',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -204,6 +219,18 @@ const FIELD_LABELS: Record<string, string> = {
   sessionMaxMin: 'séance maximale',
   baseMinutesPerFiche: 'temps de base par fiche',
   lastExportAt: 'dernier export',
+  strengths: 'points forts',
+  weaknesses: 'points faibles',
+  notesMd: 'notes',
+  grade: 'note',
+  value: 'note obtenue',
+  outOf: 'barème',
+  analysisMd: 'analyse',
+  files: 'fichiers',
+  path: 'chemin',
+  size: 'taille',
+  thumb: 'miniature',
+  anonymized: 'anonymisée',
 };
 
 function isCollectionKey(value: unknown): value is CollectionKey {
@@ -307,6 +334,16 @@ function withProgressOf<T extends Fiche | Chapter>(incoming: T, existing: T): T 
   } as T;
 }
 
+/**
+ * The files of a copy are sent from the app only (P2-M23): an imported copy that does not list them (an
+ * analysis written by Claude) keeps the files and the anonymity confirmation it already has.
+ */
+function withFilesOf(incoming: Copy, existing: Copy): Copy {
+  const files = incoming.files ?? existing.files;
+  const anonymized = incoming.anonymized ?? existing.anonymized;
+  return { ...incoming, ...(files ? { files } : {}), ...(anonymized ? { anonymized } : {}) };
+}
+
 /** Upserts every item of the payload by id. Never deletes anything. */
 export function applyImport(data: AppData, payload: ImportPayload, options: ApplyOptions = {}): AppData {
   let next: AppData = { ...data };
@@ -336,6 +373,15 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
   for (const event of payload.events ?? []) next.events = upsertById(next.events, event);
   for (const entry of payload.journal ?? []) next.journal = upsertById(next.journal, entry);
   for (const session of payload.studySessions ?? []) next.studySessions = upsertById(next.studySessions, session);
+  for (const profile of payload.studentProfiles ?? []) {
+    // One profile per subject: an incoming profile replaces the one the subject already has, whatever its id.
+    const existing = next.studentProfiles.find((p) => p.subjectId === profile.subjectId && p.id !== profile.id);
+    next.studentProfiles = upsertById(next.studentProfiles, existing ? { ...profile, id: existing.id } : profile);
+  }
+  for (const copy of payload.copies ?? []) {
+    const existing = next.copies.find((c) => c.id === copy.id);
+    next.copies = upsertById(next.copies, existing ? withFilesOf(copy, existing) : copy);
+  }
   if (payload.settings) next.settings = { ...payload.settings };
   return next;
 }
@@ -397,6 +443,22 @@ export function checkReferences(data: AppData): string[] {
     if (s.chapterId !== undefined && !chapterIds.has(s.chapterId))
       errors.push(`Session « ${s.id} » : chapitre « ${s.chapterId} » introuvable`);
   }
+  const profiled = new Set<string>();
+  for (const p of data.studentProfiles) {
+    if (!subjectIds.has(p.subjectId)) errors.push(`Profil « ${p.id} » : matière « ${p.subjectId} » introuvable`);
+    if (profiled.has(p.subjectId)) errors.push(`Profil « ${p.id} » : la matière « ${p.subjectId} » a déjà un profil`);
+    profiled.add(p.subjectId);
+  }
+  for (const c of data.copies) {
+    if (!subjectIds.has(c.subjectId)) errors.push(`Copie « ${c.title} » : matière « ${c.subjectId} » introuvable`);
+    if (c.deadlineId !== undefined && !deadlineIds.has(c.deadlineId))
+      errors.push(`Copie « ${c.title} » : échéance « ${c.deadlineId} » introuvable`);
+    for (const id of c.chapterIds ?? []) {
+      if (!chapterIds.has(id)) errors.push(`Copie « ${c.title} » : chapitre « ${id} » introuvable`);
+    }
+    if (c.kind === 'reference' && c.files?.length && !c.anonymized)
+      errors.push(`Copie « ${c.title} » : une copie de référence avec des fichiers doit être anonymisée`);
+  }
   return errors;
 }
 
@@ -414,6 +476,8 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   events: 'Événements',
   journal: 'Journal',
   studySessions: 'Temps de révision',
+  studentProfiles: 'Mon profil',
+  copies: 'Copies',
 };
 
 export type ItemChange = 'new' | 'updated' | 'unchanged';
@@ -567,6 +631,8 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     events: data.events,
     journal: data.journal,
     studySessions: data.studySessions,
+    studentProfiles: data.studentProfiles,
+    copies: data.copies,
     settings: data.settings,
   };
 }
