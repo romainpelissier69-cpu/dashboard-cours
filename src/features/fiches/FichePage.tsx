@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, FileText, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileText, Maximize2, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -8,6 +8,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { FichesArt, NotFoundArt } from '../../ui/illustrations';
 import { Markdown } from '../../ui/Markdown';
 import { PageHeader } from '../../ui/PageHeader';
+import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { formatLongDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { chapterLabel } from '../chapters/chapters';
@@ -25,6 +26,8 @@ export function FichePage() {
   const upsertFiche = useAppStore((s) => s.upsertFiche);
   const deleteFiche = useAppStore((s) => s.deleteFiche);
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
+  const openReader = useOpenReader();
+  useRestoreReturn();
 
   // Also clears the "open in edit mode" navigation state, so a reload shows the fiche.
   const stopEditing = () => {
@@ -99,6 +102,15 @@ export function FichePage() {
         back={back}
         actions={
           <>
+            {fiche.contentMd.trim() && (
+              <Button
+                id="open-full-screen"
+                variant="secondary"
+                onClick={() => openReader(`/fiches/${fiche.id}/plein-ecran`, 'open-full-screen')}
+              >
+                <Maximize2 size={16} aria-hidden="true" /> Plein écran
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" /> Modifier
             </Button>

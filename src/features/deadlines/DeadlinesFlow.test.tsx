@@ -52,6 +52,49 @@ describe('deadlines screen', () => {
     expect(useAppStore.getState().deadlines).toMatchObject([{ title: 'DS Asie', weight: 3, ficheIds: ['f2'] }]);
   });
 
+  it('creates an evaluation (P2-M20): « Normale » importance by default, never changed on an existing deadline', () => {
+    useAppStore.setState({
+      subjects: [makeSubject()],
+      fiches: [makeFiche({ id: 'f1', title: 'Chine' }), makeFiche({ id: 'f2', title: 'Japon' })],
+    });
+    renderDeadlines();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Nouvelle échéance/ })[0]);
+    expect(screen.getByLabelText('Importance')).toHaveValue('2');
+    fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'QCM Japon' } });
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'evaluation' } });
+    expect(screen.getByLabelText('Importance')).toHaveValue('1');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: addDays(today, 2) } });
+    fireEvent.click(screen.getByLabelText('Choisir les fiches'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Japon/ }));
+    fireEvent.click(screen.getByRole('button', { name: "Ajouter l’échéance" }));
+
+    const card = screen.getByRole('article', { name: /QCM Japon, J-2/ });
+    expect(within(card).getByText('Évaluation')).toBeInTheDocument();
+    expect(within(card).queryByText(/importante/i)).not.toBeInTheDocument();
+    expect(useAppStore.getState().deadlines).toMatchObject([{ title: 'QCM Japon', type: 'evaluation', weight: 1, ficheIds: ['f2'] }]);
+  });
+
+  it('keeps the importance chosen by hand, and that of an existing deadline, when the type changes', () => {
+    useAppStore.setState({
+      subjects: [makeSubject()],
+      deadlines: [makeDeadline({ id: 'qcm', title: 'QCM Chimie', type: 'autre', weight: 2, date: addDays(today, 3) })],
+    });
+    renderDeadlines();
+    fireEvent.click(screen.getAllByRole('button', { name: /Nouvelle échéance/ })[0]);
+    fireEvent.change(screen.getByLabelText('Importance'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'evaluation' } });
+    expect(screen.getByLabelText('Importance')).toHaveValue('3');
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    // An old « autre » QCM is turned into an evaluation by hand: its importance stays as it was.
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier QCM Chimie' }));
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'evaluation' } });
+    expect(screen.getByLabelText('Importance')).toHaveValue('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(useAppStore.getState().deadlines).toMatchObject([{ id: 'qcm', type: 'evaluation', weight: 2 }]);
+  });
+
   it('lists upcoming deadlines soonest first and hides past ones by default', () => {
     useAppStore.setState({
       subjects: [makeSubject()],

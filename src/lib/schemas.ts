@@ -93,7 +93,8 @@ export const ficheSchema = z.strictObject({
   chapterId: idSchema.optional(),
 });
 
-export const DEADLINE_TYPES = ['DS', 'composition', 'bac_blanc', 'oral', 'autre'] as const;
+/** `evaluation` (P2-M20): a small test in class (QCM, test out of 10). It is not counted as a DS (`EXAM_TYPES`). */
+export const DEADLINE_TYPES = ['DS', 'composition', 'bac_blanc', 'evaluation', 'oral', 'autre'] as const;
 export const deadlineTypeSchema = z.enum(DEADLINE_TYPES);
 export const weightSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 

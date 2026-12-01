@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, ChevronRight, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronRight, FileText, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
+import { MarkdownPreview } from '../../ui/Markdown';
+import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { NotFoundArt } from '../../ui/illustrations';
 import { PageHeader } from '../../ui/PageHeader';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
 import { formatShortDate } from '../../lib/dates';
+import { excerpt } from '../../lib/excerpt';
 import { useAppStore } from '../../store/useAppStore';
 import { NewFicheForm } from '../fiches/NewFicheForm';
 import { NewChapterForm } from '../chapters/NewChapterForm';
@@ -35,6 +38,8 @@ export function SubjectPage() {
   const [creatingFiche, setCreatingFiche] = useState(false);
   const [creatingChapter, setCreatingChapter] = useState(false);
   const theme = useTheme();
+  const openReader = useOpenReader();
+  useRestoreReturn();
 
   const back = (
     <Link to="/matieres" className="inline-flex items-center gap-1 font-medium text-muted hover:text-text">
@@ -141,24 +146,34 @@ export function SubjectPage() {
                 const count = allFiches.filter((f) => f.chapterId === chapter.id).length;
                 const { level } = effectiveLevel(chapter, subject.kind, allFiches);
                 return (
-                  <li key={chapter.id}>
-                    <Link
-                      to={`/chapitres/${chapter.id}`}
-                      className="group -mx-2 flex items-center gap-3 rounded-control px-2 py-2.5 transition-colors hover:bg-surface-sunken"
-                    >
-                      <BookOpen size={16} className="shrink-0 text-primary" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{chapterLabel(chapter)}</span>
-                        <span className="block text-caption text-muted">
-                          {chapter.contentMd.trim() ? 'Cours rédigé' : 'Cours à rédiger'} · {count} fiche{count > 1 ? 's' : ''}
+                  <li key={chapter.id} className="py-1.5">
+                    <div className="flex items-center gap-1">
+                      <Link
+                        to={`/chapitres/${chapter.id}`}
+                        className="group -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-1.5 transition-colors hover:bg-surface-sunken"
+                      >
+                        <BookOpen size={16} className="shrink-0 text-primary" aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold">{chapterLabel(chapter)}</span>
+                          <span className="block text-caption text-muted">
+                            {chapter.contentMd.trim() ? 'Cours rédigé' : 'Cours à rédiger'} · {count} fiche{count > 1 ? 's' : ''}
+                          </span>
                         </span>
-                      </span>
-                      <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
-                        {level !== undefined && <Badge tone="primary">{levelBadge(level)}</Badge>}
-                        <Badge tone={STATUS_TONES[chapter.status]}>{STATUS_LABELS[chapter.status]}</Badge>
-                      </span>
-                      <ChevronRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                    </Link>
+                        <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+                          {level !== undefined && <Badge tone="primary">{levelBadge(level)}</Badge>}
+                          <Badge tone={STATUS_TONES[chapter.status]}>{STATUS_LABELS[chapter.status]}</Badge>
+                        </span>
+                        <ChevronRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      </Link>
+                      {chapter.contentMd.trim() && (
+                        <FullScreenButton
+                          id={`open-chapter-${chapter.id}`}
+                          label={chapterLabel(chapter)}
+                          onClick={() => openReader(`/chapitres/${chapter.id}/plein-ecran`, `open-chapter-${chapter.id}`)}
+                        />
+                      )}
+                    </div>
+                    <ItemPreview source={chapter.contentMd} />
                   </li>
                 );
               })}
@@ -199,21 +214,31 @@ export function SubjectPage() {
           ) : (
             <ul className="divide-y divide-border">
               {fiches.map((fiche) => (
-                <li key={fiche.id}>
-                  <Link
-                    to={`/fiches/${fiche.id}`}
-                    className="fx-icon -mx-2 flex items-center gap-3 rounded-control px-2 py-2.5 transition-colors hover:bg-surface-sunken"
-                  >
-                    <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{fiche.title}</span>
-                      {fiche.chapterId && chapterById.get(fiche.chapterId) && (
-                        <span className="block truncate text-caption text-muted">{chapterLabel(chapterById.get(fiche.chapterId)!)}</span>
-                      )}
-                    </span>
-                    <span className="hidden text-caption tabular-nums text-muted sm:inline">{formatShortDate(fiche.courseDate)}</span>
-                    <Badge tone={STATUS_TONES[fiche.status]}>{STATUS_LABELS[fiche.status]}</Badge>
-                  </Link>
+                <li key={fiche.id} className="py-1.5">
+                  <div className="flex items-center gap-1">
+                    <Link
+                      to={`/fiches/${fiche.id}`}
+                      className="fx-icon -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-1.5 transition-colors hover:bg-surface-sunken"
+                    >
+                      <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{fiche.title}</span>
+                        {fiche.chapterId && chapterById.get(fiche.chapterId) && (
+                          <span className="block truncate text-caption text-muted">{chapterLabel(chapterById.get(fiche.chapterId)!)}</span>
+                        )}
+                      </span>
+                      <span className="hidden text-caption tabular-nums text-muted sm:inline">{formatShortDate(fiche.courseDate)}</span>
+                      <Badge tone={STATUS_TONES[fiche.status]}>{STATUS_LABELS[fiche.status]}</Badge>
+                    </Link>
+                    {fiche.contentMd.trim() && (
+                      <FullScreenButton
+                        id={`open-fiche-${fiche.id}`}
+                        label={fiche.title}
+                        onClick={() => openReader(`/fiches/${fiche.id}/plein-ecran`, `open-fiche-${fiche.id}`)}
+                      />
+                    )}
+                  </div>
+                  <ItemPreview source={fiche.contentMd} />
                 </li>
               ))}
             </ul>
@@ -234,5 +259,22 @@ export function SubjectPage() {
         </div>
       </div>
     </>
+  );
+}
+
+/** First lines of a course or a fiche (P2-M21), never cut inside a formula, a table or a block of code. */
+function ItemPreview({ source }: { source: string }) {
+  const { blocks } = useMemo(() => excerpt(source), [source]);
+  if (blocks.length === 0) return null;
+  return <MarkdownPreview blocks={blocks} className="ml-7 mr-2 mb-1" />;
+}
+
+/** « Plein écran » button of a chapter or a fiche: an icon on a phone, the icon and the word on a computer. */
+function FullScreenButton({ id, label, onClick }: { id: string; label: string; onClick: () => void }) {
+  return (
+    <Button id={id} variant="ghost" className="min-h-11 min-w-11 shrink-0" onClick={onClick} aria-label={`Ouvrir en plein écran : ${label}`} title="Ouvrir en plein écran">
+      <Maximize2 size={16} aria-hidden="true" />
+      <span className="hidden lg:inline">Plein écran</span>
+    </Button>
   );
 }

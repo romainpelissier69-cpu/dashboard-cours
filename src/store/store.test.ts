@@ -31,7 +31,7 @@ describe('migrate', () => {
   });
 
   it('migrates version 1 data to the current version without losing anything', () => {
-    expect(SCHEMA_VERSION).toBe(11);
+    expect(SCHEMA_VERSION).toBe(12);
     const v1 = {
       subjects: [makeSubject()],
       fiches: [makeFiche()],
@@ -140,7 +140,7 @@ describe('migrate', () => {
     expect(result.fiches).toEqual(v10.fiches);
     expect(result.studySessions).toEqual(v10.studySessions);
     expect(result.studySessions[0]).not.toHaveProperty('level');
-    expect(SCHEMA_VERSION).toBe(11);
+    expect(SCHEMA_VERSION).toBe(12);
   });
 
   it('keeps the kind, the level and the practice rating of version 11 data', () => {
@@ -155,6 +155,21 @@ describe('migrate', () => {
     expect(result.subjects).toEqual(v11.subjects);
     expect(result.chapters).toEqual(v11.chapters);
     expect(result.studySessions).toEqual(v11.studySessions);
+  });
+
+  it('migrates version 11 data to version 12: deadlines keep their type (an « autre » QCM is not converted)', () => {
+    const deadlines = [
+      { id: 'qcm', subjectId: 'histoire', title: 'QCM Chimie', type: 'autre', date: '2026-12-08', weight: 1, ficheIds: [] },
+      { id: 'ds-1', subjectId: 'histoire', title: 'DS n°3', type: 'DS', date: '2026-12-14', weight: 3, ficheIds: [], chapterIds: ['ch-1'] },
+    ];
+    const result = migrate({ deadlines, settings: { ...DEFAULT_SETTINGS } }, 11);
+    expect(result.deadlines).toEqual(deadlines);
+    expect(SCHEMA_VERSION).toBe(12);
+  });
+
+  it('keeps an evaluation of version 12 data', () => {
+    const deadlines = [{ id: 'eval-1', subjectId: 'histoire', title: 'Contrôle sur 10', type: 'evaluation', date: '2026-12-09', weight: 1, ficheIds: ['fiche-1'] }];
+    expect(migrate({ deadlines }, 12).deadlines).toEqual(deadlines);
   });
 
   it('migrates version 5 settings to version 6 without adding or losing anything', () => {

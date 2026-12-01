@@ -19,7 +19,7 @@ import { sortFiches } from '../fiches/fiches';
 import { StatusPicker } from '../fiches/StatusPicker';
 import { DEFAULT_DEADLINE_MIN } from '../planner/planner';
 import { sortSubjects } from '../subjects/subjects';
-import { DEADLINE_TYPE_LABELS, WEIGHT_LABELS } from './deadlines';
+import { DEADLINE_TYPE_LABELS, defaultWeight, WEIGHT_LABELS } from './deadlines';
 
 type Props = {
   initial?: Deadline;
@@ -45,7 +45,9 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
   const [date, setDate] = useState(initial?.date ?? addDays(todayLocal(), 7));
   const [startTime, setStartTime] = useState(initial?.startTime ?? '');
   const [durationMin, setDurationMin] = useState(initial?.durationMin ? String(initial.durationMin) : '');
-  const [weight, setWeight] = useState(String(initial?.weight ?? 2));
+  const [weight, setWeight] = useState(String(initial?.weight ?? defaultWeight('DS')));
+  // At creation only, the importance follows the type until it is chosen by hand (never on an existing deadline).
+  const [weightTouched, setWeightTouched] = useState(false);
   const [scopeMode, setScopeMode] = useState<'all' | 'some'>(initial?.ficheIds.length ? 'some' : 'all');
   const [selected, setSelected] = useState<Set<string>>(() => new Set(initial?.ficheIds ?? []));
   const [errors, setErrors] = useState<Errors>({});
@@ -150,7 +152,11 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
             id={`${prefix}-type`}
             className={inputClass}
             value={type}
-            onChange={(e) => setType(e.target.value as DeadlineType)}
+            onChange={(e) => {
+              const next = e.target.value as DeadlineType;
+              setType(next);
+              if (!initial && !weightTouched) setWeight(String(defaultWeight(next)));
+            }}
           >
             {DEADLINE_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -160,7 +166,12 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
           </select>
         </Field>
         <Field label="Importance" htmlFor={`${prefix}-weight`}>
-          <select id={`${prefix}-weight`} className={inputClass} value={weight} onChange={(e) => setWeight(e.target.value)}>
+          <select id={`${prefix}-weight`} className={inputClass} value={weight}
+            onChange={(e) => {
+              setWeight(e.target.value);
+              setWeightTouched(true);
+            }}
+          >
             {([1, 2, 3] as const).map((w) => (
               <option key={w} value={w}>
                 {WEIGHT_LABELS[w]}

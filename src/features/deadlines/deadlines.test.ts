@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../../lib/dates';
 import { makeDeadline, makeFiche } from '../../test/fixtures';
-import { countdown, describeScope, formatTimeAndDuration, scopeFiches, splitDeadlines } from './deadlines';
+import { countdown, DEADLINE_TYPE_LABELS, defaultWeight, describeScope, formatTimeAndDuration, scopeFiches, splitDeadlines } from './deadlines';
 
 const today = '2026-11-18';
 
@@ -77,5 +77,14 @@ describe('addDays', () => {
   it('shifts local dates', () => {
     expect(addDays('2026-11-28', 7)).toBe('2026-12-05');
     expect(addDays('2027-03-27', 2)).toBe('2027-03-29');
+  });
+});
+
+describe('evaluation type (P2-M20)', () => {
+  it('is labelled « Évaluation » and suggests a « Normale » importance', () => {
+    expect(DEADLINE_TYPE_LABELS.evaluation).toBe('Évaluation');
+    expect(defaultWeight('evaluation')).toBe(1);
+    expect(defaultWeight('DS')).toBe(2);
+    expect(defaultWeight('autre')).toBe(2);
   });
 });

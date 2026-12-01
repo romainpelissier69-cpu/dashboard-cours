@@ -11,6 +11,7 @@ import { SubjectPage } from '../features/subjects/SubjectPage';
 import { SubjectsPage } from '../features/subjects/SubjectsPage';
 import { AgendaPage } from '../features/agenda/AgendaPage';
 import { ChapterPage } from '../features/chapters/ChapterPage';
+import { ChapterReaderPage, FicheReaderPage, TeacherProfilePage } from '../features/reader/ReaderPages';
 
 // Loaded on demand: only a browser linked to an account ever opens it (keeps the first load light).
 const SyncPage = lazy(() => import('../features/account/SyncPage').then((module) => ({ default: module.SyncPage })));
@@ -40,6 +41,10 @@ export function AppRoutes() {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+      {/* Full-screen reading (P2-M21) and full teacher profile (P2-M22): outside the shell, no side bar nor bottom bar. */}
+      <Route path="chapitres/:chapterId/plein-ecran" element={<ChapterReaderPage />} />
+      <Route path="fiches/:ficheId/plein-ecran" element={<FicheReaderPage />} />
+      <Route path="matieres/:subjectId/profil" element={<TeacherProfilePage />} />
     </Routes>
   );
 }

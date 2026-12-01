@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, FileText, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -9,6 +9,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { FichesArt, NotFoundArt } from '../../ui/illustrations';
 import { Markdown } from '../../ui/Markdown';
 import { PageHeader } from '../../ui/PageHeader';
+import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { formatLongDate, formatShortDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { NewFicheForm } from '../fiches/NewFicheForm';
@@ -31,6 +32,8 @@ export function ChapterPage() {
   const upsertChapter = useAppStore((s) => s.upsertChapter);
   const deleteChapter = useAppStore((s) => s.deleteChapter);
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
+  const openReader = useOpenReader();
+  useRestoreReturn();
   const [creatingFiche, setCreatingFiche] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -89,6 +92,15 @@ export function ChapterPage() {
         back={back}
         actions={
           <>
+            {chapter.contentMd.trim() && (
+              <Button
+                id="open-full-screen"
+                variant="secondary"
+                onClick={() => openReader(`/chapitres/${chapter.id}/plein-ecran`, 'open-full-screen')}
+              >
+                <Maximize2 size={16} aria-hidden="true" /> Plein écran
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" /> Modifier
             </Button>
