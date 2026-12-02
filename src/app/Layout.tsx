@@ -7,7 +7,7 @@ import { SyncIndicator } from '../features/account/SyncIndicator';
 import { TimerBar } from '../features/study/TimerBar';
 import { PracticeRatingHost } from '../features/mastery/PracticeRatingDialog';
 import { Stagger } from '../ui/Stagger';
-import { ThemeToggle } from '../ui/ThemeToggle';
+import { AppearanceButton, AppearancePanelHost } from '../ui/Appearance';
 import { Toaster } from '../ui/Toaster';
 import { useDismiss } from '../ui/useDismiss';
 import { isNavActive, navItems } from './navigation';
@@ -26,7 +26,7 @@ function LogoMark({ size = 'h-9 w-9' }: { size?: string }) {
 
 function Sidebar({ pathname }: { pathname: string }) {
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 md:flex">
+    <aside className="shell-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 md:flex">
       <Link to="/" className="mb-7 flex items-center gap-3 rounded-control px-2 py-1">
         <LogoMark />
         <span className="leading-tight">
@@ -44,14 +44,14 @@ function Sidebar({ pathname }: { pathname: string }) {
               to={item.to}
               end={item.end}
               aria-current={active ? 'page' : undefined}
-              className={`group relative flex items-center gap-3 rounded-control px-3 py-2.5 text-sm transition-colors ${
+              className={`nav-fill group relative flex items-center gap-3 rounded-control px-3 py-2.5 text-sm transition-colors ${
                 active ? 'font-semibold text-primary' : 'font-medium text-muted hover:bg-surface-sunken/70 hover:text-text'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="sidebar-pill"
-                  className="absolute inset-0 rounded-control border border-primary/15 bg-primary-soft"
+                  className="nav-pill absolute inset-0 rounded-control border border-primary/15 bg-primary-soft"
                   transition={pillSpring}
                 />
               )}
@@ -67,7 +67,7 @@ function Sidebar({ pathname }: { pathname: string }) {
       </nav>
       <div className="mt-auto flex flex-col gap-1 border-t border-border pt-4">
         <SyncIndicator className="self-start" />
-        <ThemeToggle withLabel className="w-full px-3 py-2.5" />
+        <AppearanceButton withLabel className="w-full px-3 py-2.5" />
       </div>
     </aside>
   );
@@ -108,7 +108,7 @@ function MoreSheet({ pathname, onClose }: { pathname: string; onClose: () => voi
             </Link>
           );
         })}
-      <ThemeToggle withLabel className="min-h-[48px] w-full px-3" />
+      <AppearanceButton withLabel onOpen={onClose} className="min-h-[48px] w-full px-3 font-semibold text-text" />
     </motion.div>
   );
 }
@@ -121,7 +121,7 @@ function BottomBar({ pathname }: { pathname: string }) {
     <>
       <nav
         aria-label="Navigation rapide"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-xl md:hidden"
+        className="shell-bottombar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-xl md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <ul className="mx-auto grid max-w-lg grid-cols-6 px-1">
@@ -142,9 +142,9 @@ function BottomBar({ pathname }: { pathname: string }) {
                   >
                     <span className="relative flex h-7 w-12 items-center justify-center">
                       {active && (
-                        <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-primary-soft" transition={pillSpring} />
+                        <motion.span layoutId="tab-pill" className="nav-pill absolute inset-0 rounded-full bg-primary-soft" transition={pillSpring} />
                       )}
-                      <Icon size={19} aria-hidden="true" className="relative" />
+                      <Icon size={19} aria-hidden="true" className="nav-pill-icon relative" />
                     </span>
                     <span className="max-w-full truncate px-0.5">{item.label}</span>
                   </NavLink>
@@ -196,7 +196,7 @@ export function Layout() {
             </Link>
             <div className="flex items-center gap-1">
               <SyncIndicator />
-              <ThemeToggle className="h-11 w-11 justify-center" />
+              <AppearanceButton className="h-11 w-11 justify-center" />
             </div>
           </div>
           <UpdateNotice />
@@ -210,6 +210,7 @@ export function Layout() {
         </div>
       </main>
       <BottomBar pathname={pathname} />
+      <AppearancePanelHost />
       <Toaster />
     </div>
   );

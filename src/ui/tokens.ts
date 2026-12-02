@@ -1,4 +1,5 @@
-// Single source of truth for design tokens (conception §9). Two hand-tuned palettes, light and dark.
+// Single source of truth for design tokens (conception §9). Hand-tuned palettes (Indigo, Indigo clair and the
+// V3 ones, P2-M26), each light or dark, plus the « Verre » and « Papier » styles.
 // - tailwind.config.ts turns each color into a CSS variable (`--c-<name>`, RGB channels) so Tailwind
 //   opacity modifiers such as `bg-danger-soft/40` keep working in both themes.
 // - vite.config.ts uses the hex values for the PWA manifest and the `theme-color` boot script.
@@ -91,19 +92,385 @@ export const darkColors: Palette = {
   'event-autre-soft': '#171a26',
 };
 
-export const palettes = { light: lightColors as Palette, dark: darkColors } as const;
-export type ThemeName = keyof typeof palettes;
+// ---------------------------------------------------------------------------------------------------------------
+// V3 palettes (P2-M26). Each palette = every color token + brand gradient stops + effects + browser chrome color
+// + scheme (light / dark) + the colored backdrop of the « Verre » style + the always-dark welcome banner.
+// `light` (« Indigo clair ») and `dark` (« Indigo ») are the V2 palettes, kept value for value.
+// ---------------------------------------------------------------------------------------------------------------
+
+export type Scheme = 'light' | 'dark';
+
+/** Colors of the eight V3 palettes, hand-tuned (contrast checked in tokens.test.ts). */
+const bleuNuitColors: Palette = {
+  // Deep night blue, cyan for actions, a cold violet as second accent (images 1 and 2 of Romain's mock-ups).
+  background: '#050a16',
+  'surface-sunken': '#070e1d',
+  surface: '#0b1426',
+  'surface-raised': '#111d34',
+  border: '#182641',
+  'border-strong': '#5a6d92',
+  text: '#e6eefa',
+  muted: '#93a4c2',
+  brand: '#f1f6fe',
+  primary: '#55d3f2',
+  'primary-strong': '#6aa2ff',
+  'primary-soft': '#0b2438',
+  'primary-foreground': '#03101c',
+  accent: '#1b1a40',
+  'accent-strong': '#a79bff',
+  danger: '#ff8b7b',
+  'danger-soft': '#33120e',
+  warning: '#f2c366',
+  'warning-soft': '#2a200b',
+  success: '#5fe0a0',
+  'success-soft': '#0a2619',
+  scrim: '#000000',
+  'subject-fallback': '#5e6b87',
+  'event-perso': '#cdb6f5',
+  'event-perso-soft': '#1f1a3a',
+  'event-rdv': '#a0c6f6',
+  'event-rdv-soft': '#0d2139',
+  'event-sortie': '#f7b893',
+  'event-sortie-soft': '#2e1a12',
+  'event-anniversaire': '#f4a8c9',
+  'event-anniversaire-soft': '#2f1529',
+  'event-devoir': '#b7c4fb',
+  'event-devoir-soft': '#141f45',
+  'event-autre': '#b3bdd0',
+  'event-autre-soft': '#121b2c',
+};
+
+const cremeSaugeColors: Palette = {
+  // Warm cream paper, sage for actions, deep green for titles, dusty berry as the second accent.
+  background: '#f3eee1',
+  'surface-sunken': '#ebe5d4',
+  surface: '#fbf8ef',
+  'surface-raised': '#fffdf7',
+  border: '#ded6c1',
+  'border-strong': '#857f6c',
+  text: '#1e2a21',
+  muted: '#575f55',
+  brand: '#1d3b2a',
+  primary: '#3d6a50',
+  'primary-strong': '#4e6a3a',
+  'primary-soft': '#e2ebdc',
+  'primary-foreground': '#ffffff',
+  accent: '#f4e1e2',
+  'accent-strong': '#954058',
+  danger: '#b42318',
+  'danger-soft': '#fbe4dd',
+  warning: '#8a4b0f',
+  'warning-soft': '#f8ebcd',
+  // Much darker than the sage of the actions; badges always carry their word.
+  success: '#0a4a37',
+  'success-soft': '#d3eee6',
+  scrim: '#1d3b2a',
+  'subject-fallback': '#bdb7a3',
+  'event-perso': '#5b3a8c',
+  'event-perso-soft': '#ece4f2',
+  'event-rdv': '#1f4f8a',
+  'event-rdv-soft': '#e1e9f1',
+  'event-sortie': '#8a3b12',
+  'event-sortie-soft': '#f8e4d3',
+  'event-anniversaire': '#9c2a5c',
+  'event-anniversaire-soft': '#f6e0e6',
+  'event-devoir': '#2f5a3d',
+  'event-devoir-soft': '#e0eadb',
+  'event-autre': '#4f5548',
+  'event-autre-soft': '#e9e5d8',
+};
+
+const auroreColors: Palette = {
+  // Deep violet night, violet → pink → orange like a dawn sky.
+  background: '#0d0717',
+  'surface-sunken': '#110a1e',
+  surface: '#170e27',
+  'surface-raised': '#1f1434',
+  border: '#2b1e44',
+  'border-strong': '#7a689c',
+  text: '#f5eefc',
+  muted: '#b2a3c9',
+  brand: '#fff4f8',
+  primary: '#c9a8ff',
+  'primary-strong': '#ff8fbd',
+  'primary-soft': '#261a45',
+  'primary-foreground': '#160a22',
+  accent: '#3a1d1e',
+  'accent-strong': '#ffae78',
+  danger: '#ff7f86',
+  'danger-soft': '#3a1219',
+  warning: '#f5cf6e',
+  'warning-soft': '#2e220c',
+  success: '#6ee0a8',
+  'success-soft': '#0f2a20',
+  scrim: '#000000',
+  'subject-fallback': '#6c5f86',
+  'event-perso': '#d7c0fa',
+  'event-perso-soft': '#2a1b47',
+  'event-rdv': '#a8c8f8',
+  'event-rdv-soft': '#151f3f',
+  'event-sortie': '#ffbd91',
+  'event-sortie-soft': '#3a1d17',
+  'event-anniversaire': '#ffadd0',
+  'event-anniversaire-soft': '#3a1531',
+  'event-devoir': '#c4c2ff',
+  'event-devoir-soft': '#231c4d',
+  'event-autre': '#bdb3cf',
+  'event-autre-soft': '#1d1530',
+};
+
+const bleuGlacierColors: Palette = {
+  // Sky blue fading to white, deep blue for titles, teal as the second accent.
+  background: '#edf4fb',
+  'surface-sunken': '#e2ecf7',
+  surface: '#fafcff',
+  'surface-raised': '#ffffff',
+  border: '#d3e1ef',
+  'border-strong': '#71859e',
+  text: '#0f1c2d',
+  muted: '#4c5e74',
+  brand: '#0c2a4b',
+  primary: '#1c62b6',
+  'primary-strong': '#2b4fc4',
+  'primary-soft': '#dde9f8',
+  'primary-foreground': '#ffffff',
+  accent: '#d6f0f3',
+  'accent-strong': '#0d6b78',
+  danger: '#b42318',
+  'danger-soft': '#fde5e1',
+  warning: '#8a4b0f',
+  'warning-soft': '#fbefd5',
+  success: '#17663f',
+  'success-soft': '#d6f1e0',
+  scrim: '#0c2a4b',
+  'subject-fallback': '#b4c0d0',
+  'event-perso': '#5b3a8c',
+  'event-perso-soft': '#ebe4f7',
+  'event-rdv': '#1f4f8a',
+  'event-rdv-soft': '#dfeaf8',
+  'event-sortie': '#8a3b12',
+  'event-sortie-soft': '#fbe6d6',
+  'event-anniversaire': '#9c2a5c',
+  'event-anniversaire-soft': '#fae3ee',
+  'event-devoir': '#24439a',
+  'event-devoir-soft': '#dfe6f8',
+  'event-autre': '#4a5568',
+  'event-autre-soft': '#e6ecf3',
+};
+
+const neonColors: Palette = {
+  // Deep black, violet-magenta for actions (violet of image 1, magenta of image 2), cyan as the second accent.
+  background: '#050507',
+  'surface-sunken': '#08080c',
+  surface: '#0c0c12',
+  'surface-raised': '#14141d',
+  border: '#1f1f2d',
+  'border-strong': '#64647f',
+  text: '#f2f1fb',
+  muted: '#a09db8',
+  brand: '#ffffff',
+  primary: '#e467ff',
+  'primary-strong': '#a77bff',
+  'primary-soft': '#2a0e34',
+  'primary-foreground': '#0b0410',
+  accent: '#062a31',
+  'accent-strong': '#3fe3ff',
+  danger: '#ff7a6e',
+  'danger-soft': '#35110d',
+  warning: '#ffd166',
+  'warning-soft': '#2c220a',
+  success: '#5af0a8',
+  'success-soft': '#09291b',
+  scrim: '#000000',
+  'subject-fallback': '#626078',
+  'event-perso': '#dcb8ff',
+  'event-perso-soft': '#24133a',
+  'event-rdv': '#9fd8ff',
+  'event-rdv-soft': '#0b2136',
+  'event-sortie': '#ffb98f',
+  'event-sortie-soft': '#33190c',
+  'event-anniversaire': '#ff9fd6',
+  'event-anniversaire-soft': '#371330',
+  'event-devoir': '#c6b8ff',
+  'event-devoir-soft': '#1d1640',
+  'event-autre': '#b6b4c8',
+  'event-autre-soft': '#16161f',
+};
+
+const emeraudeColors: Palette = {
+  // Emerald green fading to deep blue, turquoise for actions.
+  background: '#03100f',
+  'surface-sunken': '#051413',
+  surface: '#091a1a',
+  'surface-raised': '#0e2424',
+  border: '#15302f',
+  'border-strong': '#55807a',
+  text: '#e6f6f1',
+  muted: '#8fb3aa',
+  brand: '#effbf7',
+  primary: '#3fdcc8',
+  'primary-strong': '#3fcf8e',
+  'primary-soft': '#0b2a2b',
+  'primary-foreground': '#02110f',
+  accent: '#0d1d3a',
+  'accent-strong': '#7aa9ff',
+  danger: '#ff8b7b',
+  'danger-soft': '#33120e',
+  warning: '#f2c366',
+  'warning-soft': '#2a200b',
+  // Lime rather than emerald: lighter and yellower than the actions; badges always carry their word.
+  success: '#b5ec6e',
+  'success-soft': '#1b2a0c',
+  scrim: '#000000',
+  'subject-fallback': '#5b7873',
+  'event-perso': '#cdb6f5',
+  'event-perso-soft': '#1c1a35',
+  'event-rdv': '#a0c6f6',
+  'event-rdv-soft': '#0c1f36',
+  'event-sortie': '#f7b893',
+  'event-sortie-soft': '#2c1a10',
+  'event-anniversaire': '#f4a8c9',
+  'event-anniversaire-soft': '#2d1526',
+  'event-devoir': '#a8e8dc',
+  'event-devoir-soft': '#0b2a2a',
+  'event-autre': '#b0c4bf',
+  'event-autre-soft': '#0f1f1e',
+};
+
+const papierClairColors: Palette = {
+  // Cream paper, ink blue for actions and rules, correction red for urgency (image 4, « Papier clair »).
+  background: '#f4efe3',
+  'surface-sunken': '#ece5d3',
+  surface: '#fdfaf2',
+  'surface-raised': '#fffdf8',
+  border: '#e0d7c2',
+  'border-strong': '#837a66',
+  text: '#1a2132',
+  muted: '#545a69',
+  brand: '#1b2e6a',
+  primary: '#2347a6',
+  'primary-strong': '#1d3787',
+  'primary-soft': '#e2e7f5',
+  'primary-foreground': '#ffffff',
+  accent: '#f9ecbc',
+  'accent-strong': '#6b3f9a',
+  danger: '#c0241a',
+  'danger-soft': '#fbe3dc',
+  warning: '#8a4b0f',
+  'warning-soft': '#f8eacb',
+  success: '#17663f',
+  'success-soft': '#d9efdc',
+  scrim: '#1b2e6a',
+  'subject-fallback': '#bdb5a1',
+  'event-perso': '#5b3a8c',
+  'event-perso-soft': '#ece4f2',
+  'event-rdv': '#1f4f8a',
+  'event-rdv-soft': '#e0e7f1',
+  'event-sortie': '#8a3b12',
+  'event-sortie-soft': '#f8e3d2',
+  'event-anniversaire': '#9c2a5c',
+  'event-anniversaire-soft': '#f6e0e6',
+  'event-devoir': '#2347a6',
+  'event-devoir-soft': '#e2e7f5',
+  'event-autre': '#4f5260',
+  'event-autre-soft': '#ebe5d6',
+};
+
+const neonVioletColors: Palette = {
+  // Bonus: the purely violet neon of image 1 (no magenta, no cyan).
+  ...neonColors,
+  primary: '#b88cff',
+  'primary-strong': '#9a7bff',
+  'primary-soft': '#1e1238',
+  'primary-foreground': '#0a0614',
+  accent: '#1f1335',
+  'accent-strong': '#d3a6ff',
+  'event-devoir': '#cbbcff',
+  'event-devoir-soft': '#1d1640',
+};
+
+const papierSaugeColors: Palette = {
+  // Bonus: paper of « Papier clair », ink blue for actions, sage as the second accent.
+  ...papierClairColors,
+  accent: '#e3ecdc',
+  'accent-strong': '#3c6a4c',
+  'event-devoir': '#2347a6',
+  'event-devoir-soft': '#e2e7f5',
+};
+
+/** Dark sisters of light palettes, for their always-dark welcome banner (never a page palette on their own). */
+const inkNightColors: Palette = { ...bleuNuitColors, primary: '#aabdff', 'primary-strong': '#8ea6ff', 'accent-strong': '#f3dc8a' };
+const sageNightColors: Palette = { ...emeraudeColors, primary: '#a9d8b6', 'primary-strong': '#c9dca0', 'accent-strong': '#f2b6c6' };
+
+/** Every palette: Indigo (`dark`, default) and Indigo clair (`light`) first, then the V3 ones. */
+export const PALETTE_IDS = [
+  'dark',
+  'light',
+  'bleu-nuit',
+  'creme-sauge',
+  'aurore',
+  'bleu-glacier',
+  'neon',
+  'neon-violet',
+  'emeraude',
+  'papier-clair',
+  'papier-sauge',
+] as const;
+
+export type ThemeName = (typeof PALETTE_IDS)[number];
+
+export const palettes: Record<ThemeName, Palette> = {
+  light: lightColors as Palette,
+  dark: darkColors,
+  'bleu-nuit': bleuNuitColors,
+  'creme-sauge': cremeSaugeColors,
+  aurore: auroreColors,
+  'bleu-glacier': bleuGlacierColors,
+  neon: neonColors,
+  'neon-violet': neonVioletColors,
+  emeraude: emeraudeColors,
+  'papier-clair': papierClairColors,
+  'papier-sauge': papierSaugeColors,
+};
+
+/** Name shown in Paramètres → Apparence and scheme (light or dark) of each palette. */
+export const paletteMeta: Record<ThemeName, { label: string; scheme: Scheme }> = {
+  dark: { label: 'Indigo', scheme: 'dark' },
+  light: { label: 'Indigo clair', scheme: 'light' },
+  'bleu-nuit': { label: 'Bleu nuit', scheme: 'dark' },
+  'creme-sauge': { label: 'Crème & sauge', scheme: 'light' },
+  aurore: { label: 'Aurore', scheme: 'dark' },
+  'bleu-glacier': { label: 'Bleu glacier', scheme: 'light' },
+  neon: { label: 'Néon', scheme: 'dark' },
+  'neon-violet': { label: 'Néon violet', scheme: 'dark' },
+  emeraude: { label: 'Émeraude', scheme: 'dark' },
+  'papier-clair': { label: 'Papier clair', scheme: 'light' },
+  'papier-sauge': { label: 'Papier & sauge', scheme: 'light' },
+};
+
+export function paletteScheme(theme: ThemeName): Scheme {
+  return paletteMeta[theme].scheme;
+}
 
 /** Back-compatible alias: the light palette. */
 export const colors = lightColors;
 
 /**
- * Stops of the brand gradient (blue → violet → red), per theme. Buttons write `primary-foreground` on
- * them, so each stop is checked for contrast in tokens.test.ts.
+ * Stops of the brand gradient, per palette (Indigo: blue → violet → red). Buttons write `primary-foreground`
+ * on them, so each stop is checked for contrast in tokens.test.ts.
  */
 export const brandStops: Record<ThemeName, [string, string, string]> = {
   light: ['#2f4fd8', '#6a3fd6', '#c8234e'],
   dark: ['#7d97ff', '#a98bff', '#ff7b98'],
+  'bleu-nuit': ['#4cc9ee', '#5f9bff', '#9a8cff'],
+  'creme-sauge': ['#3b6a4f', '#4f6a39', '#944057'],
+  aurore: ['#b493ff', '#ff86b8', '#ffa66e'],
+  'bleu-glacier': ['#1866b4', '#2453c2', '#0d6a7a'],
+  neon: ['#b07bff', '#e060f6', '#ff5fc8'],
+  'neon-violet': ['#9a7bff', '#b088ff', '#cf96ff'],
+  emeraude: ['#38cf8c', '#35c9c0', '#6b9fff'],
+  'papier-clair': ['#2347a6', '#1f3d96', '#2b3485'],
+  'papier-sauge': ['#2347a6', '#2a4f86', '#3c6a4c'],
 };
 
 const brandGradient = (theme: ThemeName, angle = 120) => {
@@ -112,12 +479,58 @@ const brandGradient = (theme: ThemeName, angle = 120) => {
 };
 
 /**
- * Welcome banner (always dark, `.theme-dark-island`): its secondary text is lighter than the dark
+ * Welcome banner (always dark, `.theme-dark-island`) of Indigo: its secondary text is lighter than the dark
  * `muted`, so it stays readable on the brightest spot of the red halo (`hero.brightest`).
  */
 export const hero = { muted: '#b8bdd3', base: '#141a3d', brightest: '#6b2150' } as const;
 
-/** Effects that cannot be expressed as one color: gradients and shadows, per theme. */
+/**
+ * Always-dark welcome banner of each palette: the dark colors it uses (the palette itself when it is dark, a
+ * dark sister otherwise), its secondary text, and the darkest and brightest spots of its background (tests).
+ */
+export const islands: Record<ThemeName, { colors: Palette; muted: string; base: string; brightest: string; gradientText: string }> = {
+  light: { colors: darkColors, muted: hero.muted, base: hero.base, brightest: hero.brightest, gradientText: 'linear-gradient(120deg, #f2f3fc 0%, #a9bbff 45%, #c9a8ff 75%, #ff8fa8 100%)' },
+  dark: { colors: darkColors, muted: hero.muted, base: hero.base, brightest: hero.brightest, gradientText: 'linear-gradient(120deg, #f2f3fc 0%, #a9bbff 45%, #c9a8ff 75%, #ff8fa8 100%)' },
+  'bleu-nuit': { colors: bleuNuitColors, muted: '#b3c2dc', base: '#08122a', brightest: '#123f63', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #9fe6fa 45%, #a9c4ff 75%, #c7beff 100%)' },
+  'creme-sauge': { colors: sageNightColors, muted: '#b7cfc5', base: '#14291f', brightest: '#3a3a2a', gradientText: 'linear-gradient(120deg, #effbf7 0%, #c8e6cf 50%, #f2c6cf 100%)' },
+  aurore: { colors: auroreColors, muted: '#cdbfe0', base: '#150b26', brightest: '#5a2a4a', gradientText: 'linear-gradient(120deg, #fff4f8 0%, #d9c2ff 40%, #ffb0cf 70%, #ffc79e 100%)' },
+  'bleu-glacier': { colors: bleuNuitColors, muted: '#b9c9e2', base: '#0b2244', brightest: '#1d4a7a', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #b9ddff 50%, #a6eef6 100%)' },
+  neon: { colors: neonColors, muted: '#c0bdd6', base: '#0a0610', brightest: '#4a1650', gradientText: 'linear-gradient(120deg, #ffffff 0%, #f0b0ff 45%, #c2a6ff 70%, #8cf0ff 100%)' },
+  'neon-violet': { colors: neonVioletColors, muted: '#c3bbd9', base: '#0a0614', brightest: '#3a2066', gradientText: 'linear-gradient(120deg, #ffffff 0%, #d9c4ff 50%, #b89cff 100%)' },
+  emeraude: { colors: emeraudeColors, muted: '#b2d0c8', base: '#05171a', brightest: '#0f4a44', gradientText: 'linear-gradient(120deg, #effbf7 0%, #9ff0d6 45%, #9fe8f0 70%, #b5ccff 100%)' },
+  'papier-clair': { colors: inkNightColors, muted: '#bcc6de', base: '#14204a', brightest: '#2d3a78', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #c6d4ff 55%, #f6e7a8 100%)' },
+  'papier-sauge': { colors: inkNightColors, muted: '#bcc6de', base: '#14204a', brightest: '#2a4a56', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #c6d4ff 55%, #cfe6c6 100%)' },
+};
+
+/** `rgba(r, g, b, a)` of a `#RRGGBB` color. */
+function rgba(hex: string, alpha: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+type HaloSpec = [color: string, alpha: number];
+
+/** Gradients and shadows of a V3 palette, built like the Indigo ones. */
+function makeEffects(theme: ThemeName, o: { textGradient: string; page: [HaloSpec, HaloSpec]; hero: [HaloSpec, HaloSpec, HaloSpec, string, string]; shadowTint: string; glow: HaloSpec }): Record<string, string> {
+  const dark = paletteScheme(theme) === 'dark';
+  const [h1, h2, h3, from, to] = o.hero;
+  return {
+    'gradient-brand': brandGradient(theme),
+    'gradient-text': o.textGradient,
+    'gradient-hero': `radial-gradient(80% 120% at 100% 0%, ${rgba(h1[0], h1[1])} 0%, ${rgba(h1[0], 0)} 60%), radial-gradient(70% 110% at 100% 100%, ${rgba(h2[0], h2[1])} 0%, ${rgba(h2[0], 0)} 60%), radial-gradient(70% 90% at 0% 100%, ${rgba(h3[0], h3[1])} 0%, ${rgba(h3[0], 0)} 70%), linear-gradient(135deg, ${from} 0%, ${to} 100%)`,
+    'gradient-page': `radial-gradient(60rem 30rem at 85% -10%, ${rgba(o.page[0][0], o.page[0][1])}, transparent 70%), radial-gradient(50rem 28rem at -10% 0%, ${rgba(o.page[1][0], o.page[1][1])}, transparent 70%)`,
+    'shadow-card': dark
+      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 32px -18px rgba(0, 0, 0, 0.9)'
+      : `0 1px 2px ${rgba(o.shadowTint, 0.05)}, 0 10px 30px -14px ${rgba(o.shadowTint, 0.18)}`,
+    'shadow-pop': dark
+      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 28px 60px -18px rgba(0, 0, 0, 0.95)'
+      : `0 2px 6px ${rgba(o.shadowTint, 0.08)}, 0 24px 48px -16px ${rgba(o.shadowTint, 0.32)}`,
+    'shadow-glow': `0 10px 28px -10px ${rgba(o.glow[0], o.glow[1])}`,
+    highlight: dark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.9)',
+  };
+}
+
+/** Effects that cannot be expressed as one color: gradients and shadows, per palette. */
 export const effects: Record<ThemeName, Record<string, string>> = {
   light: {
     'gradient-brand': brandGradient('light'),
@@ -143,7 +556,231 @@ export const effects: Record<ThemeName, Record<string, string>> = {
     'shadow-glow': '0 10px 30px -10px rgba(140, 110, 255, 0.5)',
     'highlight': 'rgba(255, 255, 255, 0.05)',
   },
+  'bleu-nuit': makeEffects('bleu-nuit', {
+    textGradient: 'linear-gradient(120deg, #f1f6fe 0%, #9fe6fa 45%, #a9c4ff 75%, #c7beff 100%)',
+    page: [['#2fb8e6', 0.1], ['#6a5cff', 0.07]],
+    hero: [['#2fb8e6', 0.34], ['#6a5cff', 0.28], ['#2a63ff', 0.22], '#060d1f', '#0b1230'],
+    shadowTint: '#050a16',
+    glow: ['#4cc9ee', 0.5],
+  }),
+  'creme-sauge': makeEffects('creme-sauge', {
+    textGradient: 'linear-gradient(120deg, #1d3b2a 0%, #3d6a50 55%, #954058 100%)',
+    page: [['#7fa88a', 0.16], ['#d9a0a8', 0.12]],
+    hero: [['#6f9f7e', 0.42], ['#c46e86', 0.3], ['#a7b86a', 0.22], '#14291f', '#1b2f24'],
+    shadowTint: '#3a3322',
+    glow: ['#3d6a50', 0.45],
+  }),
+  aurore: makeEffects('aurore', {
+    textGradient: 'linear-gradient(120deg, #fff4f8 0%, #d9c2ff 40%, #ffb0cf 70%, #ffc79e 100%)',
+    page: [['#ff6fae', 0.1], ['#8a5cff', 0.1]],
+    hero: [['#ff6fae', 0.36], ['#ff9a5c', 0.3], ['#8a5cff', 0.3], '#120a22', '#1a0d24'],
+    shadowTint: '#0d0717',
+    glow: ['#ff86b8', 0.5],
+  }),
+  'bleu-glacier': makeEffects('bleu-glacier', {
+    textGradient: 'linear-gradient(120deg, #0c2a4b 0%, #1c62b6 55%, #0d6b78 100%)',
+    page: [['#7ab8f0', 0.2], ['#a8e4ee', 0.18]],
+    hero: [['#4aa3ff', 0.45], ['#3fd0e0', 0.3], ['#7a8cff', 0.24], '#0b2244', '#0e2a52'],
+    shadowTint: '#0c2a4b',
+    glow: ['#1c62b6', 0.45],
+  }),
+  neon: makeEffects('neon', {
+    textGradient: 'linear-gradient(120deg, #ffffff 0%, #f0b0ff 45%, #c2a6ff 70%, #8cf0ff 100%)',
+    page: [['#d23cff', 0.1], ['#1fd0ff', 0.06]],
+    hero: [['#d23cff', 0.38], ['#1fd0ff', 0.22], ['#7b4dff', 0.3], '#08060c', '#0e0614'],
+    shadowTint: '#000000',
+    glow: ['#e060f6', 0.6],
+  }),
+  'neon-violet': makeEffects('neon-violet', {
+    textGradient: 'linear-gradient(120deg, #ffffff 0%, #d9c4ff 50%, #b89cff 100%)',
+    page: [['#8a5cff', 0.11], ['#b07bff', 0.06]],
+    hero: [['#8a5cff', 0.4], ['#c08bff', 0.22], ['#5b3dff', 0.3], '#08060e', '#0d0818'],
+    shadowTint: '#000000',
+    glow: ['#9a7bff', 0.6],
+  }),
+  emeraude: makeEffects('emeraude', {
+    textGradient: 'linear-gradient(120deg, #effbf7 0%, #9ff0d6 45%, #9fe8f0 70%, #b5ccff 100%)',
+    page: [['#2fd08a', 0.08], ['#3a6bff', 0.08]],
+    hero: [['#2fd08a', 0.3], ['#3a6bff', 0.3], ['#2fc8c0', 0.22], '#04141a', '#071a26'],
+    shadowTint: '#03100f',
+    glow: ['#3fdcc8', 0.45],
+  }),
+  'papier-clair': makeEffects('papier-clair', {
+    textGradient: 'linear-gradient(120deg, #1b2e6a 0%, #2347a6 60%, #6b3f9a 100%)',
+    page: [['#c9b98a', 0.14], ['#a9b6dc', 0.12]],
+    hero: [['#4a6fe0', 0.42], ['#e0c45a', 0.2], ['#7a5ad0', 0.24], '#14204a', '#18265a'],
+    shadowTint: '#3a3222',
+    glow: ['#2347a6', 0.4],
+  }),
+  'papier-sauge': makeEffects('papier-sauge', {
+    textGradient: 'linear-gradient(120deg, #1b2e6a 0%, #2347a6 55%, #3c6a4c 100%)',
+    page: [['#c9b98a', 0.14], ['#9fc0a6', 0.14]],
+    hero: [['#4a6fe0', 0.42], ['#6fae84', 0.26], ['#7a8ad0', 0.2], '#14204a', '#172a4c'],
+    shadowTint: '#3a3222',
+    glow: ['#2347a6', 0.4],
+  }),
 };
+
+/**
+ * « Verre » style (P2-M26, image 3 of the mock-ups): a fixed backdrop of big blurred color spots behind the
+ * content gives each palette its own glass (frosted ice, tinted aurora, smoked neon…). Surfaces are the palette
+ * surface at `alpha`; the text is checked on the worst spot (tokens.test.ts, `compositeOver`).
+ */
+export type GlassSpot = { color: string; alpha: number; at: string; size: string };
+export type GlassSpec = {
+  /** Page color under the spots. */
+  base: string;
+  spots: GlassSpot[];
+  /** Opacity of cards over the backdrop. */
+  alpha: number;
+  /** Opacity of the tinted cards (danger, warning, success, composition) over the backdrop. */
+  toneAlpha: number;
+  /** Hairline border and top reflection. */
+  edge: string;
+};
+
+export const glassBackdrop: Record<ThemeName, GlassSpec> = {
+  light: {
+    base: '#e9ecf8',
+    spots: [
+      { color: '#b3c0ff', alpha: 0.6, at: '85% 5%', size: '55% 50%' },
+      { color: '#ffc0d0', alpha: 0.6, at: '5% 95%', size: '50% 45%' },
+      { color: '#d2c4ff', alpha: 0.6, at: '10% 10%', size: '45% 40%' },
+    ],
+    alpha: 0.72,
+    toneAlpha: 0.85,
+    edge: 'rgba(255, 255, 255, 0.85)',
+  },
+  dark: {
+    base: '#07080e',
+    spots: [
+      { color: '#3a4fd8', alpha: 0.42, at: '85% 5%', size: '55% 50%' },
+      { color: '#c8234e', alpha: 0.4, at: '5% 95%', size: '50% 45%' },
+      { color: '#6a3fd6', alpha: 0.42, at: '10% 15%', size: '45% 40%' },
+    ],
+    alpha: 0.6,
+    toneAlpha: 0.85,
+    edge: 'rgba(255, 255, 255, 0.1)',
+  },
+  'bleu-nuit': {
+    base: '#050a16',
+    spots: [
+      { color: '#1f8fd6', alpha: 0.34, at: '85% 5%', size: '55% 50%' },
+      { color: '#4b3fd0', alpha: 0.52, at: '5% 90%', size: '50% 45%' },
+      { color: '#14b8c8', alpha: 0.26, at: '40% 55%', size: '40% 35%' },
+    ],
+    alpha: 0.6,
+    toneAlpha: 0.85,
+    edge: 'rgba(170, 230, 255, 0.14)',
+  },
+  'creme-sauge': {
+    base: '#efe9da',
+    spots: [
+      { color: '#bcd6b6', alpha: 0.65, at: '85% 5%', size: '55% 50%' },
+      { color: '#f2d0d0', alpha: 0.65, at: '5% 95%', size: '50% 45%' },
+      { color: '#e6e2b4', alpha: 0.65, at: '10% 10%', size: '45% 40%' },
+    ],
+    alpha: 0.7,
+    toneAlpha: 0.85,
+    edge: 'rgba(255, 255, 250, 0.85)',
+  },
+  aurore: {
+    base: '#0d0717',
+    spots: [
+      { color: '#8a4dff', alpha: 0.44, at: '15% 10%', size: '55% 50%' },
+      { color: '#ff5fa2', alpha: 0.33, at: '90% 40%', size: '50% 45%' },
+      { color: '#ff9a4d', alpha: 0.27, at: '30% 100%', size: '50% 40%' },
+    ],
+    alpha: 0.62,
+    toneAlpha: 0.88,
+    edge: 'rgba(255, 220, 240, 0.14)',
+  },
+  'bleu-glacier': {
+    base: '#e8f2fc',
+    spots: [
+      { color: '#aed6f8', alpha: 0.7, at: '85% 0%', size: '60% 50%' },
+      { color: '#c8eef7', alpha: 0.8, at: '0% 90%', size: '55% 50%' },
+      { color: '#c8cff8', alpha: 0.65, at: '10% 5%', size: '45% 40%' },
+    ],
+    alpha: 0.62,
+    toneAlpha: 0.85,
+    edge: 'rgba(255, 255, 255, 0.9)',
+  },
+  neon: {
+    base: '#050507',
+    spots: [
+      { color: '#c02cf0', alpha: 0.36, at: '85% 5%', size: '50% 45%' },
+      { color: '#0fb8e0', alpha: 0.22, at: '5% 95%', size: '50% 45%' },
+      { color: '#6a2cff', alpha: 0.42, at: '10% 10%', size: '45% 40%' },
+    ],
+    alpha: 0.58,
+    toneAlpha: 0.88,
+    edge: 'rgba(240, 170, 255, 0.16)',
+  },
+  'neon-violet': {
+    base: '#050507',
+    spots: [
+      { color: '#7a3cff', alpha: 0.38, at: '85% 5%', size: '50% 45%' },
+      { color: '#a05cff', alpha: 0.29, at: '5% 95%', size: '50% 45%' },
+      { color: '#4a2ccc', alpha: 0.5, at: '10% 10%', size: '45% 40%' },
+    ],
+    alpha: 0.58,
+    toneAlpha: 0.88,
+    edge: 'rgba(210, 180, 255, 0.16)',
+  },
+  emeraude: {
+    base: '#03100f',
+    spots: [
+      { color: '#14b07a', alpha: 0.32, at: '10% 5%', size: '55% 50%' },
+      { color: '#2a55d8', alpha: 0.52, at: '90% 95%', size: '55% 50%' },
+      { color: '#17b3ae', alpha: 0.3, at: '85% 10%', size: '40% 35%' },
+    ],
+    alpha: 0.6,
+    toneAlpha: 0.88,
+    edge: 'rgba(170, 255, 230, 0.13)',
+  },
+  'papier-clair': {
+    base: '#efe9db',
+    spots: [
+      { color: '#c4cff0', alpha: 0.65, at: '85% 5%', size: '55% 50%' },
+      { color: '#f2e3a6', alpha: 0.7, at: '5% 95%', size: '50% 45%' },
+      { color: '#dacfee', alpha: 0.6, at: '10% 10%', size: '45% 40%' },
+    ],
+    alpha: 0.7,
+    toneAlpha: 0.85,
+    edge: 'rgba(255, 255, 250, 0.85)',
+  },
+  'papier-sauge': {
+    base: '#efe9db',
+    spots: [
+      { color: '#c4cff0', alpha: 0.65, at: '85% 5%', size: '55% 50%' },
+      { color: '#c2dbc2', alpha: 0.65, at: '5% 95%', size: '50% 45%' },
+      { color: '#f2e3a6', alpha: 0.6, at: '10% 10%', size: '45% 40%' },
+    ],
+    alpha: 0.7,
+    toneAlpha: 0.85,
+    edge: 'rgba(255, 255, 250, 0.85)',
+  },
+};
+
+/**
+ * « Papier » style (light palettes only): yellow highlighter behind titles and the active tab, paper shadow.
+ * The highlighter is checked under `brand`, `primary` and `text` (tokens.test.ts).
+ */
+export const paperStyle = {
+  highlighter: { color: '#ffe066', alpha: 0.55 },
+  shadow: '0 1px 0 rgba(60, 50, 30, 0.06), 0 1px 2px rgba(60, 50, 30, 0.08), 0 8px 18px -12px rgba(60, 50, 30, 0.35)',
+  /** Light paper grain (SVG noise, a few hundred bytes, no image file). */
+  texture:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E\")",
+} as const;
+
+/** CSS background of the « Verre » backdrop: the spots, then the base color. */
+export function glassBackdropCss(theme: ThemeName): string {
+  const spec = glassBackdrop[theme];
+  const spots = spec.spots.map((s) => `radial-gradient(${s.size} at ${s.at}, ${rgba(s.color, s.alpha)} 0%, ${rgba(s.color, 0)} 100%)`);
+  return [...spots, `linear-gradient(${spec.base}, ${spec.base})`].join(', ');
+}
 
 /** `#RRGGBB` → `R G B` (the format Tailwind needs for `rgb(var(--c-x) / <alpha-value>)`). */
 export function hexToChannels(hex: string): string {
@@ -151,7 +788,12 @@ export function hexToChannels(hex: string): string {
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
 
-/** All CSS custom properties of a theme (colors only when `withEffects` is false). */
+/** Pen check mark of the « Papier » style, drawn in the palette's ink. */
+function paperCheck(hex: string): string {
+  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.6c1.2.9 2.2 2 3 3.4C7.6 8.4 9.9 5.6 13.2 3.2' fill='none' stroke='%23${hex.slice(1)}' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`;
+}
+
+/** All CSS custom properties of a palette (colors only when `withEffects` is false). */
 export function themeVariables(theme: ThemeName, withEffects = true): Record<string, string> {
   const vars: Record<string, string> = {};
   for (const [name, hex] of Object.entries(palettes[theme])) vars[`--c-${name}`] = hexToChannels(hex);
@@ -159,20 +801,34 @@ export function themeVariables(theme: ThemeName, withEffects = true): Record<str
   return vars;
 }
 
+/** Variables of the « Verre » and « Papier » styles for a palette (used only under `data-style`). */
+export function styleVariables(theme: ThemeName): Record<string, string> {
+  const glass = glassBackdrop[theme];
+  const { color, alpha } = paperStyle.highlighter;
+  return {
+    '--glass-backdrop': glassBackdropCss(theme),
+    '--glass-base': glass.base,
+    '--glass-alpha': String(glass.alpha),
+    '--glass-tone-alpha': String(glass.toneAlpha),
+    '--glass-strong-alpha': String(Math.min(0.92, Math.round((glass.alpha + 0.12) * 100) / 100)),
+    '--glass-edge': glass.edge,
+    '--paper-check': paperCheck(palettes[theme].primary),
+    '--highlighter': rgba(color, alpha),
+  };
+}
+
 /** Tailwind color map: every token reads its CSS variable. */
 export const tailwindColors = Object.fromEntries(
   (Object.keys(lightColors) as ColorName[]).map((name) => [name, `rgb(var(--c-${name}) / <alpha-value>)`]),
 ) as Record<ColorName, string>;
 
-/** Browser chrome color (`theme-color`) and manifest colors of each theme. */
-export const chromeColors: Record<ThemeName, string> = {
-  light: lightColors.background,
-  dark: darkColors.background,
-};
+/** Browser chrome color (`theme-color`) and manifest colors of each palette. */
+export const chromeColors = Object.fromEntries(PALETTE_IDS.map((id) => [id, palettes[id].background])) as Record<ThemeName, string>;
 
+/** Radii; the « Verre » and « Papier » styles change `--radius-card` and `--radius-control` (index.css). */
 export const radii = {
-  card: '1.25rem',
-  control: '0.75rem',
+  card: 'var(--radius-card, 1.25rem)',
+  control: 'var(--radius-control, 0.75rem)',
   pill: '9999px',
 } as const;
 

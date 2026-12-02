@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { darkColors, lightColors } from '../ui/tokens';
-import { contrastRatio, mix, subjectDisplay, withAlpha } from './color';
+import { darkColors, lightColors, PALETTE_IDS, paletteMeta, palettes } from '../ui/tokens';
+import { compositeOver, contrastRatio, mix, subjectDisplay, withAlpha } from './color';
 import { SUBJECT_COLORS } from '../features/subjects/subjects';
 
 describe('color helpers', () => {
@@ -8,6 +8,14 @@ describe('color helpers', () => {
     expect(mix('#000000', '#ffffff', 0)).toBe('#000000');
     expect(mix('#000000', '#ffffff', 1)).toBe('#ffffff');
     expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+  });
+
+  it('composites a translucent color over an opaque one', () => {
+    expect(compositeOver('#ffffff', 0, '#000000')).toBe('#000000');
+    expect(compositeOver('#ffffff', 1, '#000000')).toBe('#ffffff');
+    expect(compositeOver('#ffffff', 0.5, '#000000')).toBe('#808080');
+    expect(compositeOver('#ff0000', 2, '#000000')).toBe('#ff0000');
+    expect(compositeOver('#ff0000', -1, '#123456')).toBe('#123456');
   });
 
   it('adds an alpha channel', () => {
@@ -43,6 +51,16 @@ describe('subjectDisplay', () => {
         expect(contrastRatio(display.text, display.color)).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it.each(PALETTE_IDS)('keeps every subject visible and labelled in the %s palette', (palette) => {
+    const scheme = paletteMeta[palette].scheme;
+    for (const color of [...SUBJECT_COLORS, '#1e3a8a', '#0f766e', '#000000', '#ffffff', '#fdfdfd', '#111111', '#ffff00']) {
+      const display = subjectDisplay(color, palette);
+      expect(contrastRatio(display.color, palettes[palette].surface)).toBeGreaterThanOrEqual(scheme === 'dark' ? 3 : 1.35);
+      expect(contrastRatio(display.text, display.color)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(subjectDisplay(undefined, palette).color).toBe(palettes[palette]['subject-fallback']);
   });
 
   it('falls back to a token for a missing or invalid color', () => {
