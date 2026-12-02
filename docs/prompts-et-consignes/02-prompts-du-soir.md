@@ -123,3 +123,31 @@ Dans l'app, sur **Aujourd'hui** ou **Importer**, carte **« Demander conseil à 
 les fiches et chapitres que tu as cochés ces 14 derniers jours, le programme de tes 2 prochains DS, les chapitres pas revus depuis longtemps, la préparation de tes
 échéances et tes derniers bilans du soir, suivis de la question (aucun horaire : tu coches tes fiches). Colle le tout dans
 une conversation de ton Projet. Si Claude propose des changements, il termine par un bloc json à importer.
+
+## 9. Le bilan du soir préparé par Claude (V2.6, P2-M25)
+
+Chaque soir de semaine à 19 h, une **tâche planifiée** de Claude lit tes données par le connecteur « Dashboard Cours »
+et te pose les questions du bilan du soir ; tu réponds quand tu veux, et Claude met à jour ton journal, tes devoirs, tes
+fiches cochées (et ton temps, si tu le demandes). Réglage en 5 minutes : [`25-bilan-du-soir.md`](25-bilan-du-soir.md).
+
+**Texte de la tâche planifiée** (à coller tel quel dans la tâche) :
+
+```text
+Bilan du soir de Romain (tâche planifiée, du lundi au vendredi à 19 h, heure de Paris).
+Ce n'est pas une mission de code : ne modifie aucun fichier, ne crée ni branche, ni commit, ni pull request.
+1. Lis (lecture seule) les parties « CONNECTEUR » et « BILAN DU SOIR » de docs/prompts-et-consignes/01-consigne-projet-claude.md,
+   puis suis-les exactement.
+2. Utilise le connecteur « Dashboard Cours » : ce sont mes vraies données. Commence par get_evening_review.
+3. Écris-moi le résumé et les questions, puis attends mes réponses dans cette conversation : n'appelle write_items
+   qu'après mes réponses, et annonce d'abord ce que tu vas enregistrer.
+4. Rien n'est supprimé : signale seulement ce qui devrait l'être (« À supprimer dans l'app : … »).
+5. Si les outils du connecteur sont absents ou demandent une connexion, dis-le-moi en une phrase
+   (« Reconnecte Dashboard Cours dans les réglages de Claude ») et arrête-toi.
+```
+
+**Message de secours** (sans tâche planifiée : dans une nouvelle conversation de ton Projet, ou par le rappel de
+l'iPhone du guide 25) :
+
+```text
+Bilan du soir : suis la partie BILAN DU SOIR de ta consigne (commence par get_evening_review).
+```

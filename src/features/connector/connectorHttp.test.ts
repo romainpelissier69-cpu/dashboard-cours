@@ -101,7 +101,7 @@ describe('connector over HTTP (P2-M24)', () => {
     expect((await call(post({ jsonrpc: '2.0', method: 'notifications/initialized' }, token), auth)).status).toBe(202);
     const batch = await call(post([{ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_context', arguments: {} } }], token), auth);
     const [list, context] = (await batch.json()) as { result: { tools?: { name: string }[]; content?: { text: string }[] } }[];
-    expect(list!.result.tools).toHaveLength(8);
+    expect(list!.result.tools).toHaveLength(9);
     expect(context!.result.content![0]!.text).toContain('- fiche-1 : Asie-Pacifique');
     expect((await call(post('{oops', token), auth)).status).toBe(400);
     expect((await call(new Request('http://localhost/claude-connector', { headers: { authorization: `Bearer ${token}` } }), auth)).status).toBe(405);

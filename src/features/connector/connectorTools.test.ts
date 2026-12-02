@@ -65,7 +65,7 @@ describe('Claude connector tools (P2-M24)', () => {
   });
 
   it('lists read-only tools and one write tool, with the hints Claude expects', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['get_context', 'get_activity_report', 'list_items', 'get_item', 'get_deadlines', 'get_study_time', 'get_copy_files', 'write_items']);
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_context', 'get_activity_report', 'get_evening_review', 'list_items', 'get_item', 'get_deadlines', 'get_study_time', 'get_copy_files', 'write_items']);
     for (const tool of TOOLS) {
       expect(tool.name.length).toBeLessThanOrEqual(64);
       expect(tool.annotations.title).toBeTruthy();
@@ -162,6 +162,46 @@ describe('Claude connector tools (P2-M24)', () => {
     const copy = (await docOf(A))!.data.copies[0]!;
     expect(copy.analysisMd).toBe('Analyse de Claude');
     expect(copy.files).toHaveLength(2);
+  });
+
+  it('reads the evening review of the signed-in account only (P2-M25)', async () => {
+    const review = textOf(await callTool('get_evening_review', {}, createPgliteConnectorStore(db, A), NOW));
+    expect(review).toContain('Bilan du soir du mercredi 2 décembre 2026 (2026-12-02).');
+    // The DS is 8 days away: not among the DS of the next 7 days, but its program is in the revisions of the day.
+    expect(review).toContain('DS et évaluations des 7 prochains jours :\n- (aucun)');
+    expect(review).toContain('- chapitre ch-asie : Ch1 – Asie (Histoire, moyen, révisé 1 fois) pour « DS n°2 » (J-8)');
+    expect(review).toContain('pas encore écrit (id à utiliser : journal-2026-12-02)');
+    expect(review).toContain('Questions à poser à Romain');
+    expect(review).not.toContain('Secret de B');
+    const other = textOf(await callTool('get_evening_review', {}, createPgliteConnectorStore(db, B), NOW));
+    expect(other).not.toContain('ds-histoire');
+    expect(other).not.toContain('Japon');
+  });
+
+  it('writes the evening answers: journal, homework done, fiche checked today with progress, time (P2-M25)', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    await saveAs(A, { ...dataA, events: [{ id: 'dm', title: 'DM 3', date: '2026-12-03', category: 'devoir', blocksRevision: false, subjectId: 'maths', done: false }] }, 1);
+    const fiche = { ...dataA.fiches[0]!, reviewedOn: ['2026-12-02'], lastReviewedAt: '2026-12-02' };
+    const data = {
+      journal: [{ id: 'journal-2026-12-02', date: '2026-12-02', text: 'Journée calme, DS rendu.' }],
+      events: [{ id: 'dm', title: 'DM 3', date: '2026-12-03', category: 'devoir', blocksRevision: false, subjectId: 'maths', done: true }],
+      fiches: [fiche],
+      studySessions: [{ id: 'session-2026-12-02-maths', subjectId: 'maths', date: '2026-12-02', start: '12:00', durationMin: 40, type: 'exercices' }],
+    };
+    // Without progress, the fiche keeps its days (P2-M24 rule); with it, today's day is added.
+    const result = await callTool('write_items', { data, progress: true, note: 'Bilan du soir' }, store, NOW);
+    expect(textOf(result)).toContain('Enregistré : 1 fiche mise à jour, 1 événement mis à jour, 1 bilan du soir ajouté, 1 session de révision ajoutée.');
+    const saved = (await docOf(A))!.data;
+    expect(saved.fiches[0]!.reviewedOn).toEqual(['2026-12-01', '2026-12-02']);
+    expect(saved.fiches[0]!.status).toBe('maitrise');
+    expect(saved.events[0]!.done).toBe(true);
+    expect(saved.journal.map((j) => j.text)).toEqual(['Journée calme, DS rendu.']);
+    expect(saved.studySessions.map((s) => s.durationMin)).toEqual([40]);
+    expect((await docOf(B))!.revision).toBe(1);
+    const review = textOf(await callTool('get_evening_review', {}, store, NOW));
+    expect(review).toContain('- fiche japon : Japon (Histoire)');
+    expect(review).toContain('déjà écrit (id journal-2026-12-02) : « Journée calme, DS rendu. »');
+    expect(review).toContain('Temps chronométré aujourd’hui : 40 min (1 session)');
   });
 
   it('shows a dry run without saving it', async () => {
