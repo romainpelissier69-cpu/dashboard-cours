@@ -20,6 +20,8 @@ const copyPages = () => import('../features/copies/CopyPages');
 const NewCopyPage = lazy(() => copyPages().then((module) => ({ default: module.NewCopyPage })));
 const CopyPage = lazy(() => copyPages().then((module) => ({ default: module.CopyPage })));
 const CopyViewerPage = lazy(() => copyPages().then((module) => ({ default: module.CopyViewerPage })));
+// Consent page of the Claude connector (P2-M24): opened only from Claude, when it asks for access.
+const ClaudeConsentPage = lazy(() => import('../features/connector/ClaudeConsentPage').then((module) => ({ default: module.ClaudeConsentPage })));
 
 function Loading({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p className="text-sm text-muted">Chargement…</p>}>{children}</Suspense>;
@@ -70,6 +72,14 @@ export function AppRoutes() {
       <Route path="chapitres/:chapterId/plein-ecran" element={<ChapterReaderPage />} />
       <Route path="fiches/:ficheId/plein-ecran" element={<FicheReaderPage />} />
       <Route path="matieres/:subjectId/profil" element={<TeacherProfilePage />} />
+      <Route
+        path="connexion-claude"
+        element={
+          <Loading>
+            <ClaudeConsentPage />
+          </Loading>
+        }
+      />
       <Route
         path="copies/:copyId/plein-ecran"
         element={

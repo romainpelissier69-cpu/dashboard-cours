@@ -5,6 +5,8 @@ import { createClient, type SupabaseClientOptions, type User } from '@supabase/s
 import {
   classifyError,
   cloudError,
+  type ClaudeAccess,
+  type ClaudeChange,
   type CloudBackend,
   type CloudConfig,
   type CloudUser,
@@ -22,6 +24,8 @@ export const HISTORY_TABLE = 'app_document_history';
 export const SAVE_FUNCTION = 'save_document';
 /** Private bucket of the copies (P2-M23, docs/supabase/002-copies-storage.sql). */
 export const FILES_BUCKET = 'copies';
+/** Journal of the changes written by Claude through the connector (P2-M24, docs/supabase/003-claude-changes.sql). */
+export const CLAUDE_CHANGES_TABLE = 'claude_changes';
 /** Most files listed or removed per request. */
 const PAGE = 1000;
 
@@ -148,8 +152,82 @@ export function createSupabaseBackend(config: CloudConfig, options: Options = {}
     },
   };
 
+  const claude: ClaudeAccess = {
+    async consentRequest(authorizationId) {
+      try {
+        const { data, error } = await client.auth.oauth.getAuthorizationDetails(authorizationId);
+        if (error || !data) return { ok: false, error: error ? classifyError(error) : cloudError('unknown') };
+        if ('redirect_url' in data && !('authorization_id' in data)) return { ok: true, value: { answered: true, redirectUrl: data.redirect_url } };
+        const details = data as Exclude<typeof data, { redirect_url: string }>;
+        return {
+          ok: true,
+          value: {
+            answered: false,
+            clientName: details.client?.name?.trim() || 'Application sans nom',
+            redirectUri: details.redirect_uri,
+            scopes: details.scope ? details.scope.split(/\s+/).filter(Boolean) : [],
+            email: details.user?.email ?? '',
+          },
+        };
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+
+    async answerConsent(authorizationId, approve) {
+      try {
+        const options = { skipBrowserRedirect: true };
+        const { data, error } = approve
+          ? await client.auth.oauth.approveAuthorization(authorizationId, options)
+          : await client.auth.oauth.denyAuthorization(authorizationId, options);
+        if (error || !data?.redirect_url) return { ok: false, error: error ? classifyError(error) : cloudError('unknown') };
+        return { ok: true, value: data.redirect_url };
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+
+    async grants() {
+      try {
+        const { data, error } = await client.auth.oauth.listGrants();
+        if (error) return { ok: false, error: classifyError(error) };
+        return {
+          ok: true,
+          value: (data ?? []).map((grant) => ({ clientId: grant.client.id, clientName: grant.client.name?.trim() || 'Application sans nom', grantedAt: grant.granted_at })),
+        };
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+
+    async revoke(clientId) {
+      try {
+        const { error } = await client.auth.oauth.revokeGrant({ clientId });
+        return error ? { ok: false, error: classifyError(error) } : { ok: true, value: undefined };
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+
+    async changes(limit) {
+      try {
+        const { data, error } = await client
+          .from(CLAUDE_CHANGES_TABLE)
+          .select('created_at, summary, note')
+          .order('id', { ascending: false })
+          .limit(limit);
+        if (error) return { ok: false, error: classifyError(error) };
+        const rows = (data ?? []) as { created_at: string; summary: string; note: string | null }[];
+        return { ok: true, value: rows.map((row): ClaudeChange => ({ createdAt: parisDateTime(row.created_at), summary: row.summary, note: row.note })) };
+      } catch (error) {
+        return { ok: false, error: classifyError(error) };
+      }
+    },
+  };
+
   return {
     files,
+    claude,
     getUser: currentUser,
 
     onUserChange(listener) {

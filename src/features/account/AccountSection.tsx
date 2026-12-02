@@ -149,7 +149,8 @@ export function AccountSection() {
   );
 }
 
-function SignInForm({ backend, onSignedIn }: { backend: CloudBackend; onSignedIn: (user: CloudUser) => void }) {
+/** Sign-in with the code of an e-mail; also used by the consent page of the Claude connector (P2-M24), with its own `intro`. */
+export function SignInForm({ backend, onSignedIn, intro }: { backend: CloudBackend; onSignedIn: (user: CloudUser) => void; intro?: string }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -183,8 +184,8 @@ function SignInForm({ backend, onSignedIn }: { backend: CloudBackend; onSignedIn
     return (
       <form className="mt-1" onSubmit={requestCode} noValidate>
         <p className="text-sm text-muted">
-          Connecte-toi pour garder une copie de tes données sur ton compte et les retrouver dans un autre navigateur. Pas de mot de
-          passe : tu reçois un e-mail avec un code.
+          {intro ??
+            'Connecte-toi pour garder une copie de tes données sur ton compte et les retrouver dans un autre navigateur. Pas de mot de passe : tu reçois un e-mail avec un code.'}
         </p>
         <Field label="Adresse e-mail" htmlFor="account-email" error={error ?? undefined} className="mt-4 max-w-sm">
           <input

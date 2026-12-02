@@ -51,6 +51,29 @@ export interface FileStore {
   list(): Promise<CloudResult<StoredObject[]>>;
 }
 
+/** A request of an OAuth client (Claude) waiting for the user's consent (P2-M24), or one already answered. */
+export type ConsentRequest =
+  | { answered: true; redirectUrl: string }
+  | { answered: false; clientName: string; redirectUri: string; scopes: string[]; email: string };
+
+/** An OAuth client the user allowed (Claude's connector), from Supabase Auth. */
+export type ClaudeGrant = { clientId: string; clientName: string; grantedAt: string };
+
+/** A line of the journal of Claude's changes (table claude_changes, script 003). */
+export type ClaudeChange = { createdAt: string; summary: string; note: string | null };
+
+/** What the app does about the Claude connector (P2-M24): consent page and « Claude connecté » card. */
+export interface ClaudeAccess {
+  consentRequest(authorizationId: string): Promise<CloudResult<ConsentRequest>>;
+  /** Approves or denies; gives the address to go back to (Claude). */
+  answerConsent(authorizationId: string, approve: boolean): Promise<CloudResult<string>>;
+  grants(): Promise<CloudResult<ClaudeGrant[]>>;
+  /** Revokes the access of one client: its sessions and refresh tokens are deleted by Supabase Auth. */
+  revoke(clientId: string): Promise<CloudResult<void>>;
+  /** The most recent changes written by Claude, newest first. */
+  changes(limit: number): Promise<CloudResult<ClaudeChange[]>>;
+}
+
 export interface CloudBackend {
   /** The signed-in user of this browser, if any (read from the saved session). */
   getUser(): Promise<CloudUser | null>;
@@ -74,6 +97,8 @@ export interface CloudBackend {
   saveDocument(input: SaveInput): Promise<CloudResult<SavedDocument>>;
   /** The account's files (P2-M23); absent when this service has no file storage. */
   files?: FileStore;
+  /** The Claude connector (P2-M24); absent when this service has none. */
+  claude?: ClaudeAccess;
 }
 
 export type CloudConfig = { url: string; key: string };

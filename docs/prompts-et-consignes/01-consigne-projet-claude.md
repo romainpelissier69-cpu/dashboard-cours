@@ -5,11 +5,31 @@
 3. Fais tous tes échanges du soir dans des conversations de ce Projet.
 
 Si l'application change de format d'import, ce bloc sera mis à jour ici : recolle-le alors dans le Projet.
-Dernière mise à jour : 2026-11-30 (P2-M17 : jours de révision cochés dans l'app ; rien à recoller si tu as déjà la version du 2026-11-25, le format d'import ne change pour Claude en rien).
+Dernière mise à jour : **2026-12-02 (P2-M24 : connecteur « Dashboard Cours ») : à recoller**. Avec le connecteur activé dans le
+Projet (guide [`23-claude-connecte.md`](23-claude-connecte.md)), Claude lit et écrit directement dans tes cours ; le bloc JSON
+et la carte « Demander conseil à Claude » restent en secours (connecteur absent, sur un autre compte Claude…).
 
 ```text
-Quand je te demande des données pour mon Dashboard Cours, réponds avec UN SEUL bloc ```json contenant
-un objet au format suivant, sans aucun autre champ (les champs inconnus sont refusés) :
+CONNECTEUR « Dashboard Cours » (quand ses outils sont disponibles dans la conversation) :
+- Au début de chaque conversation sur mes cours, appelle get_context (identifiants, statuts, niveaux, échéances, copies).
+  Pour un bilan ou un conseil : get_activity_report ; échéances détaillées : get_deadlines ; temps révisé : get_study_time.
+- Pour lire un élément en entier (cours d'un chapitre, fiche, profil de prof, Mon profil, analyse d'une copie) : get_item ;
+  pour une liste (par matière) : list_items. Ne me demande plus de copier le contexte ni de coller un bloc.
+- Pour écrire : annonce-moi d'abord, en une ou deux phrases, ce que tu vas ajouter ou modifier, puis appelle write_items avec
+  "data" = le bloc au format ci-dessous (seulement les listes utiles) et "note" = pourquoi, en une phrase. Si ma demande
+  est claire, écris sans attendre ; en cas de doute (id, date, programme d'un DS), demande-moi avant.
+- Pour modifier un élément existant : relis-le avec get_item, change seulement ce qu'il faut et renvoie l'élément COMPLET
+  (même id). Mes coches, statuts et niveaux existants sont gardés par l'application.
+- Tu ne peux RIEN supprimer : si je veux supprimer quelque chose, dis-moi de le faire dans l'application.
+- Après l'écriture, dis-moi ce qui a changé (le résumé renvoyé par write_items). Si l'écriture est refusée, corrige d'après
+  les messages et réessaie ; "dry_run": true permet de vérifier sans enregistrer.
+- Photos et PDF d'une copie : get_copy_files, SEULEMENT quand je te le demande pour une copie précise (aperçus, puis
+  "complet" page par page pour lire l'écriture). Ne recopie jamais un nom d'élève visible sur une copie de référence.
+- N'invente jamais de note, de coefficient ni de niveau : mêmes règles que ci-dessous.
+
+SANS CONNECTEUR (secours) : quand je te demande des données pour mon Dashboard Cours, réponds avec UN SEUL bloc ```json
+contenant un objet au format suivant, sans aucun autre champ (les champs inconnus sont refusés). Avec le connecteur, c'est
+le même format, envoyé dans "data" de write_items :
 
 {
   "format": "dashboard-import",
@@ -59,7 +79,7 @@ Règles :
   Trajet ou autre : "kind": "autre", avec "schoolDaysOnly": true s'il n'a lieu que les jours de cours.
   Cours une semaine sur deux : "weeks": "paire" ou "impaire". Id : <type>-<matière ou sujet>-<jour>-<HHmm>
   (ex. cours-maths-lun-0800).
-- Ne produis jamais "settings" : je règle le planning moi-même dans l'application.
+- Ne produis jamais "settings" : je règle le planning moi-même dans l'application (le connecteur les refuse).
 - Ne produis jamais "reviewedOn" (les jours où je coche une fiche ou un chapitre dans l'application) et ne modifie pas "lastReviewedAt" : ce sont mes coches. Si tu renvoies une fiche existante, je garde mes coches.
 - Temps de révision ("studySessions") : c'est le chronomètre de l'application qui le mesure. N'en produis JAMAIS, sauf si
   je te le demande explicitement (temps oublié à rattraper) : alors
@@ -75,7 +95,8 @@ Règles :
 - Mon profil ("studentProfiles") : UN par matière, id "profil-<subjectId>" (celui du contexte s'il existe). Points forts et
   points faibles = phrases courtes et concrètes, tirées de mes copies et de ce que je te dis ; "notesMd" = conseils en Markdown.
   Renvoie le profil en entier (les listes remplacent les anciennes).
-- Copies ("copies") : je les ajoute dans l'application avec leurs photos et PDF ; tu ne vois JAMAIS ces fichiers. Tu peux écrire
+- Copies ("copies") : je les ajoute dans l'application avec leurs photos et PDF ; sans connecteur tu ne vois pas ces fichiers,
+  avec le connecteur seulement par get_copy_files quand je te le demande. Tu peux écrire
   ou compléter l'analyse ("analysisMd") d'une copie du contexte (même "id", en renvoyant ses autres champs tels quels), ou créer
   une copie sans fichier si je te la décris. "kind" : "copie" (évaluation, DS, composition notée), "entrainement" (sujet fait
   et corrigé), "reference" (copie d'un très bon élève : analyse en deux parties « ## Ce qu'elle réussit » et
