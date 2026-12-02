@@ -4,6 +4,7 @@ import { addDays, parseLocalDate } from '../../lib/dates';
 import {
   sleepMinutes,
   type Copy,
+  type Deadline,
   type Grade,
   type GradeEntry,
   type ScreenTimeLog,
@@ -108,6 +109,24 @@ export function gradeItems(data: { grades: readonly GradeEntry[]; copies: readon
     };
   });
   return [...entered, ...copies].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+}
+
+/** Past deadlines of a subject a grade can come from (DS, composition, evaluation…), latest first. */
+export function pastDeadlines(deadlines: readonly Deadline[], subjectId: string, today: string): Deadline[] {
+  return deadlines
+    .filter((d) => d.subjectId === subjectId && d.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title, 'fr'));
+}
+
+/** The graded copy (kind « copie ») of a deadline: its grade already counts, it is not entered again. */
+export function gradedCopyOf(copies: readonly Copy[], deadlineId: string | undefined): Copy | undefined {
+  if (!deadlineId) return undefined;
+  return copies.find((c) => c.kind === 'copie' && c.grade !== undefined && c.deadlineId === deadlineId);
+}
+
+/** « 12/11 »: day and month, for the labels of a chart. */
+export function dayMonth(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
 /** Grades that count in the averages (duplicates left out). */

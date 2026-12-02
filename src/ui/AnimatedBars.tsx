@@ -64,7 +64,7 @@ function Tooltip({ datum, align = 'center' }: { datum: BarDatum; align?: keyof t
 
 /**
  * Bars that rise from their baseline in cascade, with a tooltip on hover and keyboard focus.
- * Built for the revision hours of the week now, and for the grades chart later (P2-M10).
+ * Used for the revision time of the week and for the charts of « Cycle et suivi » (P2-M10): two bars may share a label (two grades of the same day).
  */
 export function AnimatedBars({ data, label, max, orientation = 'vertical', replayKey, height = 140, className = '' }: Props) {
   const reduce = useReducedMotion();
@@ -85,7 +85,7 @@ export function AnimatedBars({ data, label, max, orientation = 'vertical', repla
           const percent = Math.round(ratios[index] * 100);
           return (
             <li
-              key={datum.label}
+              key={`${index}-${datum.label}`}
               tabIndex={0}
               aria-label={`${datum.title ?? datum.label} : ${datum.valueLabel ?? datum.value}`}
               className="group grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3 rounded-control text-sm"
@@ -115,7 +115,7 @@ export function AnimatedBars({ data, label, max, orientation = 'vertical', repla
         const percent = Math.round(ratios[index] * 100);
         return (
           <li
-            key={datum.label}
+            key={`${index}-${datum.label}`}
             tabIndex={0}
             aria-label={`${datum.title ?? datum.label} : ${datum.valueLabel ?? datum.value}`}
             className="group flex min-w-0 flex-1 flex-col items-center gap-2 rounded-control outline-offset-4"
