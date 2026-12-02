@@ -14,9 +14,16 @@
 
 **Non vérifié** : vrai iPhone (flou du verre, performance au défilement, barre d'état), écrans de P2-M10 (Cycle et suivi, module caché par défaut) dans chaque palette, connexion, Importer.
 
+## Retouche V3.0.1 (2026-12-02, images réelles)
+
+- Romain a envoyé les cinq images. Planches 1 et 2 = référence des couleurs ; maquette 3 (verre) = la préférée, à copier ; maquette 5 = détails seulement.
+- Palettes recalées : Bleu nuit en bleu marine (plus en noir), Crème & sauge avec une sauge plus franche, Aurore en violet saturé avec halos rose et violet, Émeraude en vert sapin avec halos vert et bleu, Néon plus magenta, bleus plus vifs pour Bleu glacier et Papier clair.
+- Nouvelles palettes **Glace liquide** (claire, bandeau d'accueil clair) et **Glace liquide nuit**, fond du verre copié sur la maquette 3 ; les choisir depuis Standard active Verre.
+- Limites : Émeraude reste plus sombre que la planche (sinon les couleurs de matière ne se lisent plus) ; le bleu vif de Glace liquide est un peu plus foncé que l'image pour que le texte blanc des boutons reste lisible.
+
 ## Liste de contrôle à remplir par Romain (aperçu Vercel puis iPhone)
 
-| Écran | Indigo | Néon (verre) | Bleu glacier (verre) | Papier clair (papier) | Crème & sauge |
+| Écran | Glace liquide (verre) | Glace liquide nuit (verre) | Néon (verre) | Papier clair (papier) | Crème & sauge |
 |---|---|---|---|---|---|
 | Aujourd'hui | | | | | |
 | Agenda (jour, semaine, mois) | | | | | |

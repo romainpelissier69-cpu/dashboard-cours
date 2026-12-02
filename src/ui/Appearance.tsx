@@ -18,6 +18,9 @@ const STYLE_TEXT: Record<LookStyle, { label: string; description: string }> = {
 /** Why a style cannot be chosen with the current palette (« Papier » on a dark palette). */
 const PAPER_NEEDS_LIGHT = 'Seulement avec une palette claire.';
 
+/** Palettes drawn for the « Verre » style (image 3 of the mock-ups). */
+const GLASS_FIRST: readonly Theme[] = ['glace', 'glace-nuit'];
+
 const GROUPS: { title: string; scheme: 'dark' | 'light' }[] = [
   { title: 'Sombres', scheme: 'dark' },
   { title: 'Claires', scheme: 'light' },
@@ -56,6 +59,13 @@ export function PalettePreview({ id, compact = false }: { id: Theme; compact?: b
 function PaletteGrid({ compact = false }: { compact?: boolean }) {
   const theme = useThemeStore((s) => s.theme);
   const setTheme = useThemeStore((s) => s.setTheme);
+  const style = useThemeStore((s) => s.style);
+  const setStyle = useThemeStore((s) => s.setStyle);
+  const choose = (id: Theme) => {
+    setTheme(id);
+    // « Glace liquide » palettes are made for the glass: picking one from « Standard » turns « Verre » on.
+    if (GLASS_FIRST.includes(id) && style === 'standard') setStyle('verre');
+  };
   return (
     <div className="flex flex-col gap-3">
       {GROUPS.map((group) => (
@@ -69,7 +79,7 @@ function PaletteGrid({ compact = false }: { compact?: boolean }) {
                   key={id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setTheme(id)}
+                  onClick={() => choose(id)}
                   className={`fx-press group flex min-h-[44px] flex-col gap-1.5 rounded-control border p-1.5 text-left ${
                     active ? 'border-primary bg-primary-soft ring-2 ring-primary/40' : 'border-border hover:border-border-strong/60 hover:bg-surface-sunken'
                   }`}

@@ -103,21 +103,21 @@ export type Scheme = 'light' | 'dark';
 /** Colors of the eight V3 palettes, hand-tuned (contrast checked in tokens.test.ts). */
 const bleuNuitColors: Palette = {
   // Deep night blue, cyan for actions, a cold violet as second accent (images 1 and 2 of Romain's mock-ups).
-  background: '#050a16',
-  'surface-sunken': '#070e1d',
-  surface: '#0b1426',
-  'surface-raised': '#111d34',
-  border: '#182641',
-  'border-strong': '#5a6d92',
-  text: '#e6eefa',
-  muted: '#93a4c2',
+  background: '#04182f',
+  'surface-sunken': '#03142a',
+  surface: '#0a2440',
+  'surface-raised': '#0f2d4e',
+  border: '#1a3d60',
+  'border-strong': '#5f82aa',
+  text: '#e8f2fc',
+  muted: '#9db6d2',
   brand: '#f1f6fe',
-  primary: '#55d3f2',
-  'primary-strong': '#6aa2ff',
-  'primary-soft': '#0b2438',
-  'primary-foreground': '#03101c',
-  accent: '#1b1a40',
-  'accent-strong': '#a79bff',
+  primary: '#38d4f5',
+  'primary-strong': '#4aa8ff',
+  'primary-soft': '#08304a',
+  'primary-foreground': '#02121f',
+  accent: '#152457',
+  'accent-strong': '#a3b3ff',
   danger: '#ff8b7b',
   'danger-soft': '#33120e',
   warning: '#f2c366',
@@ -125,35 +125,35 @@ const bleuNuitColors: Palette = {
   success: '#5fe0a0',
   'success-soft': '#0a2619',
   scrim: '#000000',
-  'subject-fallback': '#5e6b87',
+  'subject-fallback': '#5f7594',
   'event-perso': '#cdb6f5',
-  'event-perso-soft': '#1f1a3a',
+  'event-perso-soft': '#1d2a4f',
   'event-rdv': '#a0c6f6',
-  'event-rdv-soft': '#0d2139',
+  'event-rdv-soft': '#0b2a48',
   'event-sortie': '#f7b893',
-  'event-sortie-soft': '#2e1a12',
+  'event-sortie-soft': '#2e2433',
   'event-anniversaire': '#f4a8c9',
-  'event-anniversaire-soft': '#2f1529',
+  'event-anniversaire-soft': '#2d2140',
   'event-devoir': '#b7c4fb',
-  'event-devoir-soft': '#141f45',
+  'event-devoir-soft': '#13295a',
   'event-autre': '#b3bdd0',
-  'event-autre-soft': '#121b2c',
+  'event-autre-soft': '#10263f',
 };
 
 const cremeSaugeColors: Palette = {
   // Warm cream paper, sage for actions, deep green for titles, dusty berry as the second accent.
-  background: '#f3eee1',
-  'surface-sunken': '#ebe5d4',
-  surface: '#fbf8ef',
-  'surface-raised': '#fffdf7',
-  border: '#ded6c1',
+  background: '#f3f0e4',
+  'surface-sunken': '#ebe7d8',
+  surface: '#fbf9f1',
+  'surface-raised': '#fffef9',
+  border: '#ddd8c4',
   'border-strong': '#857f6c',
   text: '#1e2a21',
   muted: '#575f55',
-  brand: '#1d3b2a',
-  primary: '#3d6a50',
-  'primary-strong': '#4e6a3a',
-  'primary-soft': '#e2ebdc',
+  brand: '#22402b',
+  primary: '#41694a',
+  'primary-strong': '#5a7d45',
+  'primary-soft': '#e1ecdb',
   'primary-foreground': '#ffffff',
   accent: '#f4e1e2',
   'accent-strong': '#954058',
@@ -182,21 +182,21 @@ const cremeSaugeColors: Palette = {
 
 const auroreColors: Palette = {
   // Deep violet night, violet → pink → orange like a dawn sky.
-  background: '#0d0717',
-  'surface-sunken': '#110a1e',
-  surface: '#170e27',
-  'surface-raised': '#1f1434',
-  border: '#2b1e44',
-  'border-strong': '#7a689c',
-  text: '#f5eefc',
-  muted: '#b2a3c9',
+  background: '#1c0a35',
+  'surface-sunken': '#17082d',
+  surface: '#280f45',
+  'surface-raised': '#321553',
+  border: '#45226a',
+  'border-strong': '#9a7cc4',
+  text: '#fcf3ff',
+  muted: '#cfb9e6',
   brand: '#fff4f8',
-  primary: '#c9a8ff',
-  'primary-strong': '#ff8fbd',
-  'primary-soft': '#261a45',
-  'primary-foreground': '#160a22',
-  accent: '#3a1d1e',
-  'accent-strong': '#ffae78',
+  primary: '#ff9ccb',
+  'primary-strong': '#ffb07a',
+  'primary-soft': '#3d1650',
+  'primary-foreground': '#1d0820',
+  accent: '#2e1a55',
+  'accent-strong': '#c9a6ff',
   danger: '#ff7f86',
   'danger-soft': '#3a1219',
   warning: '#f5cf6e',
@@ -204,25 +204,25 @@ const auroreColors: Palette = {
   success: '#6ee0a8',
   'success-soft': '#0f2a20',
   scrim: '#000000',
-  'subject-fallback': '#6c5f86',
+  'subject-fallback': '#76649a',
   'event-perso': '#d7c0fa',
-  'event-perso-soft': '#2a1b47',
+  'event-perso-soft': '#33195a',
   'event-rdv': '#a8c8f8',
-  'event-rdv-soft': '#151f3f',
+  'event-rdv-soft': '#1d2050',
   'event-sortie': '#ffbd91',
-  'event-sortie-soft': '#3a1d17',
+  'event-sortie-soft': '#3e1c2e',
   'event-anniversaire': '#ffadd0',
-  'event-anniversaire-soft': '#3a1531',
+  'event-anniversaire-soft': '#43174a',
   'event-devoir': '#c4c2ff',
-  'event-devoir-soft': '#231c4d',
+  'event-devoir-soft': '#2c1d5e',
   'event-autre': '#bdb3cf',
-  'event-autre-soft': '#1d1530',
+  'event-autre-soft': '#271640',
 };
 
 const bleuGlacierColors: Palette = {
   // Sky blue fading to white, deep blue for titles, teal as the second accent.
-  background: '#edf4fb',
-  'surface-sunken': '#e2ecf7',
+  background: '#e8f3fd',
+  'surface-sunken': '#dcebf9',
   surface: '#fafcff',
   'surface-raised': '#ffffff',
   border: '#d3e1ef',
@@ -230,8 +230,8 @@ const bleuGlacierColors: Palette = {
   text: '#0f1c2d',
   muted: '#4c5e74',
   brand: '#0c2a4b',
-  primary: '#1c62b6',
-  'primary-strong': '#2b4fc4',
+  primary: '#185fc0',
+  'primary-strong': '#2453c8',
   'primary-soft': '#dde9f8',
   'primary-foreground': '#ffffff',
   accent: '#d6f0f3',
@@ -260,21 +260,21 @@ const bleuGlacierColors: Palette = {
 
 const neonColors: Palette = {
   // Deep black, violet-magenta for actions (violet of image 1, magenta of image 2), cyan as the second accent.
-  background: '#050507',
-  'surface-sunken': '#08080c',
-  surface: '#0c0c12',
-  'surface-raised': '#14141d',
-  border: '#1f1f2d',
+  background: '#060409',
+  'surface-sunken': '#09060e',
+  surface: '#0f0b16',
+  'surface-raised': '#171222',
+  border: '#261d38',
   'border-strong': '#64647f',
   text: '#f2f1fb',
   muted: '#a09db8',
   brand: '#ffffff',
-  primary: '#e467ff',
-  'primary-strong': '#a77bff',
-  'primary-soft': '#2a0e34',
+  primary: '#f25ce6',
+  'primary-strong': '#a970ff',
+  'primary-soft': '#2e0c33',
   'primary-foreground': '#0b0410',
   accent: '#062a31',
-  'accent-strong': '#3fe3ff',
+  'accent-strong': '#3ee6ff',
   danger: '#ff7a6e',
   'danger-soft': '#35110d',
   warning: '#ffd166',
@@ -299,21 +299,21 @@ const neonColors: Palette = {
 
 const emeraudeColors: Palette = {
   // Emerald green fading to deep blue, turquoise for actions.
-  background: '#03100f',
-  'surface-sunken': '#051413',
-  surface: '#091a1a',
-  'surface-raised': '#0e2424',
-  border: '#15302f',
-  'border-strong': '#55807a',
-  text: '#e6f6f1',
-  muted: '#8fb3aa',
+  background: '#021c18',
+  'surface-sunken': '#021815',
+  surface: '#04241f',
+  'surface-raised': '#0a3e37',
+  border: '#12534b',
+  'border-strong': '#56958b',
+  text: '#eafbf5',
+  muted: '#a2ccc1',
   brand: '#effbf7',
-  primary: '#3fdcc8',
-  'primary-strong': '#3fcf8e',
-  'primary-soft': '#0b2a2b',
-  'primary-foreground': '#02110f',
-  accent: '#0d1d3a',
-  'accent-strong': '#7aa9ff',
+  primary: '#4ae394',
+  'primary-strong': '#35d3c6',
+  'primary-soft': '#0a3d31',
+  'primary-foreground': '#02140c',
+  accent: '#0b2c4c',
+  'accent-strong': '#79b6ff',
   danger: '#ff8b7b',
   'danger-soft': '#33120e',
   warning: '#f2c366',
@@ -322,19 +322,19 @@ const emeraudeColors: Palette = {
   success: '#b5ec6e',
   'success-soft': '#1b2a0c',
   scrim: '#000000',
-  'subject-fallback': '#5b7873',
+  'subject-fallback': '#5e857e',
   'event-perso': '#cdb6f5',
-  'event-perso-soft': '#1c1a35',
+  'event-perso-soft': '#1d2a45',
   'event-rdv': '#a0c6f6',
-  'event-rdv-soft': '#0c1f36',
+  'event-rdv-soft': '#0b2c48',
   'event-sortie': '#f7b893',
-  'event-sortie-soft': '#2c1a10',
+  'event-sortie-soft': '#2c2a1c',
   'event-anniversaire': '#f4a8c9',
-  'event-anniversaire-soft': '#2d1526',
+  'event-anniversaire-soft': '#2d2234',
   'event-devoir': '#a8e8dc',
-  'event-devoir-soft': '#0b2a2a',
+  'event-devoir-soft': '#0b3a36',
   'event-autre': '#b0c4bf',
-  'event-autre-soft': '#0f1f1e',
+  'event-autre-soft': '#0d302c',
 };
 
 const papierClairColors: Palette = {
@@ -347,9 +347,9 @@ const papierClairColors: Palette = {
   'border-strong': '#837a66',
   text: '#1a2132',
   muted: '#545a69',
-  brand: '#1b2e6a',
-  primary: '#2347a6',
-  'primary-strong': '#1d3787',
+  brand: '#14306e',
+  primary: '#1c4cbd',
+  'primary-strong': '#183c94',
   'primary-soft': '#e2e7f5',
   'primary-foreground': '#ffffff',
   accent: '#f9ecbc',
@@ -398,6 +398,56 @@ const papierSaugeColors: Palette = {
   'event-devoir-soft': '#e2e7f5',
 };
 
+/** « Glace liquide » (image 3, light): sky-blue frosted glass, bright blue for actions. Made for the « Verre » style. */
+const glaceColors: Palette = {
+  ...bleuGlacierColors,
+  background: '#d4e9fb',
+  'surface-sunken': '#c8e0f6',
+  surface: '#f5faff',
+  'surface-raised': '#ffffff',
+  border: '#c3dbf1',
+  'border-strong': '#587596',
+  text: '#0c182c',
+  muted: '#3b4e6e',
+  brand: '#0a2150',
+  primary: '#1252c8',
+  'primary-strong': '#2b55d8',
+  'primary-soft': '#dbeaff',
+  'primary-foreground': '#ffffff',
+  accent: '#e6e1ff',
+  'accent-strong': '#5a3ccc',
+  scrim: '#0a2150',
+  'event-devoir': '#1f4cc0',
+  'event-devoir-soft': '#dde8fb',
+};
+
+/** « Glace liquide nuit » (image 3, dark): indigo night glass with blue, violet and pink lights. */
+const glaceNuitColors: Palette = {
+  ...darkColors,
+  background: '#0b1038',
+  'surface-sunken': '#090d30',
+  surface: '#151b52',
+  'surface-raised': '#1c2361',
+  border: '#2a3272',
+  'border-strong': '#7682c4',
+  text: '#f3f5ff',
+  muted: '#b3bbe2',
+  brand: '#ffffff',
+  primary: '#95a9ff',
+  'primary-strong': '#b79aff',
+  'primary-soft': '#1f2870',
+  'primary-foreground': '#080b2c',
+  accent: '#3a1748',
+  'accent-strong': '#ff94c2',
+  'subject-fallback': '#6a73a8',
+  'event-perso-soft': '#2a1f5c',
+  'event-rdv-soft': '#16285e',
+  'event-sortie-soft': '#3a2340',
+  'event-anniversaire-soft': '#3d1c50',
+  'event-devoir-soft': '#22296a',
+  'event-autre-soft': '#1a2050',
+};
+
 /** Dark sisters of light palettes, for their always-dark welcome banner (never a page palette on their own). */
 const inkNightColors: Palette = { ...bleuNuitColors, primary: '#aabdff', 'primary-strong': '#8ea6ff', 'accent-strong': '#f3dc8a' };
 const sageNightColors: Palette = { ...emeraudeColors, primary: '#a9d8b6', 'primary-strong': '#c9dca0', 'accent-strong': '#f2b6c6' };
@@ -415,6 +465,8 @@ export const PALETTE_IDS = [
   'emeraude',
   'papier-clair',
   'papier-sauge',
+  'glace',
+  'glace-nuit',
 ] as const;
 
 export type ThemeName = (typeof PALETTE_IDS)[number];
@@ -431,6 +483,8 @@ export const palettes: Record<ThemeName, Palette> = {
   emeraude: emeraudeColors,
   'papier-clair': papierClairColors,
   'papier-sauge': papierSaugeColors,
+  glace: glaceColors,
+  'glace-nuit': glaceNuitColors,
 };
 
 /** Name shown in Paramètres → Apparence and scheme (light or dark) of each palette. */
@@ -446,6 +500,8 @@ export const paletteMeta: Record<ThemeName, { label: string; scheme: Scheme }> =
   emeraude: { label: 'Émeraude', scheme: 'dark' },
   'papier-clair': { label: 'Papier clair', scheme: 'light' },
   'papier-sauge': { label: 'Papier & sauge', scheme: 'light' },
+  glace: { label: 'Glace liquide', scheme: 'light' },
+  'glace-nuit': { label: 'Glace liquide nuit', scheme: 'dark' },
 };
 
 export function paletteScheme(theme: ThemeName): Scheme {
@@ -471,6 +527,8 @@ export const brandStops: Record<ThemeName, [string, string, string]> = {
   emeraude: ['#38cf8c', '#35c9c0', '#6b9fff'],
   'papier-clair': ['#2347a6', '#1f3d96', '#2b3485'],
   'papier-sauge': ['#2347a6', '#2a4f86', '#3c6a4c'],
+  glace: ['#1458d4', '#1f52d0', '#3a4cc8'],
+  'glace-nuit': ['#6f93ff', '#9a84ff', '#c08cff'],
 };
 
 const brandGradient = (theme: ThemeName, angle = 120) => {
@@ -500,6 +558,9 @@ export const islands: Record<ThemeName, { colors: Palette; muted: string; base: 
   emeraude: { colors: emeraudeColors, muted: '#b2d0c8', base: '#05171a', brightest: '#0f4a44', gradientText: 'linear-gradient(120deg, #effbf7 0%, #9ff0d6 45%, #9fe8f0 70%, #b5ccff 100%)' },
   'papier-clair': { colors: inkNightColors, muted: '#bcc6de', base: '#14204a', brightest: '#2d3a78', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #c6d4ff 55%, #f6e7a8 100%)' },
   'papier-sauge': { colors: inkNightColors, muted: '#bcc6de', base: '#14204a', brightest: '#2a4a56', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #c6d4ff 55%, #cfe6c6 100%)' },
+  // Exception: the banner of « Glace liquide » stays light, frosted like the rest of image 3.
+  glace: { colors: glaceColors, muted: '#3b4e6e', base: '#e4f0fd', brightest: '#a9cdfd', gradientText: 'linear-gradient(120deg, #0a2150 0%, #1252c8 60%, #5a3ccc 100%)' },
+  'glace-nuit': { colors: glaceNuitColors, muted: '#c0c8ec', base: '#0b1038', brightest: '#3a2a8a', gradientText: 'linear-gradient(120deg, #ffffff 0%, #b5c6ff 45%, #cdb2ff 75%, #ffa8cc 100%)' },
 };
 
 /** `rgba(r, g, b, a)` of a `#RRGGBB` color. */
@@ -558,7 +619,7 @@ export const effects: Record<ThemeName, Record<string, string>> = {
   },
   'bleu-nuit': makeEffects('bleu-nuit', {
     textGradient: 'linear-gradient(120deg, #f1f6fe 0%, #9fe6fa 45%, #a9c4ff 75%, #c7beff 100%)',
-    page: [['#2fb8e6', 0.1], ['#6a5cff', 0.07]],
+    page: [['#1fa8e6', 0.2], ['#2a5cff', 0.14]],
     hero: [['#2fb8e6', 0.34], ['#6a5cff', 0.28], ['#2a63ff', 0.22], '#060d1f', '#0b1230'],
     shadowTint: '#050a16',
     glow: ['#4cc9ee', 0.5],
@@ -572,7 +633,7 @@ export const effects: Record<ThemeName, Record<string, string>> = {
   }),
   aurore: makeEffects('aurore', {
     textGradient: 'linear-gradient(120deg, #fff4f8 0%, #d9c2ff 40%, #ffb0cf 70%, #ffc79e 100%)',
-    page: [['#ff6fae', 0.1], ['#8a5cff', 0.1]],
+    page: [['#ff6fae', 0.22], ['#8a4dff', 0.3]],
     hero: [['#ff6fae', 0.36], ['#ff9a5c', 0.3], ['#8a5cff', 0.3], '#120a22', '#1a0d24'],
     shadowTint: '#0d0717',
     glow: ['#ff86b8', 0.5],
@@ -586,7 +647,7 @@ export const effects: Record<ThemeName, Record<string, string>> = {
   }),
   neon: makeEffects('neon', {
     textGradient: 'linear-gradient(120deg, #ffffff 0%, #f0b0ff 45%, #c2a6ff 70%, #8cf0ff 100%)',
-    page: [['#d23cff', 0.1], ['#1fd0ff', 0.06]],
+    page: [['#d23cff', 0.16], ['#1fd0ff', 0.08]],
     hero: [['#d23cff', 0.38], ['#1fd0ff', 0.22], ['#7b4dff', 0.3], '#08060c', '#0e0614'],
     shadowTint: '#000000',
     glow: ['#e060f6', 0.6],
@@ -600,7 +661,7 @@ export const effects: Record<ThemeName, Record<string, string>> = {
   }),
   emeraude: makeEffects('emeraude', {
     textGradient: 'linear-gradient(120deg, #effbf7 0%, #9ff0d6 45%, #9fe8f0 70%, #b5ccff 100%)',
-    page: [['#2fd08a', 0.08], ['#3a6bff', 0.08]],
+    page: [['#2a6bff', 0.22], ['#18c06a', 0.2]],
     hero: [['#2fd08a', 0.3], ['#3a6bff', 0.3], ['#2fc8c0', 0.22], '#04141a', '#071a26'],
     shadowTint: '#03100f',
     glow: ['#3fdcc8', 0.45],
@@ -618,6 +679,20 @@ export const effects: Record<ThemeName, Record<string, string>> = {
     hero: [['#4a6fe0', 0.42], ['#6fae84', 0.26], ['#7a8ad0', 0.2], '#14204a', '#172a4c'],
     shadowTint: '#3a3222',
     glow: ['#2347a6', 0.4],
+  }),
+  glace: makeEffects('glace', {
+    textGradient: 'linear-gradient(120deg, #0a2150 0%, #1660e0 60%, #5a3ccc 100%)',
+    page: [['#ffffff', 0.7], ['#8cc4ff', 0.45]],
+    hero: [['#7fb8ff', 0.55], ['#b9a8ff', 0.4], ['#ffffff', 0.7], '#e4f0fd', '#d3e7fc'],
+    shadowTint: '#1a3f78',
+    glow: ['#1660e0', 0.5],
+  }),
+  'glace-nuit': makeEffects('glace-nuit', {
+    textGradient: 'linear-gradient(120deg, #ffffff 0%, #b5c6ff 45%, #cdb2ff 75%, #ffa8cc 100%)',
+    page: [['#3a5cff', 0.3], ['#ff4f8a', 0.14]],
+    hero: [['#3a6bff', 0.45], ['#8a4dff', 0.4], ['#ff4f8a', 0.28], '#0b1038', '#141448'],
+    shadowTint: '#000000',
+    glow: ['#8a7bff', 0.6],
   }),
 };
 
@@ -663,7 +738,7 @@ export const glassBackdrop: Record<ThemeName, GlassSpec> = {
     edge: 'rgba(255, 255, 255, 0.1)',
   },
   'bleu-nuit': {
-    base: '#050a16',
+    base: '#04182f',
     spots: [
       { color: '#1f8fd6', alpha: 0.34, at: '85% 5%', size: '55% 50%' },
       { color: '#4b3fd0', alpha: 0.52, at: '5% 90%', size: '50% 45%' },
@@ -685,7 +760,7 @@ export const glassBackdrop: Record<ThemeName, GlassSpec> = {
     edge: 'rgba(255, 255, 250, 0.85)',
   },
   aurore: {
-    base: '#0d0717',
+    base: '#1c0a35',
     spots: [
       { color: '#8a4dff', alpha: 0.44, at: '15% 10%', size: '55% 50%' },
       { color: '#ff5fa2', alpha: 0.33, at: '90% 40%', size: '50% 45%' },
@@ -707,7 +782,7 @@ export const glassBackdrop: Record<ThemeName, GlassSpec> = {
     edge: 'rgba(255, 255, 255, 0.9)',
   },
   neon: {
-    base: '#050507',
+    base: '#060409',
     spots: [
       { color: '#c02cf0', alpha: 0.36, at: '85% 5%', size: '50% 45%' },
       { color: '#0fb8e0', alpha: 0.22, at: '5% 95%', size: '50% 45%' },
@@ -729,7 +804,7 @@ export const glassBackdrop: Record<ThemeName, GlassSpec> = {
     edge: 'rgba(210, 180, 255, 0.16)',
   },
   emeraude: {
-    base: '#03100f',
+    base: '#021c18',
     spots: [
       { color: '#14b07a', alpha: 0.32, at: '10% 5%', size: '55% 50%' },
       { color: '#2a55d8', alpha: 0.52, at: '90% 95%', size: '55% 50%' },
@@ -760,6 +835,33 @@ export const glassBackdrop: Record<ThemeName, GlassSpec> = {
     alpha: 0.55,
     toneAlpha: 0.85,
     edge: 'rgba(255, 255, 250, 0.85)',
+  },  glace: {
+    // Image 3, light: sky blue, big white mists, deeper blue towards the bottom right.
+    base: '#c4e0fa',
+    spots: [
+      { color: '#ffffff', alpha: 0.85, at: '12% 18%', size: '55% 45%' },
+      { color: '#eaf6ff', alpha: 0.8, at: '0% 90%', size: '45% 45%' },
+      { color: '#8fc3fb', alpha: 0.75, at: '90% 8%', size: '50% 45%' },
+      { color: '#6aa8f6', alpha: 0.42, at: '75% 100%', size: '55% 45%' },
+      { color: '#ffffff', alpha: 0.6, at: '55% 55%', size: '40% 35%' },
+    ],
+    alpha: 0.5,
+    toneAlpha: 0.85,
+    edge: 'rgba(255, 255, 255, 0.95)',
+  },
+  'glace-nuit': {
+    // Image 3, dark: indigo night, blue light at the top, violet on the right, pink on the left.
+    base: '#0b1038',
+    spots: [
+      { color: '#2f5cff', alpha: 0.55, at: '15% 0%', size: '55% 45%' },
+      { color: '#7a3cff', alpha: 0.5, at: '100% 45%', size: '45% 50%' },
+      { color: '#ff4f8a', alpha: 0.38, at: '0% 62%', size: '35% 35%' },
+      { color: '#3a4dff', alpha: 0.45, at: '65% 100%', size: '55% 40%' },
+      { color: '#8f5cff', alpha: 0.35, at: '85% 0%', size: '40% 35%' },
+    ],
+    alpha: 0.5,
+    toneAlpha: 0.85,
+    edge: 'rgba(205, 215, 255, 0.22)',
   },
 };
 

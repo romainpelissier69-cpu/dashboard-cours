@@ -252,7 +252,7 @@ describe('design tokens', () => {
   });
 
   it('offers the palettes asked by Romain', () => {
-    const wanted: ThemeName[] = ['dark', 'light', 'bleu-nuit', 'creme-sauge', 'aurore', 'bleu-glacier', 'neon', 'emeraude', 'papier-clair'];
+    const wanted: ThemeName[] = ['dark', 'light', 'bleu-nuit', 'creme-sauge', 'aurore', 'bleu-glacier', 'neon', 'emeraude', 'papier-clair', 'glace', 'glace-nuit'];
     for (const id of wanted) expect(PALETTE_IDS).toContain(id);
   });
 

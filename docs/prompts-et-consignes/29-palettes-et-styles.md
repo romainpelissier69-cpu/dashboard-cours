@@ -6,7 +6,7 @@ La V3.0 change seulement l'apparence. **Tes données ne bougent pas, rien à res
 
 - **Paramètres → Apparence** : une grille de palettes (« Sombres », « Claires ») avec un petit aperçu, puis trois styles. Tout change tout de suite.
 - **Raccourci** : le bouton **palette** (en haut à droite sur le téléphone, en bas de la barre de gauche sur l'ordinateur, et en lecture plein écran).
-- **Palette** = les couleurs : Indigo (celle d'avant, par défaut), Indigo clair, Bleu nuit, Crème & sauge, Aurore, Bleu glacier, Néon, Néon violet, Émeraude, Papier clair, Papier & sauge.
+- **Palette** = les couleurs : Indigo (celle d'avant, par défaut), Indigo clair, Bleu nuit, Crème & sauge, Aurore, Bleu glacier, Néon, Néon violet, Émeraude, Papier clair, Papier & sauge, **Glace liquide** et **Glace liquide nuit** (la maquette 3 : les choisir met le style Verre).
 - **Style** = les surfaces : **Standard** (comme avant), **Verre** (cartes translucides sur un fond de couleur flou, façon iPhone), **Papier** (feuilles sur papier crème, surligneur, coches au stylo ; seulement avec une palette claire).
 - Le choix reste **sur chaque appareil** : choisis-le une fois sur l'iPhone, une fois sur le PC. Il ne fait pas partie des sauvegardes.
 
