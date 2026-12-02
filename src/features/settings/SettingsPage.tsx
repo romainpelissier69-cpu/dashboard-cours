@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Card } from '../../ui/Card';
 import { AccountSection } from '../account/AccountSection';
 import { PageHeader } from '../../ui/PageHeader';
@@ -8,6 +9,9 @@ import { PhoneSection } from './PhoneSection';
 import { PlannerSettingsForm } from './PlannerSettingsForm';
 import { StorageSection } from './StorageSection';
 import { VersionSection } from './VersionSection';
+
+// « Claude connecté » (P2-M24): loaded on demand, it needs the online service anyway.
+const ClaudeConnectionSection = lazy(() => import('../connector/ClaudeConnectionSection').then((module) => ({ default: module.ClaudeConnectionSection })));
 
 export function SettingsPage() {
   return (
@@ -26,6 +30,9 @@ export function SettingsPage() {
           </div>
         </Card>
         <AccountSection />
+        <Suspense fallback={null}>
+          <ClaudeConnectionSection />
+        </Suspense>
         <PhoneSection />
         <BackupSection />
         <StorageSection />

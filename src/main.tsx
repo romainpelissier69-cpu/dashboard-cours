@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { startAutoSync } from './features/account/autoSync';
 import { startFileCleanup } from './features/copies/fileCleanupRuntime';
 import { requestPersistentStorage } from './lib/backup';
+import { consentRedirect } from './features/connector/claudeConnection';
 import './index.css';
 
 void requestPersistentStorage();
@@ -13,6 +14,11 @@ void requestPersistentStorage();
 if (/[?&](code|error_description)=/.test(window.location.search)) {
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/parametres`);
 }
+
+// Claude asks for access to the account (P2-M24): Supabase Auth opens `/?authorization_id=…`, shown by the
+// consent page (hash route outside the shell).
+const consent = consentRedirect(window.location);
+if (consent) window.history.replaceState(window.history.state, '', consent);
 
 // Automatic synchronisation with the account, once this browser is linked to one (P2-M15).
 startAutoSync();
