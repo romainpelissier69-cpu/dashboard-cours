@@ -280,6 +280,19 @@ export function formatHours(minutes: number): string {
 // ---------------------------------------------------------------------------------------------------------
 // Screen time
 
+/** Hours and minutes typed for a day's screen time (« 2 » h « 35 » min); empty hours or minutes count as 0. */
+export function readScreenInput(hours: string, minutes: string): { ok: true; minutes: number } | { ok: false; error: string } {
+  const read = (text: string) => (text.trim() === '' ? 0 : /^\d+$/.test(text.trim()) ? Number(text.trim()) : null);
+  const h = read(hours);
+  const m = read(minutes);
+  if (hours.trim() === '' && minutes.trim() === '') return { ok: false, error: 'Indique le total : des heures, des minutes, ou les deux.' };
+  if (h === null || m === null) return { ok: false, error: 'Des nombres entiers seulement (par exemple 2 h 35).' };
+  if (m > 59) return { ok: false, error: 'Les minutes vont de 0 à 59.' };
+  const total = h * 60 + m;
+  if (total > 24 * 60) return { ok: false, error: 'Pas plus de 24 heures dans une journée.' };
+  return { ok: true, minutes: total };
+}
+
 export type ScreenStats = {
   series: { date: string; minutes: number | null; topApp?: string }[];
   days: number;
