@@ -6,11 +6,14 @@ import type {
   Copy,
   Deadline,
   Fiche,
+  GradeEntry,
   Holiday,
   JournalEntry,
   ManualBlock,
   RevisionTask,
+  ScreenTimeLog,
   Settings,
+  SleepLog,
   SlotException,
   StudySession,
   StudentProfile,
@@ -36,7 +39,8 @@ export function upsertSubject(data: AppData, subject: Subject): AppData {
 
 /**
  * Deletes a subject and everything that belongs to it (chapters, fiches, teacher, deadlines, revision tasks,
- * the student's profile and copies: their online files become orphans, removed by the file cleanup, P2-M23).
+ * the student's profile and copies: their online files become orphans, removed by the file cleanup, P2-M23;
+ * the grades entered in « Cycle et suivi », P2-M10).
  */
 export function deleteSubject(data: AppData, subjectId: string): AppData {
   const ficheIds = new Set(data.fiches.filter((f) => f.subjectId === subjectId).map((f) => f.id));
@@ -58,6 +62,7 @@ export function deleteSubject(data: AppData, subjectId: string): AppData {
     studySessions: data.studySessions.filter((s) => s.subjectId !== subjectId),
     studentProfiles: data.studentProfiles.filter((p) => p.subjectId !== subjectId),
     copies: data.copies.filter((c) => c.subjectId !== subjectId),
+    grades: data.grades.filter((g) => g.subjectId !== subjectId),
     busySlots: data.busySlots.map((slot) =>
       slot.subjectId === subjectId ? { ...slot, subjectId: undefined } : slot,
     ),
@@ -144,18 +149,22 @@ export function upsertDeadline(data: AppData, deadline: Deadline): AppData {
   return { ...data, deadlines: upsertById(data.deadlines, deadline) };
 }
 
-/** Deletes a deadline and its revision tasks; a copy that came from it stays, without the link (P2-M23). */
+/**
+ * Deletes a deadline and its revision tasks; a copy (P2-M23) or a grade (P2-M10) that came from it stays,
+ * without the link.
+ */
 export function deleteDeadline(data: AppData, deadlineId: string): AppData {
   return {
     ...data,
     deadlines: data.deadlines.filter((d) => d.id !== deadlineId),
     revisionTasks: data.revisionTasks.filter((t) => t.deadlineId !== deadlineId),
     copies: data.copies.map((c) => (c.deadlineId === deadlineId ? withoutDeadline(c) : c)),
+    grades: data.grades.map((g) => (g.deadlineId === deadlineId ? withoutDeadline(g) : g)),
   };
 }
 
-/** A copy without its deadline link. */
-export function withoutDeadline(copy: Copy): Copy {
+/** A copy (or a grade) without its deadline link. */
+export function withoutDeadline<T extends Copy | GradeEntry>(copy: T): T {
   const next = { ...copy };
   delete next.deadlineId;
   return next;
@@ -367,4 +376,52 @@ export function upsertCopy(data: AppData, copy: Copy): AppData {
 /** Deletes a copy. Its online files are removed afterwards by the file cleanup, once nothing uses them. */
 export function deleteCopy(data: AppData, copyId: string): AppData {
   return { ...data, copies: data.copies.filter((c) => c.id !== copyId) };
+}
+
+/** Adds or corrects a grade of « Cycle et suivi » (P2-M10). */
+export function upsertGrade(data: AppData, grade: GradeEntry): AppData {
+  return { ...data, grades: upsertById(data.grades, grade) };
+}
+
+export function deleteGrade(data: AppData, gradeId: string): AppData {
+  return { ...data, grades: data.grades.filter((g) => g.id !== gradeId) };
+}
+
+/** Id of the night that ends on a date (P2-M10): one per wake-up day, the same on every device. */
+export function sleepLogId(date: string): string {
+  return `sommeil-${date}`;
+}
+
+/** Id of the screen time of a date (P2-M10): one per day, the same on every device. */
+export function screenTimeId(date: string): string {
+  return `ecran-${date}`;
+}
+
+/**
+ * Saves the entry of a day: the entry already saved for that day is corrected (its id is kept), never doubled.
+ * `previousDate`: the day the entry had before a correction that moved it (that day is emptied).
+ */
+function setDailyEntry<T extends { id: string; date: string }>(items: T[], entry: Omit<T, 'id'>, makeId: (date: string) => string, previousDate?: string): T[] {
+  const existing = items.find((item) => item.date === entry.date) ?? items.find((item) => item.date === previousDate);
+  const others = items.filter((item) => item.date !== entry.date && item.date !== previousDate);
+  const saved = { ...entry, id: existing?.id ?? makeId(entry.date) } as T;
+  return [...others, saved].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Saves the night of a wake-up day (P2-M10): corrected in place, never doubled. */
+export function setSleepLog(data: AppData, log: Omit<SleepLog, 'id'>, previousDate?: string): AppData {
+  return { ...data, sleepLogs: setDailyEntry(data.sleepLogs, log, sleepLogId, previousDate) };
+}
+
+export function deleteSleepLog(data: AppData, date: string): AppData {
+  return { ...data, sleepLogs: data.sleepLogs.filter((l) => l.date !== date) };
+}
+
+/** Saves the screen time of a day (P2-M10): corrected in place, never doubled. */
+export function setScreenTime(data: AppData, log: Omit<ScreenTimeLog, 'id'>, previousDate?: string): AppData {
+  return { ...data, screenTimeLogs: setDailyEntry(data.screenTimeLogs, log, screenTimeId, previousDate) };
+}
+
+export function deleteScreenTime(data: AppData, date: string): AppData {
+  return { ...data, screenTimeLogs: data.screenTimeLogs.filter((l) => l.date !== date) };
 }

@@ -8,12 +8,15 @@ import {
   deadlineSchema,
   ficheSchema,
   formatPath,
+  gradeEntrySchema,
   holidaySchema,
   journalEntrySchema,
   manualBlockSchema,
   revisionTaskSchema,
+  screenTimeLogSchema,
   settingsSchema,
   slotExceptionSchema,
+  sleepLogSchema,
   studentProfileSchema,
   studySessionSchema,
   subjectSchema,
@@ -52,6 +55,10 @@ export const importPayloadSchema = z
     studySessions: z.array(studySessionSchema).optional(),
     studentProfiles: z.array(studentProfileSchema).optional(),
     copies: z.array(copySchema).optional(),
+    // « Cycle et suivi » (P2-M10): kept by backups; the Claude connector refuses to write them.
+    grades: z.array(gradeEntrySchema).optional(),
+    sleepLogs: z.array(sleepLogSchema).optional(),
+    screenTimeLogs: z.array(screenTimeLogSchema).optional(),
     settings: settingsSchema.optional(),
   })
   .superRefine((payload, ctx) => {
@@ -72,6 +79,14 @@ export const importPayloadSchema = z
       }
       profiled.add(profile.subjectId);
     });
+    // One night and one screen time per day (P2-M10).
+    for (const key of ['sleepLogs', 'screenTimeLogs'] as const) {
+      const days = new Set<string>();
+      (payload[key] ?? []).forEach((entry, index) => {
+        if (days.has(entry.date)) ctx.addIssue({ code: 'custom', path: [key, index, 'date'], message: `Un seul relevé par jour : le ${entry.date} en a déjà un` });
+        days.add(entry.date);
+      });
+    }
   });
 
 export type ImportPayload = z.infer<typeof importPayloadSchema>;
@@ -170,6 +185,9 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   studySessions: 'Session de révision',
   studentProfiles: 'Mon profil',
   copies: 'Copie',
+  grades: 'Note',
+  sleepLogs: 'Nuit',
+  screenTimeLogs: 'Temps d’écran',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -231,6 +249,11 @@ const FIELD_LABELS: Record<string, string> = {
   size: 'taille',
   thumb: 'miniature',
   anonymized: 'anonymisée',
+  bedtime: 'heure de coucher',
+  wakeTime: 'heure de lever',
+  quality: 'qualité',
+  minutes: 'minutes',
+  topApp: 'application la plus utilisée',
 };
 
 function isCollectionKey(value: unknown): value is CollectionKey {
@@ -382,7 +405,19 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
     const existing = next.copies.find((c) => c.id === copy.id);
     next.copies = upsertById(next.copies, existing ? withFilesOf(copy, existing) : copy);
   }
-  if (payload.settings) next.settings = { ...payload.settings };
+  for (const grade of payload.grades ?? []) next.grades = upsertById(next.grades, grade);
+  // One night and one screen time per day (P2-M10): an incoming entry replaces the one of its day, whatever its id.
+  for (const log of payload.sleepLogs ?? []) {
+    next.sleepLogs = upsertById(next.sleepLogs.filter((l) => l.date !== log.date || l.id === log.id), log);
+  }
+  for (const log of payload.screenTimeLogs ?? []) {
+    next.screenTimeLogs = upsertById(next.screenTimeLogs.filter((l) => l.date !== log.date || l.id === log.id), log);
+  }
+  if (payload.settings) {
+    // Turning the private module on or off (P2-M10) is done in the app: settings that do not mention it keep it.
+    const cycleTracking = payload.settings.cycleTracking ?? next.settings.cycleTracking;
+    next.settings = { ...payload.settings, ...(cycleTracking !== undefined ? { cycleTracking } : {}) };
+  }
   return next;
 }
 
@@ -459,6 +494,11 @@ export function checkReferences(data: AppData): string[] {
     if (c.kind === 'reference' && c.files?.length && !c.anonymized)
       errors.push(`Copie « ${c.title} » : une copie de référence avec des fichiers doit être anonymisée`);
   }
+  for (const g of data.grades) {
+    if (!subjectIds.has(g.subjectId)) errors.push(`Note « ${g.title ?? g.id} » : matière « ${g.subjectId} » introuvable`);
+    if (g.deadlineId !== undefined && !deadlineIds.has(g.deadlineId))
+      errors.push(`Note « ${g.title ?? g.id} » : échéance « ${g.deadlineId} » introuvable`);
+  }
   return errors;
 }
 
@@ -478,6 +518,9 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   studySessions: 'Temps de révision',
   studentProfiles: 'Mon profil',
   copies: 'Copies',
+  grades: 'Notes',
+  sleepLogs: 'Sommeil',
+  screenTimeLogs: 'Temps d’écran',
 };
 
 export type ItemChange = 'new' | 'updated' | 'unchanged';
@@ -633,6 +676,9 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     studySessions: data.studySessions,
     studentProfiles: data.studentProfiles,
     copies: data.copies,
+    grades: data.grades,
+    sleepLogs: data.sleepLogs,
+    screenTimeLogs: data.screenTimeLogs,
     settings: data.settings,
   };
 }

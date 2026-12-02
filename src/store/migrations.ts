@@ -4,7 +4,7 @@ import { COLLECTION_KEYS, createEmptyData, type AppData, type PlanMeta } from '.
  * Bump when the persisted shape changes, and add a step in {@link migrate} with a test.
  * Never remove an old step: data saved by any earlier version must still load (conception §5.5).
  */
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 /** NEVER CHANGE: the user's data lives under this key at the production address. */
 export const STORAGE_KEY = 'dashboard-cours:v1';
@@ -79,7 +79,13 @@ export function migrate(persisted: unknown, fromVersion: number): PersistedState
   if (fromVersion < 13) {
     // Nothing to do: the new collections start empty.
   }
-  // Future steps go here, e.g. `if (fromVersion < 14) { ... }`.
+  // Version 13 -> 14 (P2-M10): new `grades`, `sleepLogs` and `screenTimeLogs` collections (the private « Cycle et
+  // suivi » module), filled with [] below, and optional `Settings.cycleTracking` (absent = module hidden). Nothing
+  // else is transformed: grades already recorded in copies stay there and are counted from there.
+  if (fromVersion < 14) {
+    // Nothing to do: the new collections start empty and the module stays hidden.
+  }
+  // Future steps go here, e.g. `if (fromVersion < 15) { ... }`.
   void fromVersion;
 
   for (const key of COLLECTION_KEYS) {

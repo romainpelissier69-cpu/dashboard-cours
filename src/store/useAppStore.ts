@@ -6,9 +6,12 @@ import type {
   Copy,
   Deadline,
   Fiche,
+  GradeEntry,
   ManualBlock,
   RevisionTask,
+  ScreenTimeLog,
   Settings,
+  SleepLog,
   StudySession,
   StudentProfile,
   Subject,
@@ -49,6 +52,13 @@ type Actions = {
   /** Scanned copies, practice exams and reference copies (P2-M23). */
   upsertCopy: (copy: Copy) => void;
   deleteCopy: (copyId: string) => void;
+  /** « Cycle et suivi » (P2-M10): grades, one night and one screen time per day (corrected, never doubled). */
+  upsertGrade: (grade: GradeEntry) => void;
+  deleteGrade: (gradeId: string) => void;
+  setSleepLog: (log: Omit<SleepLog, 'id'>, previousDate?: string) => void;
+  deleteSleepLog: (date: string) => void;
+  setScreenTime: (log: Omit<ScreenTimeLog, 'id'>, previousDate?: string) => void;
+  deleteScreenTime: (date: string) => void;
   markExported: (date: string) => void;
   importPayload: (payload: ImportPayload, options?: ApplyOptions) => void;
   /**
@@ -89,6 +99,9 @@ export function pickData(state: AppData): AppData {
     studySessions: state.studySessions,
     studentProfiles: state.studentProfiles,
     copies: state.copies,
+    grades: state.grades,
+    sleepLogs: state.sleepLogs,
+    screenTimeLogs: state.screenTimeLogs,
     settings: state.settings,
   };
 }
@@ -139,6 +152,12 @@ export const useAppStore = create<AppState>()(
         deleteStudentProfile: (id) => apply((d) => ops.deleteStudentProfile(d, id)),
         upsertCopy: (copy) => apply((d) => ops.upsertCopy(d, copy)),
         deleteCopy: (id) => apply((d) => ops.deleteCopy(d, id)),
+        upsertGrade: (grade) => apply((d) => ops.upsertGrade(d, grade)),
+        deleteGrade: (id) => apply((d) => ops.deleteGrade(d, id)),
+        setSleepLog: (log, previousDate) => apply((d) => ops.setSleepLog(d, log, previousDate)),
+        deleteSleepLog: (date) => apply((d) => ops.deleteSleepLog(d, date)),
+        setScreenTime: (log, previousDate) => apply((d) => ops.setScreenTime(d, log, previousDate)),
+        deleteScreenTime: (date) => apply((d) => ops.deleteScreenTime(d, date)),
         markExported: (date) => apply((d) => ops.updateSettings(d, { lastExportAt: date })),
         importPayload: (payload, options) => apply((d) => applyImport(d, payload, options)),
       };

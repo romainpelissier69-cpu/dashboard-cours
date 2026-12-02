@@ -108,6 +108,8 @@ Règles :
   Cours une semaine sur deux : "weeks": "paire" ou "impaire". Id : <type>-<matière ou sujet>-<jour>-<HHmm>
   (ex. cours-maths-lun-0800).
 - Ne produis jamais "settings" : je règle le planning moi-même dans l'application (le connecteur les refuse).
+- Ne produis JAMAIS "grades", "sleepLogs" ni "screenTimeLogs" (notes, sommeil et temps d'écran du module privé « Cycle et suivi ») :
+  je les saisis seulement dans l'application, et le connecteur ne les lit ni ne les écrit.
 - Ne produis jamais "reviewedOn" (les jours où je coche une fiche ou un chapitre dans l'application) et ne modifie pas "lastReviewedAt" : ce sont mes coches. Si tu renvoies une fiche existante, je garde mes coches.
 - Temps de révision ("studySessions") : c'est le chronomètre de l'application qui le mesure. N'en produis JAMAIS, sauf si
   je te le demande explicitement (temps oublié à rattraper) : alors
@@ -134,6 +136,6 @@ Règles :
 ```
 
 Le format accepte aussi les autres listes de la sauvegarde (`manualBlocks`, `slotExceptions`, `revisionTasks`, `journal`,
-`studySessions` (temps chronométré, P2-M18 ; seulement sur demande, voir la règle ci-dessus), `settings`), le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) et, dans une copie (P2-M23), `files` (chemin, nom, type et taille des photos et PDF envoyés depuis l'app) et `anonymized` (copie de référence dont le nom a été masqué) :
+`studySessions` (temps chronométré, P2-M18 ; seulement sur demande, voir la règle ci-dessus), `grades`, `sleepLogs` et `screenTimeLogs` (module privé « Cycle et suivi », P2-M10 : jamais par le chat), `settings`), le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) et, dans une copie (P2-M23), `files` (chemin, nom, type et taille des photos et PDF envoyés depuis l'app) et `anonymized` (copie de référence dont le nom a été masqué) :
 le chat n'a pas à les produire.
 Des fichiers d'exemple sont dans [`../examples`](../examples/README.md).

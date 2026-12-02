@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   CalendarClock,
   CalendarRange,
@@ -32,6 +33,19 @@ export const navItems: NavItem[] = [
   { to: '/import', label: 'Importer', icon: ClipboardPaste },
   { to: '/parametres', label: 'Paramètres', icon: Settings },
 ];
+
+/**
+ * The private « Cycle et suivi » module (P2-M10): listed only when the account turned it on, under « Plus » on a
+ * phone (never in the bottom bar), just before « Importer ».
+ */
+export const CYCLE_NAV_ITEM: NavItem = { to: '/suivi', label: 'Cycle et suivi', icon: Activity };
+
+/** The entries to show: the fixed ones, and « Cycle et suivi » only when it is turned on. */
+export function navItemsFor({ cycleTracking }: { cycleTracking?: boolean }): NavItem[] {
+  if (!cycleTracking) return navItems;
+  const at = navItems.findIndex((item) => item.to === '/import');
+  return [...navItems.slice(0, at), CYCLE_NAV_ITEM, ...navItems.slice(at)];
+}
 
 /** Whether a navigation entry is the current section. */
 export function isNavActive(item: NavItem, pathname: string): boolean {

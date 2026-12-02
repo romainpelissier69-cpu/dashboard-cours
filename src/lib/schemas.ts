@@ -178,6 +178,11 @@ export const settingsSchema = z
       .optional(),
     /** Missed sessions (past and not done) of upcoming deadlines are planned again. */
     replanMissed: z.boolean().optional(),
+    /**
+     * The « Cycle et suivi » module (grades, sleep, screen time, P2-M10) is shown. Absent or false: hidden
+     * everywhere. Stored with the account's document, so it follows the account, not the device.
+     */
+    cycleTracking: z.boolean().optional(),
   })
   .refine((s) => s.dayStart < s.dayEnd, { message: 'La fin de journée doit être après le début', path: ['dayEnd'] })
   .refine((s) => !s.dayStartWeekend || s.dayStartWeekend < s.dayEnd, {
@@ -398,6 +403,65 @@ export const copySchema = z
     path: ['anonymized'],
   });
 
+/**
+ * A grade entered in the « Cycle et suivi » module (P2-M10). Graded copies (P2-M23) count too, without being
+ * entered again: a grade lives in one place only (`gradeItems` in src/features/tracking/tracking.ts).
+ */
+export const gradeEntrySchema = z.strictObject({
+  id: idSchema,
+  subjectId: idSchema,
+  /** Day of the test. */
+  date: dateSchema,
+  title: z.string().trim().max(200, 'Texte trop long').optional(),
+  grade: gradeSchema,
+  /** Coefficient of the grade (absent = 1). */
+  coef: z.number().positive('Le coefficient doit être positif').max(100).optional(),
+  /** The past deadline (DS, composition, evaluation…) this grade comes from. */
+  deadlineId: idSchema.optional(),
+});
+
+/** Longest night accepted (a longer one is almost always a mistyped time). */
+export const MAX_SLEEP_MIN = 16 * 60;
+
+/** Minutes between going to bed and getting up; a night that crosses midnight is handled (23:30 → 07:00 = 450). */
+export function sleepMinutes(bedtime: string, wakeTime: string): number {
+  const toMin = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  return (toMin(wakeTime) - toMin(bedtime) + 24 * 60) % (24 * 60);
+}
+
+export const SLEEP_QUALITIES = [1, 2, 3, 4, 5] as const;
+
+/**
+ * One night of sleep (P2-M10), entered by hand. `date` is the day of the wake-up (the night of the 1st to the
+ * 2nd is dated the 2nd) and the id is fixed per day (`sommeil-<date>`): a night is corrected, never doubled.
+ */
+export const sleepLogSchema = z
+  .strictObject({
+    id: idSchema,
+    date: dateSchema,
+    bedtime: timeSchema,
+    wakeTime: timeSchema,
+    /** 1 (very bad) to 5 (very good); absent = not rated. */
+    quality: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
+  })
+  .refine((log) => sleepMinutes(log.bedtime, log.wakeTime) > 0, {
+    message: 'Le coucher et le lever ne peuvent pas être à la même heure',
+    path: ['wakeTime'],
+  })
+  .refine((log) => sleepMinutes(log.bedtime, log.wakeTime) <= MAX_SLEEP_MIN, {
+    message: 'Nuit de plus de 16 heures : vérifie les heures de coucher et de lever',
+    path: ['wakeTime'],
+  });
+
+/** Screen time of one day (P2-M10), read in the phone's settings and entered by hand; id fixed per day (`ecran-<date>`). */
+export const screenTimeLogSchema = z.strictObject({
+  id: idSchema,
+  date: dateSchema,
+  minutes: z.number().int('Nombre entier de minutes attendu').min(0, 'Pas de durée négative').max(24 * 60, '24 heures au plus'),
+  /** Most used app that day, optional. */
+  topApp: z.string().trim().max(60, 'Nom trop long (60 caractères au plus)').optional(),
+});
+
 export type Subject = z.infer<typeof subjectSchema>;
 export type SubjectKind = z.infer<typeof subjectKindSchema>;
 export type Level = z.infer<typeof levelSchema>;
@@ -427,6 +491,10 @@ export type FileType = z.infer<typeof fileTypeSchema>;
 export type FileRef = z.infer<typeof fileRefSchema>;
 export type Grade = z.infer<typeof gradeSchema>;
 export type Copy = z.infer<typeof copySchema>;
+export type GradeEntry = z.infer<typeof gradeEntrySchema>;
+export type SleepQuality = (typeof SLEEP_QUALITIES)[number];
+export type SleepLog = z.infer<typeof sleepLogSchema>;
+export type ScreenTimeLog = z.infer<typeof screenTimeLogSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

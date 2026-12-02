@@ -21,6 +21,9 @@ const SCOPE_LABELS: Record<MergeScope, string> = {
   studySessions: 'Temps de révision',
   studentProfiles: 'Mon profil',
   copies: 'Copie',
+  grades: 'Note',
+  sleepLogs: 'Nuit',
+  screenTimeLogs: 'Temps d’écran',
   settings: 'Réglages',
 };
 
@@ -85,12 +88,18 @@ const FIELD_LABELS: Record<string, string> = {
   deadlineId: 'Échéance',
   anonymized: 'Anonymisée',
   updatedAt: 'Mis à jour le',
+  cycleTracking: 'Cycle et suivi',
+  bedtime: 'Coucher',
+  wakeTime: 'Lever',
+  quality: 'Qualité',
+  minutes: 'Temps d’écran (min)',
+  topApp: 'Appli la plus utilisée',
 };
 
 const STATUS_LABELS: Record<string, string> = { a_revoir: 'À revoir', moyen: 'Moyen', maitrise: 'Maîtrisé' };
 
 /** Fields shown for a deleted-or-kept item, in this order, when present. */
-const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'grade', 'files', 'contentMd', 'analysisMd', 'notesMd', 'text', 'notes'];
+const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'grade', 'coef', 'bedtime', 'wakeTime', 'quality', 'minutes', 'topApp', 'files', 'contentMd', 'analysisMd', 'notesMd', 'text', 'notes'];
 
 /** Fields shown for a study session: never its start time. */
 const SESSION_SUMMARY_FIELDS = ['date', 'durationMin', 'type', 'level', 'note'];
@@ -117,7 +126,7 @@ export function conflictSubjectKind(conflict: Conflict, subjects: readonly { id:
 export function conflictTitle(conflict: Conflict): string {
   if (conflict.scope === 'settings') return SCOPE_LABELS.settings;
   const item = conflict.local ?? conflict.remote;
-  const name = item?.title ?? item?.name ?? item?.label ?? (conflict.scope === 'journal' || conflict.scope === 'studySessions' ? item?.date : undefined);
+  const name = item?.title ?? item?.name ?? item?.label ?? (['journal', 'studySessions', 'grades', 'sleepLogs', 'screenTimeLogs'].includes(conflict.scope) ? item?.date : undefined);
   return typeof name === 'string' && name ? `${SCOPE_LABELS[conflict.scope]} « ${name} »` : SCOPE_LABELS[conflict.scope];
 }
 

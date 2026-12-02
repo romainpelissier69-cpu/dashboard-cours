@@ -12,6 +12,7 @@ import { SubjectsPage } from '../features/subjects/SubjectsPage';
 import { AgendaPage } from '../features/agenda/AgendaPage';
 import { ChapterPage } from '../features/chapters/ChapterPage';
 import { ChapterReaderPage, FicheReaderPage, TeacherProfilePage } from '../features/reader/ReaderPages';
+import { useAppStore } from '../store/useAppStore';
 
 // Loaded on demand: only a browser linked to an account ever opens it (keeps the first load light).
 const SyncPage = lazy(() => import('../features/account/SyncPage').then((module) => ({ default: module.SyncPage })));
@@ -21,6 +22,8 @@ const NewCopyPage = lazy(() => copyPages().then((module) => ({ default: module.N
 const CopyPage = lazy(() => copyPages().then((module) => ({ default: module.CopyPage })));
 const CopyViewerPage = lazy(() => copyPages().then((module) => ({ default: module.CopyViewerPage })));
 // Consent page of the Claude connector (P2-M24): opened only from Claude, when it asks for access.
+// « Cycle et suivi » (P2-M10): loaded on demand, and only routed when the account turned it on.
+const TrackingPage = lazy(() => import('../features/tracking/TrackingPage').then((module) => ({ default: module.TrackingPage })));
 const ClaudeConsentPage = lazy(() => import('../features/connector/ClaudeConsentPage').then((module) => ({ default: module.ClaudeConsentPage })));
 
 function Loading({ children }: { children: ReactNode }) {
@@ -28,6 +31,8 @@ function Loading({ children }: { children: ReactNode }) {
 }
 
 export function AppRoutes() {
+  // Turned off, « /suivi » does not exist: it goes back to the home screen like any unknown address.
+  const cycleTracking = useAppStore((s) => s.settings.cycleTracking === true);
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -58,6 +63,16 @@ export function AppRoutes() {
         <Route path="fiches/:ficheId" element={<FichePage />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="parametres" element={<SettingsPage />} />
+        {cycleTracking && (
+          <Route
+            path="suivi"
+            element={
+              <Loading>
+                <TrackingPage />
+              </Loading>
+            }
+          />
+        )}
         <Route
           path="synchro"
           element={

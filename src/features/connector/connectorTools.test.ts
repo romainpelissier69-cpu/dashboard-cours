@@ -6,7 +6,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { addUser, asUser, createPgliteConnectorStore, createPgliteFiles, createSupabaseLikeDb } from '../../test/pgliteSupabase';
-import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
+import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeGrade, makeScreenTime, makeSleepLog, makeSubject } from '../../test/fixtures';
 import { toCloudData } from '../account/cloudSync';
 import { SCHEMA_VERSION } from '../../store/migrations';
 import type { AppData } from '../../store/data';
@@ -148,6 +148,36 @@ describe('Claude connector tools (P2-M24)', () => {
     expect(textOf(empty)).toContain('n’est pas un JSON valide');
     expect((await docOf(A))!.revision).toBe(1);
     expect(await changesOf(A)).toEqual([]);
+  });
+
+  it('never reads nor writes the private « Cycle et suivi » data (P2-M10)', async () => {
+    const tracked = {
+      ...dataA,
+      settings: { ...dataA.settings, cycleTracking: true },
+      grades: [makeGrade({ id: 'note-privee', title: 'Note privée' })],
+      sleepLogs: [makeSleepLog({ date: '2026-12-01', bedtime: '01:23' })],
+      screenTimeLogs: [makeScreenTime({ date: '2026-12-01', topApp: 'Appli privée' })],
+    };
+    await db.exec('truncate public.app_document_history, public.app_documents;');
+    await saveAs(A, tracked);
+    const store = createPgliteConnectorStore(db, A);
+    const read = [
+      textOf(await callTool('get_context', {}, store, NOW)),
+      textOf(await callTool('get_activity_report', {}, store, NOW)),
+      textOf(await callTool('get_evening_review', {}, store, NOW)),
+    ].join('\n');
+    for (const secret of ['note-privee', 'Note privée', '01:23', 'Appli privée', 'sommeil', 'ecran-']) expect(read).not.toContain(secret);
+    for (const collection of ['grades', 'sleepLogs', 'screenTimeLogs']) {
+      expect((await callTool('list_items', { collection }, store, NOW)).isError, collection).toBe(true);
+      expect((await callTool('get_item', { collection, id: 'note-privee' }, store, NOW)).isError, collection).toBe(true);
+    }
+    const write = await callTool('write_items', { data: { grades: [makeGrade({ id: 'n2' })], sleepLogs: [], screenTimeLogs: [makeScreenTime({ date: '2026-12-02' })] } }, store, NOW);
+    expect(write.isError).toBe(true);
+    expect(textOf(write)).toContain('"grades" : ces données privées se saisissent seulement dans l’app');
+    expect(textOf(write)).toContain('"sleepLogs"');
+    const doc = await docOf(A);
+    expect(doc!.revision).toBe(1);
+    expect(doc!.data.grades).toEqual(tracked.grades);
   });
 
   it('cannot delete anything: a shorter list or an empty one leaves every item in place', async () => {

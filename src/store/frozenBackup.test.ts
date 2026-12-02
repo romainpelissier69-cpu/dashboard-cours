@@ -22,7 +22,7 @@ const { planMeta: frozenPlanMeta, ...frozenData } = frozenState;
  * Collections added after V1 (conception §5.5: a new collection starts empty). They are not in the
  * frozen fixture: once loaded, the V1 data must be unchanged and these collections empty.
  */
-const ADDED_AFTER_V1 = ['chapters', 'studySessions', 'studentProfiles', 'copies'] as const;
+const ADDED_AFTER_V1 = ['chapters', 'studySessions', 'studentProfiles', 'copies', 'grades', 'sleepLogs', 'screenTimeLogs'] as const;
 const frozenDataNow = { ...frozenData, ...Object.fromEntries(ADDED_AFTER_V1.map((key) => [key, []])) } as AppData;
 const frozenRaw = JSON.stringify({ state: frozen.state, version: frozen.version });
 

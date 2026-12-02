@@ -314,7 +314,7 @@ describe('account card', () => {
     const state = frozen.state as unknown as PersistedState;
     const { planMeta: _planMeta, ...v1 } = state;
     void _planMeta;
-    const v1Now = { ...v1, chapters: [], studySessions: [], studentProfiles: [], copies: [] } as AppData;
+    const v1Now = { ...v1, chapters: [], studySessions: [], studentProfiles: [], copies: [], grades: [], sleepLogs: [], screenTimeLogs: [] } as AppData;
     newBrowser(v1Now);
     openAs(userA);
     fireEvent.click(await screen.findByRole('button', { name: 'Envoyer mes données vers mon compte' }));
