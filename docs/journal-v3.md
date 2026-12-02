@@ -29,6 +29,11 @@
 - Boutons en pilule avec lueur, anneau et barres lumineux, bandeau en verre, statistiques à droite du titre et Chronomètre + Devoirs côte à côte sur ordinateur.
 - Limite : le texte des boutons de Glace liquide nuit reste foncé sur le dégradé clair (du blanc sur ce bleu vif ne se lit pas assez) ; les écrans de ChatGPT ne sont pas intégrés en image, ils servent de modèle.
 
+## Retouche V3.0.3 (2026-12-02, verre liquide)
+
+- Fond en mouvement lent (eau), bords lumineux et lueur interne, ondes au toucher, capsule d'onglets flottante sur téléphone, reflet qui suit la souris, réfraction du fond sur Chrome/Edge (pas sur Safari ni iPhone : le navigateur ne le permet pas).
+- À surveiller : fluidité sur iPhone (le fond animé oblige à recalculer le flou), et le texte qui passe sur une zone plus claire pendant que le fond bouge.
+
 ## Liste de contrôle à remplir par Romain (aperçu Vercel puis iPhone)
 
 | Écran | Glace liquide (verre) | Glace liquide nuit (verre) | Néon (verre) | Papier clair (papier) | Crème & sauge |
