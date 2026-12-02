@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { darkColors, lightColors, PALETTE_IDS, paletteMeta, palettes } from '../ui/tokens';
-import { compositeOver, contrastRatio, mix, subjectDisplay, withAlpha } from './color';
+import { compositeOver, contrastRatio, minSubjectContrast, mix, subjectDisplay, withAlpha } from './color';
 import { SUBJECT_COLORS } from '../features/subjects/subjects';
 
 describe('color helpers', () => {
@@ -54,10 +54,10 @@ describe('subjectDisplay', () => {
   });
 
   it.each(PALETTE_IDS)('keeps every subject visible and labelled in the %s palette', (palette) => {
-    const scheme = paletteMeta[palette].scheme;
+    expect(minSubjectContrast(palette)).toBeGreaterThanOrEqual(paletteMeta[palette].scheme === 'dark' ? 3 : 1.35);
     for (const color of [...SUBJECT_COLORS, '#1e3a8a', '#0f766e', '#000000', '#ffffff', '#fdfdfd', '#111111', '#ffff00']) {
       const display = subjectDisplay(color, palette);
-      expect(contrastRatio(display.color, palettes[palette].surface)).toBeGreaterThanOrEqual(scheme === 'dark' ? 3 : 1.35);
+      expect(contrastRatio(display.color, palettes[palette].surface)).toBeGreaterThanOrEqual(minSubjectContrast(palette));
       expect(contrastRatio(display.text, display.color)).toBeGreaterThanOrEqual(4.5);
     }
     expect(subjectDisplay(undefined, palette).color).toBe(palettes[palette]['subject-fallback']);

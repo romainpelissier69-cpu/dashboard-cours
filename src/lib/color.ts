@@ -49,8 +49,16 @@ export function compositeOver(top: string, alpha: number, bottom: string): strin
   return mix(bottom, top, Math.min(1, Math.max(0, alpha)));
 }
 
-/** Minimum contrast of a subject color against the page surface, per scheme (graphical object). */
-const MIN_SUBJECT_CONTRAST: Record<Scheme, number> = { light: 1.35, dark: 3 };
+/**
+ * Minimum contrast of a subject color against the page surface (graphical object): 3 on dark palettes; on light
+ * ones, 1.35 for Indigo clair (V2 value, its pastels stay as they were) and 1.5 for the warmer V3 papers, where
+ * pale yellows and greens would fade into the cream.
+ */
+export function minSubjectContrast(theme: ThemeName): number {
+  const scheme: Scheme = paletteScheme(theme);
+  if (scheme === 'dark') return 3;
+  return theme === 'light' ? 1.35 : 1.5;
+}
 
 export type SubjectDisplay = {
   /** Color to draw dots, bars and borders with. */
@@ -73,7 +81,7 @@ export function subjectDisplay(hex: string | undefined, theme: ThemeName): Subje
   const surface = palette.surface;
   const target = scheme === 'dark' ? '#ffffff' : '#000000';
   let color = base;
-  for (let step = 1; step <= 20 && contrastRatio(color, surface) < MIN_SUBJECT_CONTRAST[scheme]; step++) {
+  for (let step = 1; step <= 20 && contrastRatio(color, surface) < minSubjectContrast(theme); step++) {
     color = mix(base, target, step * 0.05);
   }
   const text = contrastRatio(color, '#0f1f1a') >= contrastRatio(color, '#ffffff') ? '#0f1f1a' : '#ffffff';

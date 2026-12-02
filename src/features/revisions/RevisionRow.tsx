@@ -1,8 +1,7 @@
 import { Link } from 'react-router';
 import { BookOpen } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
-import { useTheme } from '../../ui/useTheme';
-import { subjectDisplay } from '../../lib/color';
+import { SubjectChip } from '../../ui/SubjectChip';
 import type { Subject } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
 import { chapterLevelById, levelBadge } from '../mastery/mastery';
@@ -19,7 +18,6 @@ type Props = {
 
 /** A fiche or a chapter to check as revised today: no time, no pass, only « révisée N fois ». */
 export function RevisionRow({ unit, subject, context, onToggle }: Props) {
-  const color = subjectDisplay(subject?.color, useTheme()).color;
   // Level of mastery (P2-M19), next to the status; the sorting still follows the status.
   const level = useAppStore((s) => (unit.kind === 'chapter' ? chapterLevelById(unit.id, s) : undefined));
   return (
@@ -43,10 +41,7 @@ export function RevisionRow({ unit, subject, context, onToggle }: Props) {
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted">
           {subject && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-              {subject.name}
-            </span>
+            <SubjectChip color={subject.color}>{subject.name}</SubjectChip>
           )}
           <Badge tone={STATUS_TONES[unit.status]}>{STATUS_LABELS[unit.status]}</Badge>
           {level !== undefined && <Badge tone="primary">{levelBadge(level)}</Badge>}
