@@ -4,6 +4,7 @@ import { AccountSection } from '../account/AccountSection';
 import { PageHeader } from '../../ui/PageHeader';
 import { AppearanceSettings } from '../../ui/Appearance';
 import { SchoolCalendarSection } from '../schedule/SchoolCalendarSection';
+import { CycleTrackingSection } from '../tracking/CycleTrackingSection';
 import { BackupSection } from './BackupSection';
 import { PhoneSection } from './PhoneSection';
 import { PlannerSettingsForm } from './PlannerSettingsForm';
@@ -36,6 +37,8 @@ export function SettingsPage() {
         <StorageSection />
         <SchoolCalendarSection />
         <PlannerSettingsForm />
+        {/* Low on the page on purpose: the private module stays discreet (P2-M10). */}
+        <CycleTrackingSection />
         <VersionSection />
       </div>
     </>

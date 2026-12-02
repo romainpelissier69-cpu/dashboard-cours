@@ -10,7 +10,8 @@ import { Stagger } from '../ui/Stagger';
 import { AppearanceButton, AppearancePanelHost } from '../ui/Appearance';
 import { Toaster } from '../ui/Toaster';
 import { useDismiss } from '../ui/useDismiss';
-import { isNavActive, navItems } from './navigation';
+import { useAppStore } from '../store/useAppStore';
+import { isNavActive, navItemsFor, type NavItem } from './navigation';
 import { UpdateNotice } from './UpdateNotice';
 
 const MAIN_ID = 'contenu';
@@ -24,7 +25,7 @@ function LogoMark({ size = 'h-9 w-9' }: { size?: string }) {
   );
 }
 
-function Sidebar({ pathname }: { pathname: string }) {
+function Sidebar({ pathname, items }: { pathname: string; items: NavItem[] }) {
   return (
     <aside className="shell-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 md:flex">
       <Link to="/" className="mb-7 flex items-center gap-3 rounded-control px-2 py-1">
@@ -35,7 +36,7 @@ function Sidebar({ pathname }: { pathname: string }) {
         </span>
       </Link>
       <nav className="flex flex-col gap-1" aria-label="Navigation principale">
-        {navItems.map((item) => {
+        {items.map((item) => {
           const active = isNavActive(item, pathname);
           const Icon = item.icon;
           return (
@@ -73,7 +74,7 @@ function Sidebar({ pathname }: { pathname: string }) {
   );
 }
 
-function MoreSheet({ pathname, onClose }: { pathname: string; onClose: () => void }) {
+function MoreSheet({ pathname, items, onClose }: { pathname: string; items: NavItem[]; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, onClose, 'a[href], button');
   return (
@@ -88,7 +89,7 @@ function MoreSheet({ pathname, onClose }: { pathname: string; onClose: () => voi
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 520, damping: 38 }}
     >
-      {navItems
+      {items
         .filter((item) => !item.inBottomBar)
         .map((item) => {
           const Icon = item.icon;
@@ -113,10 +114,10 @@ function MoreSheet({ pathname, onClose }: { pathname: string; onClose: () => voi
   );
 }
 
-function BottomBar({ pathname }: { pathname: string }) {
+function BottomBar({ pathname, items }: { pathname: string; items: NavItem[] }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
-  const moreActive = navItems.some((item) => !item.inBottomBar && isNavActive(item, pathname));
+  const moreActive = items.some((item) => !item.inBottomBar && isNavActive(item, pathname));
   return (
     <>
       <nav
@@ -125,7 +126,7 @@ function BottomBar({ pathname }: { pathname: string }) {
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <ul className="mx-auto grid max-w-lg grid-cols-6 px-1">
-          {navItems
+          {items
             .filter((item) => item.inBottomBar)
             .map((item) => {
               const active = isNavActive(item, pathname);
@@ -169,13 +170,16 @@ function BottomBar({ pathname }: { pathname: string }) {
           </li>
         </ul>
       </nav>
-      {moreOpen && <MoreSheet pathname={pathname} onClose={closeMore} />}
+      {moreOpen && <MoreSheet pathname={pathname} items={items} onClose={closeMore} />}
     </>
   );
 }
 
 export function Layout() {
   const { pathname } = useLocation();
+  // « Cycle et suivi » (P2-M10) is listed only when the account turned it on.
+  const cycleTracking = useAppStore((s) => s.settings.cycleTracking === true);
+  const items = navItemsFor({ cycleTracking });
   return (
     <div className="flex min-h-screen">
       {/* A button rather than a "#contenu" link: with HashRouter, a hash link would change the route. */}
@@ -186,7 +190,7 @@ export function Layout() {
       >
         Aller au contenu
       </button>
-      <Sidebar pathname={pathname} />
+      <Sidebar pathname={pathname} items={items} />
       <main id={MAIN_ID} tabIndex={-1} className="pb-bottom-nav px-safe min-w-0 flex-1 pt-[max(1.25rem,env(safe-area-inset-top))] focus:outline-none md:pb-12 md:pt-10">
         <div className="mx-auto max-w-5xl">
           <div className="mb-5 flex items-center justify-between md:hidden">
@@ -209,7 +213,7 @@ export function Layout() {
           <PracticeRatingHost />
         </div>
       </main>
-      <BottomBar pathname={pathname} />
+      <BottomBar pathname={pathname} items={items} />
       <AppearancePanelHost />
       <Toaster />
     </div>

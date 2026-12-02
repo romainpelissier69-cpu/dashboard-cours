@@ -22,6 +22,8 @@ Une sauvegarde complète exportée par l'application peut aussi contenir `review
 
 Une sauvegarde complète peut aussi contenir `files` dans une copie (chemin, nom, type et taille des photos et PDF envoyés depuis l'app, jamais leur contenu) ; un import qui n'en parle pas garde les fichiers déjà là.
 
+Depuis P2-M10 (`SCHEMA_VERSION` 14), une sauvegarde peut aussi contenir `grades` (notes saisies : `{ id, subjectId, date, title?, grade: { value, outOf }, coef?, deadlineId? }`), `sleepLogs` (une nuit par jour de réveil : `{ id: "sommeil-AAAA-MM-JJ", date, bedtime, wakeTime, quality?: 1 à 5 }`) et `screenTimeLogs` (un relevé par jour : `{ id: "ecran-AAAA-MM-JJ", date, minutes, topApp? }`), et `settings.cycleTracking`. Ce sont les données privées du module « Cycle et suivi » : **aucun exemple ici**, le chat ne les produit jamais et le connecteur refuse de les écrire. Un import garde un seul relevé par jour (celui qui arrive remplace celui du même jour).
+
 Les fichiers `02`, `03`, `05`, `06`, `07`, `08` et `10` s'appuient sur les matières du `01` : importe-les dans l'ordre.
 
 ## Dans l'application

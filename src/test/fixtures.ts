@@ -1,4 +1,4 @@
-import type { Chapter, Deadline, Fiche, StudySession, Subject, TeacherProfile, Copy, StudentProfile } from '../lib/schemas';
+import type { Chapter, Deadline, Fiche, StudySession, Subject, TeacherProfile, Copy, StudentProfile, GradeEntry, SleepLog, ScreenTimeLog } from '../lib/schemas';
 import { createEmptyData, type AppData } from '../store/data';
 
 export function makeSubject(overrides: Partial<Subject> = {}): Subject {
@@ -62,4 +62,19 @@ export function makeCopy(overrides: Partial<Copy> = {}): Copy {
 
 export function makeData(overrides: Partial<AppData> = {}): AppData {
   return { ...createEmptyData(), ...overrides };
+}
+
+/** « Cycle et suivi » (P2-M10): fictitious grades, nights and screen times only. */
+export function makeGrade(overrides: Partial<GradeEntry> = {}): GradeEntry {
+  return { id: 'note-1', subjectId: 'histoire', date: '2026-11-20', grade: { value: 14, outOf: 20 }, coef: 1, ...overrides };
+}
+
+export function makeSleepLog(overrides: Partial<SleepLog> = {}): SleepLog {
+  const date = overrides.date ?? '2026-12-01';
+  return { id: `sommeil-${date}`, date, bedtime: '23:00', wakeTime: '07:00', ...overrides };
+}
+
+export function makeScreenTime(overrides: Partial<ScreenTimeLog> = {}): ScreenTimeLog {
+  const date = overrides.date ?? '2026-12-01';
+  return { id: `ecran-${date}`, date, minutes: 150, ...overrides };
 }
