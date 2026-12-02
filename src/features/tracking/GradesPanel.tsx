@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
 import { inputClass } from '../../ui/styles';
+import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
 import { formatLongDate, formatShortDate } from '../../lib/dates';
@@ -27,6 +28,7 @@ const EVOLUTION_COUNT = 12;
 export function GradesPanel() {
   const data = useAppStore(useShallow((s) => ({ subjects: s.subjects, grades: s.grades, copies: s.copies })));
   const theme = useTheme();
+  const narrow = !useMediaQuery('(min-width: 640px)');
   const [editing, setEditing] = useState<GradeEntry | 'new'>();
   const [filter, setFilter] = useState('');
   const subjects = sortSubjects(data.subjects);
@@ -130,14 +132,16 @@ export function GradesPanel() {
               <label className="sr-only" htmlFor="grades-filter">
                 Matière du graphique
               </label>
-              <select id="grades-filter" className={`${inputClass} w-auto min-w-[10rem]`} value={filter} onChange={(e) => setFilter(e.target.value)}>
-                <option value="">Toutes les matières</option>
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              <div className="w-full sm:w-60">
+                <select id="grades-filter" className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value)}>
+                  <option value="">Toutes les matières</option>
+                  {subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             {evolution.length === 0 ? (
               <p className="mt-4 text-sm text-muted">Pas encore de note dans cette matière.</p>
@@ -148,8 +152,9 @@ export function GradesPanel() {
                 max={20}
                 replayKey={filter}
                 label={`Évolution des notes sur 20${filter ? `, ${subjectOf(filter)?.name ?? ''}` : ''}`}
-                data={evolution.map((item) => ({
-                  label: dayMonth(item.date),
+                data={evolution.map((item, index) => ({
+                  // On a phone, twelve dates side by side would overlap: one in two, counted from the latest.
+                  label: narrow && evolution.length > 6 && (evolution.length - 1 - index) % 2 === 1 ? '' : dayMonth(item.date),
                   value: on20(item.grade),
                   valueLabel: `${formatDecimal(on20(item.grade), 1)}/20`,
                   title: `${subjectOf(item.subjectId)?.name ?? 'Matière'} · ${item.title ?? 'Note'} · ${capitalizeFirst(formatLongDate(item.date))}`,

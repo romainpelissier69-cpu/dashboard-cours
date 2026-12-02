@@ -56,7 +56,7 @@ function Tooltip({ datum, align = 'center' }: { datum: BarDatum; align?: keyof t
   return (
     <span
       role="presentation"
-      className={`pointer-events-none absolute bottom-full z-10 mb-2 ${tooltipAlign[align]} whitespace-nowrap rounded-control border border-border bg-surface-raised px-2 py-1 text-caption text-text opacity-0 shadow-pop transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100`}
+      className={`pointer-events-none absolute bottom-full z-10 mb-2 ${tooltipAlign[align]} w-max max-w-[min(15rem,70vw)] rounded-control border border-border bg-surface-raised px-2 py-1 text-caption text-text opacity-0 shadow-pop transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100`}
     >
       <span className="font-semibold">{datum.valueLabel ?? datum.value}</span>
       {datum.title && <span className="text-muted"> · {datum.title}</span>}
@@ -94,7 +94,7 @@ export function AnimatedBars({ data, label, max, orientation = 'vertical', repla
             >
               <span className="truncate text-muted">{datum.label}</span>
               <span className="relative h-2.5 rounded-full bg-surface-sunken">
-                <Tooltip datum={datum} align="start" />
+                <Tooltip datum={datum} align="end" />
                 <motion.span
                   className="absolute inset-y-0 left-0 rounded-full"
                   style={{ width: `${percent}%`, background: datum.color ?? BRAND_FILL_H }}

@@ -165,7 +165,7 @@ function NightWindows({ days, byDate }: { days: string[]; byDate: Map<string, Sl
       </ul>
       <div className="relative mt-1.5 h-4 text-caption text-muted" aria-hidden="true">
         {AXIS_TICKS.filter((_, index) => !dense || index % 2 === 1).map((tick) => (
-          <span key={tick.at} className="absolute -translate-x-1/2 tabular-nums" style={{ left: percent(tick.at) }}>
+          <span key={tick.at} className="absolute -translate-x-1/2 whitespace-nowrap tabular-nums" style={{ left: percent(tick.at) }}>
             {tick.label}
           </span>
         ))}
