@@ -33,6 +33,7 @@
 
 - Fond en mouvement lent (eau), bords lumineux et lueur interne, ondes au toucher, capsule d'onglets flottante sur téléphone, reflet qui suit la souris, réfraction du fond sur Chrome/Edge (pas sur Safari ni iPhone : le navigateur ne le permet pas).
 - À surveiller : fluidité sur iPhone (le fond animé oblige à recalculer le flou), et le texte qui passe sur une zone plus claire pendant que le fond bouge.
+- V3.0.4 : le fond ne bouge plus ; seuls les cadres glissent par-dessus. Flou réduit pour voir le fond à travers, réfraction plus forte sur Chrome/Edge (le fond se déforme différemment selon la position du cadre).
 
 ## Liste de contrôle à remplir par Romain (aperçu Vercel puis iPhone)
 

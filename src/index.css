@@ -472,47 +472,7 @@
   --lg-sheen: rgb(255 255 255 / 0.14);
   --lg-drop: rgb(175 195 255 / 0.5);
 }
-/* Water: the photo drifts slowly, a mirrored copy drifts the other way on top (soft light), like moving water. */
-:root[data-theme^='glace'][data-style='verre'] body::before {
-  inset: -14%;
-  animation: lg-drift 46s ease-in-out infinite alternate;
-  will-change: transform;
-}
-:root[data-theme^='glace'][data-style='verre'] body::after {
-  content: '';
-  position: fixed;
-  inset: -14%;
-  z-index: -1;
-  pointer-events: none;
-  background: url('./assets/glass/glace.webp') center / cover no-repeat;
-  mix-blend-mode: soft-light;
-  opacity: 0.6;
-  animation: lg-drift-mirror 34s ease-in-out infinite alternate;
-  will-change: transform;
-}
-:root[data-theme='glace-nuit'][data-style='verre'] body::after {
-  background-image: url('./assets/glass/glace-nuit.webp');
-  opacity: 0.45;
-}
-@keyframes lg-drift {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1.02) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-4%, 3%, 0) scale(1.1) rotate(2.5deg);
-  }
-  100% {
-    transform: translate3d(3%, -2%, 0) scale(1.06) rotate(-2deg);
-  }
-}
-@keyframes lg-drift-mirror {
-  0% {
-    transform: scale(-1.12, 1.12) translate3d(3%, 2%, 0) rotate(0deg);
-  }
-  100% {
-    transform: scale(-1.2, 1.08) translate3d(-4%, -3%, 0) rotate(4deg);
-  }
-}
+/* The photo stays still behind everything (fixed layer); only the glass moves over it when scrolling. */
 /* Glass: clearer and more saturated, bright rim on the lit side (top left), softer rim opposite, inner glow. */
 :root[data-theme^='glace'][data-style='verre'] .surface-card,
 :root[data-theme^='glace'][data-style='verre'] .hero-banner,
@@ -542,14 +502,14 @@
 :root[data-theme^='glace'][data-style='verre'] .hero-banner,
 :root[data-theme^='glace'][data-style='verre'] .shell-sidebar,
 :root[data-theme^='glace'][data-style='verre'] .shell-bottombar {
-  -webkit-backdrop-filter: blur(16px) saturate(210%) brightness(1.05);
-  backdrop-filter: blur(16px) saturate(210%) brightness(1.05);
+  -webkit-backdrop-filter: blur(9px) saturate(220%) brightness(1.06);
+  backdrop-filter: blur(9px) saturate(220%) brightness(1.06);
 }
 /* Chromium only (class set by ui/liquidGlass.ts): the backdrop is bent by a water-like displacement, then blurred. */
 :root.lg-refract[data-theme^='glace'][data-style='verre'] .glass-blur,
 :root.lg-refract[data-theme^='glace'][data-style='verre'] .hero-banner,
 :root.lg-refract[data-theme^='glace'][data-style='verre'] .shell-sidebar {
-  backdrop-filter: url(#liquid-refract) blur(10px) saturate(210%) brightness(1.05);
+  backdrop-filter: url(#liquid-refract) blur(4px) saturate(220%) brightness(1.06);
 }
 /* Specular highlight that follows the mouse: white light on glass rather than a colored glow. */
 :root[data-theme^='glace'][data-style='verre'] .fx-spotlight::before {
@@ -600,12 +560,6 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme^='glace'][data-style='verre'] body::before,
-  :root[data-theme^='glace'][data-style='verre'] body::after {
-    animation: none;
-  }
-}
 
 /* Replacements: no backdrop blur, or « reduce transparency » asked by the system → opaque surfaces of the
    palette (same readability as « Standard »). The spots stay behind, the cards hide them. */
@@ -635,9 +589,6 @@
   :root.lg-refract[data-theme^='glace'][data-style='verre'] .shell-sidebar {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-  :root[data-theme^='glace'][data-style='verre'] body::after {
-    display: none;
   }
 }
 
