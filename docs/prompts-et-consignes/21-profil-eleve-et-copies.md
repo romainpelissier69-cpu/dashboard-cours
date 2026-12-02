@@ -42,13 +42,11 @@ L'aperçu a une autre adresse que le vrai site : ses données sont vides au dép
 3. Paramètres → **Compte en ligne** → connecte-toi avec ton compte du projet **dev**.
 4. Fais les essais de la partie 4.
 
-## 3. Le projet de **production** (à faire dès que possible : la mission est déjà mergée)
+## 3. Le projet de **production** : fait
 
-La mission a été mergée le 2026-12-01 sans essai, à ta demande. Il reste **une seule chose indispensable** :
-refaire la partie 1 dans le projet **`dashboard-cours`** (le vrai). Tant que ce n'est pas fait, l'app affiche
-« Photos et PDF pas encore activés sur le serveur (script 002 du guide 21) » quand tu envoies un fichier ; la copie
-(titre, note, analyse) est enregistrée quand même, et rien d'autre ne casse. Le projet dev et l'essai de la partie 2
-sont facultatifs.
+Le 2026-12-02, Claude a exécuté le script dans les **deux** projets (dev et production) avec la clé d'accès que tu lui
+as donnée, et vérifié les règles sur les vrais serveurs. Tu n'as rien à faire ici : les parties 1 et 2 ne servent que
+si tu recrées un projet un jour.
 
 ## 4. Ce qu'il faut vérifier sur l'iPhone
 
