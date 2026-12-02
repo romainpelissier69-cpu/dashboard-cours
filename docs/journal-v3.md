@@ -20,6 +20,8 @@
 - Palettes recalées : Bleu nuit en bleu marine (plus en noir), Crème & sauge avec une sauge plus franche, Aurore en violet saturé avec halos rose et violet, Émeraude en vert sapin avec halos vert et bleu, Néon plus magenta, bleus plus vifs pour Bleu glacier et Papier clair.
 - Nouvelles palettes **Glace liquide** (claire, bandeau d'accueil clair) et **Glace liquide nuit**, fond du verre copié sur la maquette 3 ; les choisir depuis Standard active Verre.
 - Limites : Émeraude reste plus sombre que la planche (sinon les couleurs de matière ne se lisent plus) ; le bleu vif de Glace liquide est un peu plus foncé que l'image pour que le texte blanc des boutons reste lisible.
+- Ordinateur : le contenu prend toute la largeur à droite de la navigation (limite 112 rem au lieu de 64 rem, ~1 800 px) ; la fiche garde 72 caractères par ligne pour la lecture.
+- Correction : sur une fiche, un chapitre ou une copie, l'onglet actif de la navigation (Matières) était vide en style Verre (`NavLink` remplaçait `aria-current`) ; liens simples à la place.
 
 ## Liste de contrôle à remplir par Romain (aperçu Vercel puis iPhone)
 
