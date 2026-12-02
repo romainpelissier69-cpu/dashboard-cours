@@ -8,6 +8,8 @@ import { PageHeader } from '../../ui/PageHeader';
 import { FreeDayArt } from '../../ui/illustrations';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
+import { SubjectChip } from '../../ui/SubjectChip';
+import { subjectWash } from '../../ui/subjectStyle';
 import { formatLongDate, todayLocal } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
@@ -54,18 +56,22 @@ export function PlanningPage() {
           {exams.map(({ deadline, unit, units, needsProgram }) => {
             const subject = subjectById.get(deadline.subjectId);
             const remaining = countdown(deadline.date, today);
-            const color = subjectDisplay(subject?.color, theme).color;
+            const display = subjectDisplay(subject?.color, theme);
             const done = units.filter((u) => u.reviewedToday).length;
             return (
               <Card key={deadline.id} flush tone={deadline.type === 'composition' ? 'accent' : 'default'} aria-labelledby={`exam-${deadline.id}`}>
-                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3.5 sm:px-5">
+                <div
+                  className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3.5 sm:px-5"
+                  style={{ backgroundImage: subjectWash(display.soft) }}
+                >
                   <div className="min-w-0 flex-1">
                     <h2 id={`exam-${deadline.id}`} className="flex items-center gap-2 text-heading text-brand">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: display.color }} aria-hidden="true" />
                       <span className="break-words">{deadline.title}</span>
                     </h2>
-                    <p className="mt-1 text-caption text-muted">
-                      {subject?.name ?? 'Matière inconnue'} · {capitalizeFirst(formatLongDate(deadline.date))}
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-muted">
+                      <SubjectChip color={subject?.color}>{subject?.name ?? 'Matière inconnue'}</SubjectChip>
+                      <span>{capitalizeFirst(formatLongDate(deadline.date))}</span>
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

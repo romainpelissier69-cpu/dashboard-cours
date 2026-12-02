@@ -24,7 +24,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - Tout changement de forme des données = nouvelle `SCHEMA_VERSION` + étape dans `migrate` + test. Ne jamais supprimer une ancienne étape.
 - Un champ ajouté est optionnel ou reçoit une valeur par défaut ; une collection ajoutée démarre vide.
 - La refonte graphique (V2) ne touche ni au store, ni aux schémas, ni à `persist`.
-- Le thème (clair / sombre) vit dans sa propre clé `dashboard-cours:theme`, hors du store et hors des exports. Ce n'est pas un changement de `STORAGE_KEY`.
+- La palette et le style (V3) vivent dans leurs propres clés `dashboard-cours:theme` (identifiant de palette ; `light` et `dark` restent valables) et `dashboard-cours:style` (`standard`, `verre`, `papier`), hors du store, des exports et de la synchronisation. Ce n'est pas un changement de `STORAGE_KEY`.
 - `src/test/fixtures/v1-backup.json` est figé (« V1, ne pas modifier ») : `frozenBackup.test.ts` doit rester vert. S'il casse, corrige le code, jamais la sauvegarde.
 
 ## Stack (décidée, ne pas changer)
@@ -36,7 +36,7 @@ Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent d
 - La logique de calcul (planner, dates, scores) vit dans `src/lib` ou `src/features/planner` en fonctions PURES, testées avec Vitest. Les composants React n'ont pas de logique métier.
 - Dates stockées en chaîne locale `YYYY-MM-DD` et heures en `HH:mm` (jamais de `Date` sérialisée en UTC) pour éviter les bugs de fuseau. Fuseau Europe/Paris, semaine commençant le lundi, format 24 h.
 - Tous les tokens de design (couleurs, rayons, ombres) sont dans `tailwind.config` et `src/ui/tokens.ts`, afin de pouvoir refaire l'esthétique plus tard sans toucher aux écrans.
-- Deux thèmes (V2) : chaque couleur existe en clair et en sombre (`lightColors`, `darkColors`, variables CSS `--c-<nom>`) ; un écran se relit dans les deux. Couleur de matière affichée via `subjectDisplay` (`src/lib/color.ts`), jamais en dur. Animations : composants de `src/ui` (`Stagger`, `AnimatedNumber`, `AnimatedBars`…), `transform` et `opacity` seulement, survol réservé aux pointeurs précis.
+- Palettes et styles (V3, conception §9.7) : chaque palette de `tokens.ts` définit toutes les couleurs (variables CSS `--c-<nom>` par bloc `[data-theme]`), son schéma clair ou sombre et le fond du style Verre ; un écran se relit dans plusieurs palettes et dans les styles Standard, Verre et Papier (palettes claires). Contrastes testés dans **chaque** palette, y compris sur le fond du verre. Couleur de matière affichée via `subjectDisplay(hex, palette)` / `SubjectChip` (`src/lib/color.ts`, `src/ui`), jamais en dur. Animations : composants de `src/ui` (`Stagger`, `AnimatedNumber`, `AnimatedBars`…), `transform` et `opacity` seulement, survol réservé aux pointeurs précis ; flou du verre seulement sur les cartes `Card` et la coque.
 - Markdown des fiches : rendu sans HTML brut (pas de `rehype-raw`). Formules LaTeX (`$…$`, `$$…$$`) rendues par KaTeX via `src/ui/MathTex.tsx` (`trust: false`), seule source de HTML injecté.
 
 ## Commandes

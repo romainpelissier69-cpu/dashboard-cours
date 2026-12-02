@@ -11,6 +11,8 @@ import { indexedItemVariants } from '../../ui/motion';
 import { PageHeader } from '../../ui/PageHeader';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
+import { paletteScheme } from '../../ui/tokens';
+import { subjectIcon } from '../../lib/subjectIcon';
 import { useAppStore } from '../../store/useAppStore';
 import { countByStatus } from '../fiches/fiches';
 import { StatusBar, StatusRing } from '../fiches/StatusChart';
@@ -104,10 +106,10 @@ export function SubjectsPage() {
                   <span className="flex items-center gap-3">
                     <span
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.8rem] text-sm font-extrabold"
-                      style={{ backgroundColor: display.soft, color: theme === 'dark' ? display.color : 'rgb(var(--c-brand))' }}
+                      style={{ backgroundColor: display.soft, color: paletteScheme(theme) === 'dark' ? display.color : 'rgb(var(--c-brand))' }}
                       aria-hidden="true"
                     >
-                      {subject.name.slice(0, 2)}
+                      <SubjectGlyph name={subject.name} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold text-brand">{subject.name}</span>
@@ -127,4 +129,10 @@ export function SubjectsPage() {
       )}
     </>
   );
+}
+
+/** Icon of the subject (by keywords), or its first two letters. */
+function SubjectGlyph({ name }: { name: string }) {
+  const Icon = subjectIcon(name);
+  return Icon ? <Icon size={19} strokeWidth={2.25} aria-hidden="true" /> : <>{name.slice(0, 2)}</>;
 }

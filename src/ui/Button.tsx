@@ -9,13 +9,13 @@ const variants: Record<Variant, string> = {
   ghost: 'text-muted hover:bg-surface-sunken hover:text-text',
 };
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant };
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; /** Pill shape (timer controls). */ round?: boolean };
 
-export function Button({ variant = 'primary', className = '', type = 'button', ...rest }: Props) {
+export function Button({ variant = 'primary', className = '', type = 'button', round = false, ...rest }: Props) {
   return (
     <button
       type={type}
-      className={`fx-press inline-flex items-center justify-center gap-1.5 rounded-control px-3.5 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`fx-press inline-flex items-center justify-center gap-1.5 ${round ? 'rounded-full' : 'rounded-control'} px-3.5 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...rest}
     />
   );
