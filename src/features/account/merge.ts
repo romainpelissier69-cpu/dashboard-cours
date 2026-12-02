@@ -208,6 +208,7 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
     ...next.studySessions,
     ...next.studentProfiles,
     ...next.copies,
+    ...next.grades,
   ].map((item) => item.subjectId);
   for (const subjectId of needed) {
     if (subjectIds.has(subjectId)) continue;
@@ -224,6 +225,7 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   next.studySessions = next.studySessions.filter((session) => subjectIds.has(session.subjectId));
   next.studentProfiles = next.studentProfiles.filter((p) => subjectIds.has(p.subjectId));
   next.copies = next.copies.filter((c) => subjectIds.has(c.subjectId));
+  next.grades = next.grades.filter((g) => subjectIds.has(g.subjectId));
 
   // Optional links are cleared, as a deletion does it.
   const teacherIds = new Set(next.teachers.map((t) => t.id));
@@ -271,6 +273,13 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   // Two devices that each created the profile of a subject under another id (imported): the first one stays.
   const profiled = new Set<string>();
   next.studentProfiles = next.studentProfiles.filter((p) => !profiled.has(p.subjectId) && profiled.add(p.subjectId));
+  // A grade keeps its value when its deadline is gone (P2-M10), as the deletion does.
+  next.grades = next.grades.map((grade) => (grade.deadlineId !== undefined && !liveDeadlineIds.has(grade.deadlineId) ? withoutDeadline(grade) : grade));
+  // One night and one screen time per day (P2-M10): ids are fixed per day, so only an imported entry under another id can double a day; the first one stays.
+  const nights = new Set<string>();
+  next.sleepLogs = next.sleepLogs.filter((l) => !nights.has(l.date) && nights.add(l.date));
+  const screenDays = new Set<string>();
+  next.screenTimeLogs = next.screenTimeLogs.filter((l) => !screenDays.has(l.date) && screenDays.add(l.date));
   next.busySlots = next.busySlots.map(dropSubject);
   next.events = next.events.map(dropSubject);
 

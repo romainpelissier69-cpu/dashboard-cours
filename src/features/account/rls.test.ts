@@ -4,6 +4,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { addUser, asUser, createPgliteBackend, createSupabaseLikeDb } from '../../test/pgliteSupabase';
+import { makeData, makeGrade, makeScreenTime, makeSleepLog, makeSubject } from '../../test/fixtures';
+import { SCHEMA_VERSION } from '../../store/migrations';
+import { toCloudData } from './cloudSync';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -113,6 +116,40 @@ describe('row-level security of the account documents', () => {
     expect(await other.fetchVersion(1)).toEqual({ ok: true, value: null });
     expect(await other.fetchRevision()).toEqual({ ok: true, value: null });
     expect(await createPgliteBackend(db, null).fetchVersion(1)).toMatchObject({ ok: false, error: { kind: 'signed-out' } });
+  });
+
+  it('keeps the private « Cycle et suivi » data of an account out of another account’s reach (P2-M10)', async () => {
+    // A's real app document, module on, with fictitious grades, nights and screen times.
+    const tracked = toCloudData(
+      makeData({
+        subjects: [makeSubject()],
+        grades: [makeGrade({ title: 'Note privée de A' })],
+        sleepLogs: [makeSleepLog()],
+        screenTimeLogs: [makeScreenTime()],
+        settings: { ...makeData().settings, cycleTracking: true },
+      }),
+    );
+    const owner = createPgliteBackend(db, { id: A, email: 'a@example.test' });
+    const other = createPgliteBackend(db, { id: B, email: 'b@example.test' });
+    expect(await owner.saveDocument({ expectedRevision: 1, schemaVersion: SCHEMA_VERSION, data: tracked })).toMatchObject({ ok: true });
+    expect(await owner.fetchDocument()).toMatchObject({ ok: true, value: { data: { grades: tracked.grades, sleepLogs: tracked.sleepLogs } } });
+    // B reads nothing of A (its own document does not exist yet), even by naming A.
+    expect(await other.fetchDocument()).toEqual({ ok: true, value: null });
+    expect(await rowsOf(B, `select data->'sleepLogs' as nights from public.app_documents where user_id = $1`, [A])).toEqual([]);
+    expect(await rowsOf(B, `select data from public.app_document_history where user_id = $1`, [A])).toEqual([]);
+    // B cannot write into A's collections either: B's save only ever creates B's own document.
+    const updated = await asUser(db, B, (tx) =>
+      tx.query(`update public.app_documents set data = jsonb_set(data, '{grades}', '[]') where user_id = $1`, [A]),
+    );
+    expect(updated.affectedRows ?? 0).toBe(0);
+    expect(await other.saveDocument({ expectedRevision: null, schemaVersion: SCHEMA_VERSION, data: toCloudData(makeData()) })).toMatchObject({ ok: true });
+    const [docA] = await asOwner<{ data: { grades: unknown; settings: { cycleTracking?: boolean } } }>('select data from public.app_documents where user_id = $1', [A]);
+    expect(docA!.data.grades).toEqual(tracked.grades);
+    expect(docA!.data.settings.cycleTracking).toBe(true);
+    // B's own document has the module off and empty collections: the setting belongs to each account.
+    const own = await other.fetchDocument();
+    expect(own).toMatchObject({ ok: true, value: { data: { grades: [], sleepLogs: [], screenTimeLogs: [] } } });
+    expect(own.ok && own.value ? (own.value.data as { settings: { cycleTracking?: boolean } }).settings.cycleTracking : 'none').toBeUndefined();
   });
 
   it('refuses content that is not an object', async () => {

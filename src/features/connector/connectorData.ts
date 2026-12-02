@@ -3,7 +3,7 @@
 // checks instead of copies of them. Nothing here talks to the network (see connectorTools.ts).
 import type { z } from 'zod';
 import type { CalendarEvent, Chapter, Copy, Fiche } from '../../lib/schemas';
-import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
+import { COLLECTION_KEYS, TRACKING_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { journalId } from '../../store/operations';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
@@ -375,6 +375,9 @@ const ITEM_WORDS: Record<CollectionKey, [string, string, boolean]> = {
   studySessions: ['session de révision', 'sessions de révision', true],
   studentProfiles: ['« Mon profil »', '« Mon profil »', false],
   copies: ['copie', 'copies', true],
+  grades: ['note', 'notes', true],
+  sleepLogs: ['nuit', 'nuits', true],
+  screenTimeLogs: ['temps d’écran', 'temps d’écran', false],
 };
 
 function countPhrase(key: CollectionKey, count: number, verb: 'ajouté' | 'mis à jour'): string {
@@ -453,6 +456,10 @@ export function planWrite(data: AppData, input: unknown, { progress = false }: {
 
   const rules: string[] = [];
   if ('settings' in json) rules.push('Paramètres : ils se modifient seulement dans l’app (retire "settings").');
+  // The private « Cycle et suivi » module (P2-M10): out of Claude's reach, in both directions.
+  for (const key of TRACKING_KEYS) {
+    if (key in json) rules.push(`"${key}" : ces données privées se saisissent seulement dans l’app (retire "${key}").`);
+  }
   if (Array.isArray(json.copies)) {
     json.copies.forEach((copy, index) => {
       if (isRecord(copy) && ('files' in copy || 'anonymized' in copy)) {
