@@ -11,6 +11,7 @@ import type { AppData } from '../../store/data';
 import {
   copyForClaude,
   deadlinesReport,
+  eveningReview,
   getItem,
   isReadableCollection,
   listItems,
@@ -83,6 +84,14 @@ export const TOOLS: ToolDefinition[] = [
     'Lire le bilan d’activité',
     'Bilan d’activité de la carte « Demander conseil à Claude » : fiches et chapitres cochés sur 14 jours, programme des 2 prochains DS, ' +
       'chapitres jamais revus, préparation des prochaines échéances, derniers entraînements, temps chronométré et derniers bilans du soir.',
+  ),
+  readOnly(
+    'get_evening_review',
+    'Lire le bilan du soir',
+    'Bilan du soir de Romain pour aujourd’hui (heure de Paris) : cours du jour (emploi du temps, semaines paires ou impaires, vacances), ' +
+      'devoirs pour le prochain jour de cours et devoirs en retard, DS et évaluations des 7 prochains jours avec leur programme, ' +
+      'fiches et chapitres cochés aujourd’hui et révisions du jour encore à cocher, temps chronométré aujourd’hui, bilan du soir (journal) déjà écrit ou non, ' +
+      'puis les questions courtes à poser à Romain. À appeler au début de chaque bilan du soir ; pendant les vacances, il dit qu’il n’y a rien à faire.',
   ),
   readOnly(
     'list_items',
@@ -158,12 +167,18 @@ export const TOOLS: ToolDefinition[] = [
       'l’app les reçoit par la synchronisation. « data » est un bloc au format "dashboard-import" version 1 (mêmes champs que la consigne du Projet), ' +
       'par exemple { "fiches": [ { …fiche complète… } ] }. Chaque élément est complet (pas de champ partiel) : pour modifier, pars de get_item. ' +
       'Création ou mise à jour par id, statut et niveau existants gardés ; aucune suppression possible ; "settings" et les fichiers des copies sont refusés. ' +
+      '« progress » : true applique aussi le statut envoyé et AJOUTE les jours cochés envoyés (reviewedOn) d’une fiche ou d’un chapitre existant ' +
+      '(pour cocher « révisé aujourd’hui » ou changer un statut que Romain t’a donné ; aucun jour n’est jamais retiré, le niveau saisi est gardé). ' +
       'Annonce à Romain ce que tu vas écrire avant d’écrire ; « dry_run » : true montre ce qui changerait sans rien enregistrer.',
     inputSchema: {
       type: 'object',
       properties: {
         data: { type: 'object', description: 'Bloc "dashboard-import" v1 : listes subjects, teachers, chapters, fiches, deadlines, events, journal, studySessions, studentProfiles, copies…' },
         note: { type: 'string', maxLength: 500, description: 'Pourquoi, en une phrase (gardé dans le journal visible dans l’app).' },
+        progress: {
+          type: 'boolean',
+          description: 'Facultatif : true = appliquer le statut envoyé et ajouter les jours cochés envoyés des fiches et chapitres existants (rien n’est retiré).',
+        },
         dry_run: { type: 'boolean', description: 'Facultatif : true = vérifier et résumer sans enregistrer.' },
       },
       required: ['data'],
@@ -210,7 +225,7 @@ async function write(store: ConnectorStore, args: Record<string, unknown>): Prom
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const read = await readData(store);
     if (!read.ok) return failure(read.message);
-    const plan = planWrite(read.data, args.data);
+    const plan = planWrite(read.data, args.data, { progress: args.progress === true });
     if (!plan.ok) return failure(['Écriture refusée, rien n’a été enregistré :', ...plan.errors.map((e) => `- ${e}`)].join('\n'));
     const details = plan.details.length ? `\n${plan.details.map((d) => `- ${d}`).join('\n')}` : '';
     if (!plan.changed) return text('Rien à enregistrer : les données du compte sont déjà ainsi.');
@@ -289,6 +304,8 @@ export async function callTool(name: string, rawArgs: unknown, store: ConnectorS
         return text(buildChatContext(data, today));
       case 'get_activity_report':
         return text(buildActivityReport(data, today).join('\n'));
+      case 'get_evening_review':
+        return text(eveningReview(data, today).join('\n'));
       case 'get_deadlines': {
         const past = typeof args.past_days === 'number' && Number.isInteger(args.past_days) ? Math.min(365, Math.max(0, args.past_days)) : 0;
         return text(deadlinesReport(data, today, past).join('\n'));

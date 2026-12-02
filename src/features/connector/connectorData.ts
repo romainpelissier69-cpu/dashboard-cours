@@ -2,14 +2,19 @@
 // `AppData`, shared with the app: the connector reuses the app's own context, report, import rules and
 // checks instead of copies of them. Nothing here talks to the network (see connectorTools.ts).
 import type { z } from 'zod';
-import type { Copy } from '../../lib/schemas';
+import type { CalendarEvent, Chapter, Copy, Fiche } from '../../lib/schemas';
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
+import { journalId } from '../../store/operations';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { COPY_KIND_LABELS, formatGrade, sortCopies } from '../copies/copies';
-import { addDays } from '../../lib/dates';
+import { addDays, daysBetween, formatLongDate, weekdayOf, weekParity } from '../../lib/dates';
+import { homeworkDue } from '../agenda/homework';
 import { describePreparation, timedReport } from '../importer/coach';
+import { countLabel, EXAM_TYPES, examProgram, isReviewedOn, reviewDays, todayRevisions } from '../revisions/revisions';
+import { holidayOn, slotOccurrences, type OccurrenceContext } from '../schedule/schedule';
+import { formatDuration, sessionLine, sessionsOn, totalMinutes } from '../study/study';
 import {
   applyImport,
   checkReferences,
@@ -172,6 +177,185 @@ export function studyTimeReport(data: AppData, today: string): string[] {
   return timedReport(data, today);
 }
 
+// ——— Evening review (P2-M25) ———————————————————————————————————————————————————————————
+
+/** DS and evaluations shown in the evening review: those of the next days (today included). */
+export const EVENING_EXAM_DAYS = 7;
+/** Homework questions asked at most (the rest is listed above them). */
+export const EVENING_HOMEWORK_QUESTIONS = 5;
+/** How far ahead the next school day is looked for (a Friday evening looks at Monday). */
+const NEXT_SCHOOL_DAY_HORIZON = 7;
+
+const EVENING_TYPES = [...EXAM_TYPES, 'evaluation'];
+
+function occurrenceContext(data: AppData): OccurrenceContext {
+  return {
+    busySlots: data.busySlots,
+    slotExceptions: data.slotExceptions,
+    holidays: data.holidays,
+    referenceEvenWeek: data.settings.referenceEvenWeek,
+    parityByWeekNumber: data.settings.parityByWeekNumber,
+  };
+}
+
+const lessonsOn = (date: string, ctx: OccurrenceContext) =>
+  slotOccurrences(date, ctx)
+    .filter((o) => o.slot.kind === 'cours')
+    .sort((a, b) => a.start.localeCompare(b.start) || a.slot.id.localeCompare(b.slot.id));
+
+/**
+ * The next day with a lesson after `today` (a Friday gives the Monday); without any, the next weekday outside the
+ * holidays, else tomorrow.
+ */
+export function nextSchoolDay(today: string, ctx: OccurrenceContext): string {
+  const days = Array.from({ length: NEXT_SCHOOL_DAY_HORIZON }, (_, i) => addDays(today, i + 1));
+  return (
+    days.find((date) => lessonsOn(date, ctx).length > 0) ??
+    days.find((date) => weekdayOf(date) <= 5 && !holidayOn(date, ctx.holidays)) ??
+    days[0]!
+  );
+}
+
+function dayWord(date: string, today: string): string {
+  const days = daysBetween(today, date);
+  if (days === 0) return 'aujourd’hui';
+  if (days === 1) return 'demain';
+  return `J-${days}`;
+}
+
+/**
+ * « Bilan du soir » for Claude: today's lessons (week parity, holidays, exceptions), homework for the next school day
+ * and late, DS and evaluations of the next 7 days with their program, fiches and chapters checked today and those of
+ * « Révisions du jour » still to check, time measured today, whether today's journal exists, and the short
+ * questions to ask Romain. Read only; the same app functions as the screens.
+ */
+export function eveningReview(data: AppData, today: string): string[] {
+  const subject = subjectNameOf(data);
+  const ctx = occurrenceContext(data);
+  const lines = [`Bilan du soir du ${formatLongDate(today)} (${today}).`];
+
+  const holiday = holidayOn(today, data.holidays);
+  if (holiday) {
+    lines.push(
+      `Vacances : « ${holiday.label} » (du ${holiday.start} au ${holiday.end}). Pas de cours aujourd’hui : rien à faire ce soir.`,
+      '',
+      'Questions à poser à Romain : aucune. Dis-lui seulement « Vacances : rien à faire ce soir. » et n’écris rien.',
+    );
+    return lines;
+  }
+
+  // 1. Today's lessons.
+  const lessons = lessonsOn(today, ctx);
+  const usesParity = data.busySlots.some((s) => s.kind === 'cours' && s.weeks);
+  const parity = usesParity ? ` (semaine ${weekParity(today, ctx.referenceEvenWeek, ctx.parityByWeekNumber)})` : '';
+  lines.push('');
+  if (lessons.length === 0) lines.push(`Cours du jour${parity} : aucun dans l’emploi du temps.`);
+  else {
+    lines.push(`Cours du jour${parity} :`);
+    for (const o of lessons) {
+      const name = o.slot.subjectId ? `${subject(o.slot.subjectId)} (${o.slot.subjectId})` : o.label;
+      lines.push(`- ${o.start}–${o.end} ${name}${o.overridden ? ', horaires changés aujourd’hui' : ''}`);
+    }
+  }
+
+  // 2. Homework: due by the next school day, and still to do from today or before.
+  const nextDay = nextSchoolDay(today, ctx);
+  const dueSoon: CalendarEvent[] = [];
+  for (let date = addDays(today, 1); date <= nextDay; date = addDays(date, 1)) dueSoon.push(...homeworkDue(data.events, date).due);
+  const { late } = homeworkDue(data.events, addDays(today, 1));
+  const homeworkLine = (e: CalendarEvent, withDate: boolean) =>
+    `- ${e.id} : « ${e.title} »${e.subjectId ? ` (${subject(e.subjectId)})` : ''}${withDate ? `, pour le ${e.date}` : ''}, ${e.done ? 'fait' : 'à faire'}`;
+  const nextLabel = nextDay === addDays(today, 1) ? `demain, ${formatLongDate(nextDay)}` : `le prochain jour de cours, ${formatLongDate(nextDay)}`;
+  lines.push('', `Devoirs pour ${nextLabel} (${nextDay}) :`);
+  if (dueSoon.length === 0) lines.push('- (aucun)');
+  for (const e of dueSoon) lines.push(homeworkLine(e, nextDay !== addDays(today, 1)));
+  lines.push('', 'Devoirs d’aujourd’hui ou en retard, pas cochés « fait » :');
+  if (late.length === 0) lines.push('- (aucun)');
+  for (const e of late) lines.push(homeworkLine(e, true));
+
+  // 3. DS and evaluations of the next days, with their program.
+  const until = addDays(today, EVENING_EXAM_DAYS);
+  const exams = splitDeadlines(
+    data.deadlines.filter((d) => EVENING_TYPES.includes(d.type) && d.date <= until),
+    today,
+  ).upcoming;
+  lines.push('', `DS et évaluations des ${EVENING_EXAM_DAYS} prochains jours :`);
+  if (exams.length === 0) lines.push('- (aucun)');
+  for (const d of exams) {
+    lines.push(`- ${d.id} : ${describePreparation(d, data, today)}`);
+    const program = examProgram(d, data, today);
+    if (program.needsProgram) lines.push('  - programme à préciser');
+    for (const unit of program.units) {
+      const last = unit.lastReviewedAt ? `, dernière révision le ${unit.lastReviewedAt}` : '';
+      lines.push(`  - ${unit.id} : ${unit.title} (${STATUS_LABELS[unit.status].toLowerCase()}, ${countLabel(unit.count, unit.kind === 'fiche')}${last}${unit.reviewedToday ? ', cochée aujourd’hui' : ''})`);
+    }
+  }
+
+  // 4. Revisions: checked today, and « Révisions du jour » still to check.
+  const checked = [
+    ...data.fiches.filter((f) => isReviewedOn(f, today)).map((f) => `- fiche ${f.id} : ${f.title} (${subject(f.subjectId)})`),
+    ...sortChapters(data.chapters.filter((c) => isReviewedOn(c, today))).map((c) => `- chapitre ${c.id} : ${chapterLabel(c)} (${subject(c.subjectId)})`),
+  ];
+  lines.push('', 'Fiches et chapitres cochés « révisé » aujourd’hui :', ...(checked.length ? checked : ['- (aucun)']));
+  const todo = todayRevisions(data, today).items.filter((item) => !item.unit.reviewedToday);
+  lines.push('', 'Révisions du jour encore à cocher (programme des 2 prochains DS, les moins maîtrisées d’abord) :');
+  if (todo.length === 0) lines.push('- (aucune)');
+  for (const { unit, deadline } of todo) {
+    lines.push(
+      `- ${unit.kind === 'fiche' ? 'fiche' : 'chapitre'} ${unit.id} : ${unit.title} (${subject(unit.subjectId)}, ${STATUS_LABELS[unit.status].toLowerCase()}, ` +
+        `${countLabel(unit.count, unit.kind === 'fiche')}) pour « ${deadline.title} » (${dayWord(deadline.date, today)})`,
+    );
+  }
+
+  // 5. Time measured today (durations only).
+  const sessions = sessionsOn(data.studySessions, today);
+  const minutes = totalMinutes(sessions);
+  if (sessions.length === 0) lines.push('', 'Temps chronométré aujourd’hui : aucun.');
+  else {
+    lines.push('', `Temps chronométré aujourd’hui : ${formatDuration(minutes)} (${sessions.length} session${sessions.length > 1 ? 's' : ''}) :`);
+    for (const session of sessions) lines.push(`- ${session.id} : ${sessionLine(session, data)}`);
+  }
+
+  // 6. Today's journal.
+  const journal = data.journal.find((entry) => entry.date === today && entry.text.trim());
+  lines.push(
+    '',
+    journal
+      ? `Bilan du soir (journal) d’aujourd’hui : déjà écrit (id ${journal.id}) : « ${cut(journal.text, 300)} »`
+      : `Bilan du soir (journal) d’aujourd’hui : pas encore écrit (id à utiliser : ${journalId(today)}).`,
+  );
+
+  // 7. Questions to ask.
+  const questions: string[] = [
+    journal ? 'Ton bilan du soir est déjà écrit : veux-tu y ajouter quelque chose ?' : 'Comment s’est passée ta journée ? (je l’écris dans ton bilan du soir)',
+  ];
+  if (lessons.length > 0) {
+    const names = [...new Set(lessons.map((o) => (o.slot.subjectId ? subject(o.slot.subjectId) : o.label)))];
+    questions.push('Quels devoirs as-tu eus aujourd’hui ? Pour chacun : la matière et pour quand.');
+    questions.push(`Qu’avez-vous vu en cours (${names.join(', ')}) ? Je peux compléter une fiche si tu le veux.`);
+  }
+  const unfinished = [...late, ...dueSoon.filter((e) => !e.done)];
+  for (const e of unfinished.slice(0, EVENING_HOMEWORK_QUESTIONS)) {
+    questions.push(`« ${e.title} »${e.subjectId ? ` (${subject(e.subjectId)})` : ''}, pour ${e.date < today ? `le ${e.date}, en retard` : dayWord(e.date, today) === 'aujourd’hui' ? 'aujourd’hui' : `le ${e.date}`} : c’est fait ?`);
+  }
+  if (unfinished.length > EVENING_HOMEWORK_QUESTIONS) questions.push(`Et les ${unfinished.length - EVENING_HOMEWORK_QUESTIONS} autres devoirs de la liste : faits ?`);
+  for (const d of exams) {
+    questions.push(
+      d.date === today
+        ? `Comment s’est passé « ${d.title} » (${subject(d.subjectId)}) aujourd’hui ?`
+        : `« ${d.title} » (${subject(d.subjectId)}, ${dayWord(d.date, today)}) : qu’est-ce qui te pose encore problème ?`,
+    );
+  }
+  if (todo.length > 0) {
+    questions.push(`As-tu révisé aujourd’hui des fiches ou des chapitres pas encore cochés (par exemple : ${todo.slice(0, 3).map((t) => t.unit.title).join(', ')}) ? Je les coche.`);
+  } else if (checked.length === 0) {
+    questions.push('As-tu révisé une fiche ou un chapitre aujourd’hui ? Je le coche.');
+  }
+  if (minutes === 0) questions.push('As-tu révisé sans le chronomètre ? Si tu veux que je l’ajoute : combien de temps, dans quelle matière ?');
+  lines.push('', 'Questions à poser à Romain (courtes, toutes d’un coup ; n’écris rien avant ses réponses) :', ...questions.map((q, i) => `${i + 1}. ${q}`));
+  return lines;
+}
+
 // ——— Writing ———————————————————————————————————————————————————————————————————————————
 
 /** Words for the summary of a write: singular, plural, feminine (agreement of « ajouté », « mis à jour »). */
@@ -221,11 +405,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * `progress` (P2-M25, evening review): the status sent for an existing fiche or chapter replaces Romain's, and the
+ * days it was checked as revised are ADDED to the days already there (never removed: unchecking stays in the app).
+ * The level entered by hand is kept, as always.
+ */
+function withSentProgress(data: AppData, next: AppData, payload: ImportPayload): AppData {
+  const merge = <T extends Fiche | Chapter>(current: T[], before: readonly T[], sent: readonly T[] | undefined): T[] => {
+    if (!sent?.length) return current;
+    const sentById = new Map(sent.map((item) => [item.id, item]));
+    const existed = new Set(before.map((item) => item.id));
+    return current.map((item) => {
+      const incoming = sentById.get(item.id);
+      if (!incoming || !existed.has(item.id)) return item;
+      const days = [...new Set([...reviewDays(item), ...reviewDays(incoming)])].sort();
+      const { lastReviewedAt: _last, reviewedOn: _on, ...rest } = item;
+      void _last;
+      void _on;
+      return { ...rest, status: incoming.status, ...(days.length ? { lastReviewedAt: days[days.length - 1], reviewedOn: days } : {}) } as T;
+    });
+  };
+  return {
+    ...next,
+    fiches: merge(next.fiches, data.fiches, payload.fiches as Fiche[] | undefined),
+    chapters: merge(next.chapters, data.chapters, payload.chapters as Chapter[] | undefined),
+  };
+}
+
+/**
  * Applies a block written by Claude (format `dashboard-import` v1) to the account's data, with the rules of the
  * import screen: strict schema, creation or update by id, progress kept (`keepProgress`), files of a copy kept,
  * links checked. Never deletes anything. Settings and the files of a copy are changed in the app only.
+ * With `progress`, the status and checked days sent are applied too (see {@link withSentProgress}).
  */
-export function planWrite(data: AppData, input: unknown): WritePlan {
+export function planWrite(data: AppData, input: unknown, { progress = false }: { progress?: boolean } = {}): WritePlan {
   let raw: unknown = input;
   if (typeof raw === 'string') {
     try {
@@ -255,7 +467,8 @@ export function planWrite(data: AppData, input: unknown): WritePlan {
   const payload: ImportPayload = parsed.data;
 
   const options = { keepProgress: true };
-  const next = applyImport(data, payload, options);
+  let next = applyImport(data, payload, options);
+  if (progress) next = withSentProgress(data, next, payload);
   // Links: only problems this block would bring are refused (an old one already in the data does not block Claude).
   const before = new Set(checkReferences(data));
   const broken = checkReferences(next).filter((error) => !before.has(error));
@@ -268,7 +481,16 @@ export function planWrite(data: AppData, input: unknown): WritePlan {
     if (lost.length) return refused(`Suppression refusée (${ITEM_WORDS[key][1]} : ${lost.map((i) => i.id).join(', ')}). Seul Romain supprime, dans l’app.`);
   }
 
+  // Changes are measured on the final data (with `progress`, a status or a checked day is a change too).
   const items = previewItems(data, payload, options);
+  for (const key of COLLECTION_KEYS) {
+    const after = new Map<string, unknown>(next[key].map((item) => [item.id, item]));
+    const before = new Map<string, unknown>(data[key].map((item) => [item.id, item]));
+    for (const item of items[key] ?? []) {
+      if (item.change === 'new') continue;
+      item.change = stableStringify(before.get(item.id)) === stableStringify(after.get(item.id)) ? 'unchanged' : 'updated';
+    }
+  }
   const parts: string[] = [];
   const details: string[] = [];
   for (const key of COLLECTION_KEYS) {
