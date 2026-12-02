@@ -228,6 +228,19 @@ export function lastDays(today: string, days: number): string[] {
   return Array.from({ length: days }, (_, index) => addDays(today, index - days + 1));
 }
 
+/** Time axis of the regularity chart: from 20:00 to 13:00 the next day, in minutes since 20:00. */
+export const NIGHT_AXIS = { from: 20 * 60, length: 17 * 60 } as const;
+
+/** Where a night sits on {@link NIGHT_AXIS} (clamped to it): its bedtime and wake-up time, in minutes since 20:00. */
+export function nightWindow(log: Pick<SleepLog, 'bedtime' | 'wakeTime'>): { start: number; end: number } {
+  const since20 = (time: string) => (toMinutes(time) - NIGHT_AXIS.from + 24 * 60) % (24 * 60);
+  const bed = since20(log.bedtime);
+  // A bedtime before 20:00 (an afternoon nap, a very early night) starts at the left edge.
+  const start = bed > NIGHT_AXIS.length ? 0 : bed;
+  const end = Math.min(NIGHT_AXIS.length, Math.max(start, start + sleepDuration(log)));
+  return { start, end };
+}
+
 export type SleepStats = {
   /** Every day of the window, oldest first; `minutes` null when the night was not entered. */
   series: { date: string; minutes: number | null; quality?: SleepQuality }[];
