@@ -25,7 +25,7 @@ export function ProgressBar({ value, label, tone = 'primary', className = 'h-2',
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <div
-      className={`overflow-hidden rounded-full bg-surface-sunken ${className}`}
+      className={`progress-track overflow-hidden rounded-full bg-surface-sunken ${className}`}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -33,7 +33,7 @@ export function ProgressBar({ value, label, tone = 'primary', className = 'h-2',
       aria-valuenow={percent}
     >
       <motion.div
-        className={`h-full w-full rounded-full ${color ? '' : fills[tone]}`}
+        className={`progress-fill h-full w-full rounded-full ${color ? '' : fills[tone]}`}
         style={color ? { backgroundColor: color } : undefined}
         initial={reduce ? false : { clipPath: 'inset(0 100% 0 0 round 9999px)' }}
         animate={{ clipPath: `inset(0 ${100 - percent}% 0 0 round 9999px)` }}

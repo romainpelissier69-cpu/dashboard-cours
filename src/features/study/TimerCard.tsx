@@ -14,6 +14,7 @@ import { decodeTarget, sessionTargetLabel, STUDY_TYPE_LABELS } from './study';
 import { TargetSelect } from './TargetSelect';
 import { elapsedMs, formatClock, isRunning, type TimerState } from './timer';
 import { pauseStudy, resumeStudy, startStudy } from './timerActions';
+import { ArtIcon } from '../../ui/ArtIcon';
 import { useNow, useStudyTimer } from './useStudyTimer';
 import { useStopTimer } from './useStopTimer';
 
@@ -135,7 +136,8 @@ export function TimerCard({ className = '' }: { className?: string }) {
   return (
     <Card className={className} aria-labelledby="timer-title">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 id="timer-title" className="text-heading text-brand">
+        <h2 id="timer-title" className="flex items-center gap-2 text-heading text-brand">
+          <ArtIcon name="chrono" />
           Chronomètre
         </h2>
         <Button variant="ghost" className="min-h-[44px] px-2.5" onClick={() => setManual(true)}>

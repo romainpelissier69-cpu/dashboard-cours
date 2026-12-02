@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Atom, BookOpen, Calculator, Code, Landmark, Languages, Leaf } from 'lucide-react';
-import { subjectIcon } from './subjectIcon';
+import { subjectArtKey, subjectIcon } from './subjectIcon';
 
 describe('subjectIcon', () => {
   it.each([
@@ -22,5 +22,26 @@ describe('subjectIcon', () => {
     expect(subjectIcon('SES')).toBeUndefined();
     expect(subjectIcon('EPS')).toBeUndefined();
     expect(subjectIcon('')).toBeUndefined();
+  });
+});
+
+describe('subjectArtKey', () => {
+  it.each([
+    ['Maths', 'maths'],
+    ['Physique-Chimie', 'physique'],
+    ['SVT', 'svt'],
+    ['Histoire-Géo', 'histoire'],
+    ['Géographie', 'geographie'],
+    ['Philosophie', 'philosophie'],
+    ['Français', 'lettres'],
+    ['LV2 Espagnol', 'langues'],
+    ['SES', 'ses'],
+    ['NSI', 'nsi'],
+  ])('%s', (name, key) => {
+    expect(subjectArtKey(name)).toBe(key);
+  });
+
+  it('has no illustration for an unknown subject', () => {
+    expect(subjectArtKey('EPS')).toBeUndefined();
   });
 });

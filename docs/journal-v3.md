@@ -23,6 +23,12 @@
 - Ordinateur : le contenu prend toute la largeur à droite de la navigation (limite 112 rem au lieu de 64 rem, ~1 800 px) ; la fiche garde 72 caractères par ligne pour la lecture.
 - Correction : sur une fiche, un chapitre ou une copie, l'onglet actif de la navigation (Matières) était vide en style Verre (`NavLink` remplaçait `aria-current`) ; liens simples à la place.
 
+## Retouche V3.0.2 (2026-12-02, images ChatGPT)
+
+- Romain lève la règle « pas d'image » : les fonds de ChatGPT sont intégrés (WebP, ~14 ko chacun, reflets roses et cyan adoucis et voile ajouté sinon le texte devenait illisible), les 12 icônes 3D sont détourées et servent d'icônes de matière, de chronomètre et de calendrier en Glace liquide.
+- Boutons en pilule avec lueur, anneau et barres lumineux, bandeau en verre, statistiques à droite du titre et Chronomètre + Devoirs côte à côte sur ordinateur.
+- Limite : le texte des boutons de Glace liquide nuit reste foncé sur le dégradé clair (du blanc sur ce bleu vif ne se lit pas assez) ; les écrans de ChatGPT ne sont pas intégrés en image, ils servent de modèle.
+
 ## Liste de contrôle à remplir par Romain (aperçu Vercel puis iPhone)
 
 | Écran | Glace liquide (verre) | Glace liquide nuit (verre) | Néon (verre) | Papier clair (papier) | Crème & sauge |

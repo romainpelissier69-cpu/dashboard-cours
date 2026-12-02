@@ -20,3 +20,24 @@ export function subjectIcon(name: string): LucideIcon | undefined {
   const text = normalize(name);
   return RULES.find(([pattern]) => pattern.test(text))?.[1];
 }
+
+/** 3D illustrations of the « Glace liquide » palettes (src/assets/icons), chosen by keywords like the icons. */
+export type SubjectArtKey = 'maths' | 'physique' | 'svt' | 'lettres' | 'histoire' | 'geographie' | 'langues' | 'philosophie' | 'ses' | 'nsi';
+
+const ART_RULES: [RegExp, SubjectArtKey][] = [
+  [/\b(nsi|informatique|numerique|code)\b/, 'nsi'],
+  [/\b(maths?|mathematiques?)\b/, 'maths'],
+  [/\b(physique|chimie|pc)\b/, 'physique'],
+  [/\b(svt|biologie|sciences de la vie)\b/, 'svt'],
+  [/\b(histoire|hggsp)\b/, 'histoire'],
+  [/\b(geo|geographie)\b/, 'geographie'],
+  [/\b(anglais|espagnol|allemand|italien|langues?|lv[12]|llcer)\b/, 'langues'],
+  [/\b(philo|philosophie)\b/, 'philosophie'],
+  [/\b(francais|litterature|lettres)\b/, 'lettres'],
+  [/\b(ses|economie|eco)\b/, 'ses'],
+];
+
+export function subjectArtKey(name: string): SubjectArtKey | undefined {
+  const text = normalize(name);
+  return ART_RULES.find(([pattern]) => pattern.test(text))?.[1];
+}

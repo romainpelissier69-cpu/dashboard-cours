@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GLASS_PHOTO_COLUMNS, glassPhotoSamples } from './glassPhotoSamples';
 import { compositeOver, contrastRatio, luminance } from '../lib/color';
 import {
   brandStops,
@@ -101,6 +102,11 @@ function backdropSamples(theme: ThemeName): string[] {
   return [...samples];
 }
 
+/** Rows of `#RRGGBB` cells of a « Glace liquide » background photo (glassPhotoSamples.ts). */
+function photoCells(theme: 'glace' | 'glace-nuit'): string[][] {
+  return glassPhotoSamples[theme].map((row) => Array.from({ length: GLASS_PHOTO_COLUMNS }, (_, i) => `#${row.slice(i * 6, i * 6 + 6)}`));
+}
+
 function hueDistance(a: string, b: string): number {
   const d = Math.abs(hue(a) - hue(b));
   return Math.min(d, 360 - d);
@@ -177,7 +183,11 @@ describe.each(PALETTE_IDS)('%s palette', (theme) => {
   describe('« Verre » style: readable on the worst spot of the backdrop', () => {
     const glass = glassBackdrop[theme];
     // Every color of the backdrop, each spot at its center included: the blur of the glass only averages them.
-    const grounds = [glass.base, ...glass.spots.map((spot) => compositeOver(spot.color, spot.alpha, glass.base)), ...backdropSamples(theme)];
+    const spots = [glass.base, ...glass.spots.map((spot) => compositeOver(spot.color, spot.alpha, glass.base)), ...backdropSamples(theme)];
+    // « Glace liquide »: the background photo too, every cell under the cards, its top third under the page titles.
+    const photo = theme === 'glace' || theme === 'glace-nuit' ? photoCells(theme) : [];
+    const grounds = [...spots, ...photo.flat()];
+    const titleGrounds = [...spots, ...photo.slice(0, 9).flat()];
     const card = (ground: string) => compositeOver(palette.surface, glass.alpha, ground);
 
     it.each(['text', 'muted', 'brand', 'primary', 'danger', 'warning', 'success', 'accent-strong'] as const)('%s on a glass card (>= 4.5)', (name) => {
@@ -200,7 +210,7 @@ describe.each(PALETTE_IDS)('%s palette', (theme) => {
     });
 
     it('text right on the backdrop (page titles) stays readable', () => {
-      for (const ground of grounds) {
+      for (const ground of titleGrounds) {
         expect(contrastRatio(palette.brand, ground)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(palette.muted, ground)).toBeGreaterThanOrEqual(4.5);
       }
@@ -269,5 +279,14 @@ describe('design tokens', () => {
   it('draws the paper grain inline (no file, no network)', () => {
     expect(paperStyle.texture.startsWith('url("data:image/svg+xml,')).toBe(true);
     expect(paperStyle.texture.length).toBeLessThan(700);
+  });
+});
+
+describe('« Glace liquide » background photos', () => {
+  it.each(['glace', 'glace-nuit'] as const)('%s: samples cover the whole photo', (theme) => {
+    const rows = photoCells(theme);
+    expect(rows).toHaveLength(27);
+    for (const row of rows) for (const cell of row) expect(cell).toMatch(/^#[0-9a-f]{6}$/);
+    expect(luminance(rows[13][24]) < 0.2).toBe(paletteMeta[theme].scheme === 'dark');
   });
 });
