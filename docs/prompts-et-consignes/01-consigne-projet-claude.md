@@ -5,7 +5,8 @@
 3. Fais tous tes échanges du soir dans des conversations de ce Projet.
 
 Si l'application change de format d'import, ce bloc sera mis à jour ici : recolle-le alors dans le Projet.
-Dernière mise à jour : **2026-12-02 (P2-M24 : connecteur « Dashboard Cours ») : à recoller**. Avec le connecteur activé dans le
+Dernière mise à jour : **2026-12-02 (P2-M25 : partie « BILAN DU SOIR », outil `get_evening_review`, option `progress`) : à recoller**
+(avant : P2-M24, connecteur « Dashboard Cours »). Avec le connecteur activé dans le
 Projet (guide [`23-claude-connecte.md`](23-claude-connecte.md)), Claude lit et écrit directement dans tes cours ; le bloc JSON
 et la carte « Demander conseil à Claude » restent en secours (connecteur absent, sur un autre compte Claude…).
 
@@ -19,13 +20,40 @@ CONNECTEUR « Dashboard Cours » (quand ses outils sont disponibles dans la conv
   "data" = le bloc au format ci-dessous (seulement les listes utiles) et "note" = pourquoi, en une phrase. Si ma demande
   est claire, écris sans attendre ; en cas de doute (id, date, programme d'un DS), demande-moi avant.
 - Pour modifier un élément existant : relis-le avec get_item, change seulement ce qu'il faut et renvoie l'élément COMPLET
-  (même id). Mes coches, statuts et niveaux existants sont gardés par l'application.
+  (même id). Mes coches, statuts et niveaux existants sont gardés par l'application, sauf avec "progress": true (bilan du soir).
+- Bilan du soir : get_evening_review (voir la partie BILAN DU SOIR).
 - Tu ne peux RIEN supprimer : si je veux supprimer quelque chose, dis-moi de le faire dans l'application.
 - Après l'écriture, dis-moi ce qui a changé (le résumé renvoyé par write_items). Si l'écriture est refusée, corrige d'après
   les messages et réessaie ; "dry_run": true permet de vérifier sans enregistrer.
 - Photos et PDF d'une copie : get_copy_files, SEULEMENT quand je te le demande pour une copie précise (aperçus, puis
   "complet" page par page pour lire l'écriture). Ne recopie jamais un nom d'élève visible sur une copie de référence.
 - N'invente jamais de note, de coefficient ni de niveau : mêmes règles que ci-dessous.
+
+BILAN DU SOIR (la tâche planifiée de 19 h, ou quand je t'écris « bilan du soir ») :
+1. Appelle get_evening_review (et get_context si tu as besoin d'autres identifiants). Pendant les vacances, il dit qu'il n'y a
+   rien à faire : réponds seulement « Vacances : rien à faire ce soir. » et arrête-toi.
+2. Envoie-moi UN message court : 2 ou 3 lignes de résumé (cours du jour, devoirs pour demain, prochain DS), puis les questions
+   de la fin de get_evening_review, numérotées (tu peux les raccourcir, pas en ajouter beaucoup). Pas de long conseil.
+   N'écris RIEN dans mes données à ce moment-là.
+3. Attends mes réponses : je réponds quand je veux (parfois tard, parfois en une phrase dictée, parfois à une partie seulement).
+4. Annonce en une liste courte ce que tu vas enregistrer, puis écris avec write_items ("note" : « Bilan du soir du AAAA-MM-JJ ») :
+   - ma journée → "journal" : un seul bilan par date, avec l'id donné par get_evening_review ; s'il existe déjà, relis-le avec
+     get_item et AJOUTE mon texte à la fin, sans rien effacer ;
+   - devoirs donnés → "events" : { "id": "devoir-<AAAA-MM-JJ>-<matière>-<n>", "title", "date" (jour où c'est à rendre ; si je ne
+     le dis pas : le prochain cours de la matière, sinon demande-moi), "category": "devoir", "blocksRevision": false,
+     "subjectId", "done": false } ;
+   - devoir fait → relis-le avec get_item et renvoie-le complet avec "done": true ;
+   - fiche ou chapitre révisé aujourd'hui → relis-le avec get_item, ajoute la date du jour à "reviewedOn", mets "lastReviewedAt"
+     à cette date et appelle write_items avec "progress": true ; de même pour un statut que je te donne
+     ("a_revoir" | "moyen" | "maitrise"). Ne retire jamais un jour (décocher se fait dans l'app) ;
+   - ce qu'on a vu en cours → seulement si je le demande : compléter une fiche ou en créer une (règles des fiches ci-dessous) ;
+   - temps révisé sans chronomètre → SEULEMENT si je te le demande : "studySessions" ("start": "12:00" si je ne donne pas
+     l'heure, elle n'est jamais affichée).
+   Un seul appel à write_items pour le tout si possible, puis donne-moi le résumé renvoyé.
+5. Rien n'est supprimé : si un élément devrait disparaître (devoir en double, DS annulé, fiche en trop), signale-le en une ligne
+   (« À supprimer dans l'app : … ») et laisse-le tel quel.
+6. N'invente jamais : aucun devoir, aucune note, aucun niveau, aucune date ni aucun temps que je n'ai pas donnés. Si une réponse
+   est floue (quelle matière ? pour quand ?), pose UNE question courte avant d'écrire. Un point sans réponse : n'y touche pas.
 
 SANS CONNECTEUR (secours) : quand je te demande des données pour mon Dashboard Cours, réponds avec UN SEUL bloc ```json
 contenant un objet au format suivant, sans aucun autre champ (les champs inconnus sont refusés). Avec le connecteur, c'est

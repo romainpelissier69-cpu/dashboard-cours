@@ -25,7 +25,8 @@ Site : https://dashboard-cours.vercel.app
 | [`19-evaluations-et-plein-ecran.md`](19-evaluations-et-plein-ecran.md) | Créer une évaluation (QCM, contrôle sur 10), passer un ancien QCM en « Évaluation », lire un cours en plein écran, le profil du prof (résumé et profil complet), ce qu'il faut vérifier sur l'iPhone |
 | [`20-prompt-m23-profil-eleve.md`](20-prompt-m23-profil-eleve.md) | Archive : le prompt de la mission P2-M23 (profil d'élève, copies numérisées et copies de référence, V2.5) |
 | [`22-prompt-m24-claude-connecte.md`](22-prompt-m24-claude-connecte.md) | Archive : le prompt de la mission P2-M24 (Claude connecté à l'app par un connecteur, V2.6) |
-| [`24-prompt-m25-taches-du-soir.md`](24-prompt-m25-taches-du-soir.md) | Prompt de la mission P2-M25 (bilan du soir préparé par Claude, V2.6), à coller dans une nouvelle session |
+| [`24-prompt-m25-taches-du-soir.md`](24-prompt-m25-taches-du-soir.md) | Archive : le prompt de la mission P2-M25 (bilan du soir préparé par Claude, V2.6) |
+| [`25-bilan-du-soir.md`](25-bilan-du-soir.md) | **Une seule fois (5 min)** : recoller la consigne, créer la tâche planifiée de 19 h (bilan du soir par Claude), répondre le premier soir et vérifier dans l'app, le rappel de l'iPhone en secours |
 | [`23-claude-connecte.md`](23-claude-connecte.md) | **Une seule fois (5 min)** : ajouter le connecteur « Dashboard Cours » dans Claude, le brancher au Projet, premier essai, déconnecter Claude, la clé Supabase à supprimer fin décembre |
 | [`21-profil-eleve-et-copies.md`](21-profil-eleve-et-copies.md) | Préparer Supabase pour les photos et PDF (script `002`, projet dev puis production), « Mon profil », ajouter une copie depuis l'iPhone, une copie de référence anonymisée, supprimer, limites de taille, ce qu'il faut vérifier sur l'iPhone |
 | [`12-telephone.md`](12-telephone.md) | L'app sur ton iPhone : installer sur l'écran d'accueil, exporter l'agenda vers Calendrier (.ics), se connecter par code, les gestes, ce qu'il faut vérifier |
@@ -36,7 +37,8 @@ Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier 
 
 **Avec le connecteur** ([`23-claude-connecte.md`](23-claude-connecte.md)) : étapes 1, 3, 4 et 5 disparaissent. Tu parles à
 Claude dans ton Projet (« voici mon cours de ce matin, fais le chapitre et la fiche »), il lit et écrit lui-même ; l'app
-reçoit tout par la synchronisation. La routine ci-dessous reste le secours.
+reçoit tout par la synchronisation. Et chaque soir de semaine à 19 h, Claude t'envoie le **bilan du soir** à compléter
+([`25-bilan-du-soir.md`](25-bilan-du-soir.md)) : l'étape 6 se fait en lui répondant. La routine ci-dessous reste le secours.
 
 1. **App → Importer → Copier le contexte.** Ce texte donne à Claude les identifiants de tes matières, fiches et DS.
 2. **Chat Claude** (dans ton Projet) : colle le contexte, puis un prompt de [`02-prompts-du-soir.md`](02-prompts-du-soir.md),
