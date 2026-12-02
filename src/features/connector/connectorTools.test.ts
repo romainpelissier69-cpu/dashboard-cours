@@ -1,0 +1,259 @@
+// @vitest-environment node
+// The tools of the Claude connector on a real Postgres dressed like Supabase (PGlite, scripts 001, 002, 003):
+// two accounts, each call with the user's own rights (P2-M24 acceptance criteria: a change written by Claude
+// lands in the account's document, never in another account; an invalid write is refused with a clear message;
+// nothing can be deleted; a revision conflict is retried on the newest document).
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { PGlite } from '@electric-sql/pglite';
+import { addUser, asUser, createPgliteConnectorStore, createPgliteFiles, createSupabaseLikeDb } from '../../test/pgliteSupabase';
+import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
+import { toCloudData } from '../account/cloudSync';
+import { SCHEMA_VERSION } from '../../store/migrations';
+import type { AppData } from '../../store/data';
+import { callTool, StoreError, TOOLS, type ConnectorStore, type ToolResult } from './connectorTools';
+
+const A = '00000000-0000-4000-8000-00000000000a';
+const B = '00000000-0000-4000-8000-00000000000b';
+const NOW = new Date('2026-12-02T18:00:00Z');
+
+let db: PGlite;
+
+async function saveAs(userId: string, data: AppData, expected: number | null = null, version = SCHEMA_VERSION) {
+  await asUser(db, userId, (tx) => tx.query('select public.save_document($1, $2, $3)', [expected, version, JSON.stringify(toCloudData(data))]));
+}
+
+async function docOf(userId: string) {
+  const { rows } = await db.query<{ revision: string | number; data: AppData; schema_version: number }>('select revision, data, schema_version from public.app_documents where user_id = $1', [userId]);
+  return rows[0] ? { ...rows[0], revision: Number(rows[0].revision) } : null;
+}
+
+async function changesOf(userId: string) {
+  return (await db.query<Record<string, unknown>>('select summary, note, client_id, revision_before, revision_after from public.claude_changes where user_id = $1 order by id', [userId])).rows;
+}
+
+const textOf = (result: ToolResult) => result.content.map((c) => (c.type === 'text' ? c.text : `[${c.type}]`)).join('\n');
+
+const dataA = makeData({
+  subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths', coef: 16 })],
+  chapters: [makeChapter({ id: 'ch-asie', title: 'Asie', status: 'moyen', level: 2, reviewedOn: ['2026-11-30'] })],
+  fiches: [makeFiche({ id: 'japon', title: 'Japon', contentMd: 'Avant', status: 'maitrise', reviewedOn: ['2026-12-01'], lastReviewedAt: '2026-12-01' })],
+  deadlines: [makeDeadline({ id: 'ds-histoire', date: '2026-12-10', chapterIds: ['ch-asie'] })],
+  copies: [
+    makeCopy({
+      id: 'copie-ds1',
+      analysisMd: 'Bonne intro',
+      files: [
+        { path: 'c-ds1/p1.jpg', name: 'page 1.jpg', type: 'image/jpeg', size: 120_000, thumb: true },
+        { path: 'c-ds1/sujet.pdf', name: 'sujet.pdf', type: 'application/pdf', size: 300_000 },
+      ],
+    }),
+  ],
+});
+const dataB = makeData({ subjects: [makeSubject({ id: 'svt', name: 'SVT secret de B' })], fiches: [makeFiche({ id: 'fiche-b', subjectId: 'svt', title: 'Secret de B' })] });
+
+describe('Claude connector tools (P2-M24)', () => {
+  beforeAll(async () => {
+    db = await createSupabaseLikeDb();
+  }, 30_000);
+
+  beforeEach(async () => {
+    await db.exec('delete from public.claude_changes; truncate public.app_document_history, public.app_documents; delete from storage.objects; delete from auth.users;');
+    await addUser(db, A, 'a@example.test');
+    await addUser(db, B, 'b@example.test');
+    await saveAs(A, dataA);
+    await saveAs(B, dataB);
+  });
+
+  it('lists read-only tools and one write tool, with the hints Claude expects', () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(['get_context', 'get_activity_report', 'list_items', 'get_item', 'get_deadlines', 'get_study_time', 'get_copy_files', 'write_items']);
+    for (const tool of TOOLS) {
+      expect(tool.name.length).toBeLessThanOrEqual(64);
+      expect(tool.annotations.title).toBeTruthy();
+      expect(tool.annotations.readOnlyHint).toBe(tool.name !== 'write_items');
+      expect(tool.annotations.destructiveHint).toBe(tool.name === 'write_items');
+    }
+  });
+
+  it('reads the context, the report, the deadlines and one item of the signed-in account only', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    const context = textOf(await callTool('get_context', {}, store, NOW));
+    expect(context).toContain('- japon : Japon');
+    expect(context).not.toContain('Secret de B');
+    expect(textOf(await callTool('get_activity_report', {}, store, NOW))).toContain('Mes révisions des 14 derniers jours');
+    expect(textOf(await callTool('get_deadlines', {}, store, NOW))).toContain('ds-histoire : DS « DS n°2 » (Histoire), J-8 (2026-12-10)');
+    expect(textOf(await callTool('get_study_time', {}, store, NOW))).toContain('aucun temps chronométré');
+    expect(textOf(await callTool('list_items', { collection: 'fiches' }, store, NOW))).toBe('- japon : Japon (Histoire, cours du 2026-11-17, maîtrisée)');
+    const fiche = await callTool('get_item', { collection: 'fiches', id: 'japon' }, store, NOW);
+    expect(JSON.parse(textOf(fiche))).toEqual({ fiches: [dataA.fiches[0]] });
+    // B's ids do not exist for A.
+    const other = await callTool('get_item', { collection: 'fiches', id: 'fiche-b' }, store, NOW);
+    expect(other.isError).toBe(true);
+    expect(textOf(other)).toContain('Aucun élément « fiche-b »');
+  });
+
+  it('gives a copy without the paths of its files, listed apart by number', async () => {
+    const result = textOf(await callTool('get_item', { collection: 'copies', id: 'copie-ds1' }, createPgliteConnectorStore(db, A), NOW));
+    expect(result).not.toContain('c-ds1/');
+    expect(result).toContain('1. page 1.jpg (photo, 117 Ko)');
+    expect(result).toContain('2. sujet.pdf (PDF, 293 Ko)');
+    expect(JSON.parse(result.slice(0, result.indexOf('\n\nFichiers'))).copies[0]).not.toHaveProperty('files');
+  });
+
+  it('writes a change into the account, keeps the progress, logs it, and the next read sees it', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    const fiche = { ...dataA.fiches[0]!, contentMd: 'Avant\n\nAjout de Claude', status: 'a_revoir', reviewedOn: [] };
+    const deadline = makeDeadline({ id: 'ds-maths', subjectId: 'maths', title: 'DS de maths', date: '2026-12-15' });
+    const result = await callTool('write_items', { data: { fiches: [fiche], deadlines: [deadline] }, note: 'Phrase demandée par Romain' }, store, NOW);
+    expect(result.isError).toBeUndefined();
+    expect(textOf(result)).toContain('Enregistré : 1 fiche mise à jour, 1 échéance ajoutée.');
+    const doc = await docOf(A);
+    expect(doc!.revision).toBe(2);
+    expect(doc!.schema_version).toBe(SCHEMA_VERSION);
+    const saved = doc!.data.fiches.find((f) => f.id === 'japon')!;
+    expect(saved.contentMd).toBe('Avant\n\nAjout de Claude');
+    // keepProgress: Claude's status and empty days do not overwrite Romain's progress.
+    expect(saved.status).toBe('maitrise');
+    expect(saved.reviewedOn).toEqual(['2026-12-01']);
+    expect(doc!.data.deadlines.map((d) => d.id)).toEqual(['ds-histoire', 'ds-maths']);
+    expect(await changesOf(A)).toEqual([
+      { summary: '1 fiche mise à jour, 1 échéance ajoutée', note: 'Phrase demandée par Romain', client_id: 'claude-test', revision_before: 1, revision_after: 2 },
+    ]);
+    expect(textOf(await callTool('get_item', { collection: 'fiches', id: 'japon' }, store, NOW))).toContain('Ajout de Claude');
+    // B is untouched.
+    expect((await docOf(B))!.revision).toBe(1);
+    expect(await changesOf(B)).toEqual([]);
+  });
+
+  it('never writes into another account: B’s write lands in B’s document only', async () => {
+    const result = await callTool('write_items', { data: { subjects: [makeSubject({ id: 'svt', name: 'SVT modifiée' })] } }, createPgliteConnectorStore(db, B), NOW);
+    expect(textOf(result)).toContain('1 matière mise à jour');
+    expect((await docOf(A))!.revision).toBe(1);
+    expect((await docOf(A))!.data.subjects.map((s) => s.name)).toEqual(['Histoire', 'Maths']);
+    expect((await docOf(B))!.data.subjects[0]!.name).toBe('SVT modifiée');
+  });
+
+  it('refuses an invalid write with the messages of the import screen, and saves nothing', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    const bad = await callTool('write_items', { data: { fiches: [{ ...dataA.fiches[0], courseDate: '2026-02-30', couleur: 'rouge' }] } }, store, NOW);
+    expect(bad.isError).toBe(true);
+    expect(textOf(bad)).toContain('Écriture refusée, rien n’a été enregistré');
+    expect(textOf(bad)).toContain('Fiche n°1 « Japon »');
+    const broken = await callTool('write_items', { data: { fiches: [makeFiche({ id: 'neuve', subjectId: 'physique' })] } }, store, NOW);
+    expect(textOf(broken)).toContain('Lien cassé : Fiche « Asie-Pacifique » : matière « physique » introuvable');
+    const settings = await callTool('write_items', { data: { settings: { ...makeData().settings } } }, store, NOW);
+    expect(textOf(settings)).toContain('Paramètres : ils se modifient seulement dans l’app');
+    const files = await callTool('write_items', { data: { copies: [{ ...makeCopy({ id: 'copie-ds1' }), files: [] }] } }, store, NOW);
+    expect(textOf(files)).toContain('les fichiers ("files") et "anonymized" se gèrent seulement dans l’app');
+    const empty = await callTool('write_items', { data: 'pas du json' }, store, NOW);
+    expect(textOf(empty)).toContain('n’est pas un JSON valide');
+    expect((await docOf(A))!.revision).toBe(1);
+    expect(await changesOf(A)).toEqual([]);
+  });
+
+  it('cannot delete anything: a shorter list or an empty one leaves every item in place', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    const result = await callTool('write_items', { data: { fiches: [], chapters: [], copies: [] } }, store, NOW);
+    expect(textOf(result)).toBe('Rien à enregistrer : les données du compte sont déjà ainsi.');
+    const doc = await docOf(A);
+    expect(doc!.revision).toBe(1);
+    expect(doc!.data.fiches).toHaveLength(1);
+    // A copy updated by Claude keeps its files (analysis written by Claude).
+    await callTool('write_items', { data: { copies: [makeCopy({ id: 'copie-ds1', analysisMd: 'Analyse de Claude' })] } }, store, NOW);
+    const copy = (await docOf(A))!.data.copies[0]!;
+    expect(copy.analysisMd).toBe('Analyse de Claude');
+    expect(copy.files).toHaveLength(2);
+  });
+
+  it('shows a dry run without saving it', async () => {
+    const result = await callTool('write_items', { data: { fiches: [makeFiche({ id: 'neuve', title: 'Chine' })] }, dry_run: true }, createPgliteConnectorStore(db, A), NOW);
+    expect(textOf(result)).toBe('Essai (rien n’est enregistré) : 1 fiche ajoutée.\n- fiche ajoutée : neuve « Chine »');
+    expect((await docOf(A))!.revision).toBe(1);
+  });
+
+  it('writes again on the newest document when the app saved in between (revision conflict)', async () => {
+    const base = createPgliteConnectorStore(db, A);
+    let raced = false;
+    const racing: ConnectorStore = {
+      ...base,
+      async saveDocument(expected, version, data) {
+        if (!raced) {
+          raced = true; // The app saves a new chapter just before Claude's write.
+          await saveAs(A, { ...dataA, chapters: [...dataA.chapters, makeChapter({ id: 'ch-app', title: 'Écrit par l’app' })] }, 1);
+        }
+        return base.saveDocument(expected, version, data);
+      },
+    };
+    const result = await callTool('write_items', { data: { fiches: [{ ...dataA.fiches[0]!, title: 'Japon (Claude)' }] } }, racing, NOW);
+    expect(textOf(result)).toContain('Enregistré : 1 fiche mise à jour');
+    const doc = await docOf(A);
+    expect(doc!.revision).toBe(3);
+    expect(doc!.data.chapters.map((c) => c.id)).toEqual(['ch-asie', 'ch-app']);
+    expect(doc!.data.fiches[0]!.title).toBe('Japon (Claude)');
+    expect(await changesOf(A)).toEqual([expect.objectContaining({ revision_before: 2, revision_after: 3 })]);
+  });
+
+  it('gives up after three conflicts without overwriting anything', async () => {
+    const base = createPgliteConnectorStore(db, A);
+    const busy: ConnectorStore = { ...base, saveDocument: async () => Promise.reject(new StoreError('conflict', 'x')) };
+    const result = await callTool('write_items', { data: { fiches: [makeFiche({ id: 'neuve' })] } }, busy, NOW);
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('Rien n’est écrit : réessaie');
+  });
+
+  it('refuses to write over a document saved by a newer version of the app (redeploy the connector)', async () => {
+    await db.query('update public.app_documents set schema_version = $1 where user_id = $2', [SCHEMA_VERSION + 1, A]);
+    const store = createPgliteConnectorStore(db, A);
+    const result = await callTool('write_items', { data: { fiches: [makeFiche({ id: 'neuve' })] } }, store, NOW);
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('il faut redéployer le connecteur');
+    expect(textOf(await callTool('get_context', {}, store, NOW))).toContain('redéployer le connecteur');
+  });
+
+  it('says so when the account has no document yet', async () => {
+    await db.query('delete from public.app_documents where user_id = $1', [A]);
+    const result = await callTool('get_context', {}, createPgliteConnectorStore(db, A), NOW);
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('Le compte en ligne de Romain est encore vide');
+  });
+
+  it('logs nothing with a token that is not an OAuth client’s, but the write itself is kept', async () => {
+    const result = await callTool('write_items', { data: { fiches: [makeFiche({ id: 'neuve' })] } }, createPgliteConnectorStore(db, A, null), NOW);
+    expect(textOf(result)).toContain('Le journal de l’app n’a pas pu noter ce changement');
+    expect((await docOf(A))!.revision).toBe(2);
+    expect(await changesOf(A)).toEqual([]);
+  });
+
+  it('sends the images of a copy on demand, previews or one file in full size, PDF as an embedded file', async () => {
+    const files = createPgliteFiles(db, { id: A, email: 'a@example.test' });
+    await files.upload('c-ds1/p1.jpg', new Blob([new Uint8Array(10)], { type: 'image/jpeg' }), 'image/jpeg');
+    await files.upload('c-ds1/p1.thumb.jpg', new Blob([new Uint8Array(5)], { type: 'image/jpeg' }), 'image/jpeg');
+    await files.upload('c-ds1/sujet.pdf', new Blob([new Uint8Array(20)], { type: 'application/pdf' }), 'application/pdf');
+    const store = createPgliteConnectorStore(db, A);
+
+    const previews = await callTool('get_copy_files', { copy_id: 'copie-ds1' }, store, NOW);
+    expect(previews.content.map((c) => c.type)).toEqual(['text', 'text', 'image', 'text', 'text']);
+    expect(textOf(previews)).toContain('Fichier 1. page 1.jpg (photo, 117 Ko) — aperçu');
+    expect(textOf(previews)).toContain('Fichier 2 : PDF sans aperçu ; demande-le avec size « complet ».');
+
+    const full = await callTool('get_copy_files', { copy_id: 'copie-ds1', files: [1, 2], size: 'complet' }, store, NOW);
+    expect(full.content.filter((c) => c.type === 'image')).toEqual([{ type: 'image', data: expect.any(String), mimeType: 'image/jpeg' }]);
+    expect(textOf(full)).toContain('1 autre fichier demandé');
+
+    const pdf = await callTool('get_copy_files', { copy_id: 'copie-ds1', files: [2], size: 'complet' }, store, NOW);
+    expect(pdf.content.find((c) => c.type === 'resource')).toEqual({
+      type: 'resource',
+      resource: { uri: 'dashboard-cours://copies/copie-ds1/2', mimeType: 'application/pdf', blob: expect.any(String) },
+    });
+
+    // B never reads A's files, even with A's paths: the copy is not in B's data, and storage rules refuse the read.
+    expect(textOf(await callTool('get_copy_files', { copy_id: 'copie-ds1' }, createPgliteConnectorStore(db, B), NOW))).toContain('introuvable');
+    expect(await createPgliteConnectorStore(db, B).readFile('c-ds1/p1.jpg')).toBeNull();
+  });
+
+  it('answers unknown tools and arguments with an error result, never an exception', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    expect((await callTool('delete_items', {}, store, NOW)).isError).toBe(true);
+    expect(textOf(await callTool('list_items', { collection: 'settings' }, store, NOW))).toContain('Collection inconnue');
+    expect(textOf(await callTool('get_copy_files', { copy_id: 'copie-ds1', files: [9] }, store, NOW))).toContain('Numéros de fichiers invalides');
+  });
+});
