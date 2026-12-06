@@ -5,9 +5,7 @@ Il est **désactivé par défaut** et n'apparaît nulle part tant que tu ne l'as
 
 ## 1. Après le merge (une seule fois)
 
-1. **Claude redéploie le connecteur** (dev puis production) juste après le merge : les données passent au format 14 et le
-   connecteur resté au format 13 refuserait de lire ton compte (bilan du soir compris). Demande-le dans la session :
-   « redéploie le connecteur ».
+1. ~~Redéployer le connecteur~~ : **fait par Claude le 2026-12-02**, juste après le merge (dev puis production, format 14).
 2. **Recolle la consigne du Projet** « Cours - App » ([`01-consigne-projet-claude.md`](01-consigne-projet-claude.md)) : une ligne
    ajoutée dit à Claude de ne jamais produire ces données.
 3. Sur ton iPhone ou ton PC : **Paramètres → Cycle et suivi** (en bas de la page) → coche **« Afficher l'onglet »**.

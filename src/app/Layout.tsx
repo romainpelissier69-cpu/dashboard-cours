@@ -190,7 +190,7 @@ export function Layout() {
       </button>
       <Sidebar pathname={pathname} items={items} />
       <main id={MAIN_ID} tabIndex={-1} className="pb-bottom-nav px-safe min-w-0 flex-1 pt-[max(1.25rem,env(safe-area-inset-top))] focus:outline-none md:pb-12 md:pt-10">
-        <div className="mx-auto max-w-[112rem]">
+        <div className="mx-auto w-full">
           <div className="mb-5 flex items-center justify-between md:hidden">
             <Link to="/" className="flex items-center gap-2.5 rounded-control">
               <LogoMark size="h-8 w-8" />

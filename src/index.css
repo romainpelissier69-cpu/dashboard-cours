@@ -173,10 +173,11 @@
     padding-left: max(1rem, env(safe-area-inset-left));
     padding-right: max(1rem, env(safe-area-inset-right));
   }
+  /* Computer: the content fills almost all the width next to the navigation (Romain, 2026-12-06). */
   @media (min-width: 768px) {
     .px-safe {
-      padding-left: 2.5rem;
-      padding-right: 2.5rem;
+      padding-left: 1rem;
+      padding-right: 1rem;
     }
   }
 
