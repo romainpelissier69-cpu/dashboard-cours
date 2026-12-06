@@ -14,6 +14,7 @@ import { decodeTarget, sessionTargetLabel, STUDY_TYPE_LABELS } from './study';
 import { TargetSelect } from './TargetSelect';
 import { elapsedMs, formatClock, isRunning, type TimerState } from './timer';
 import { pauseStudy, resumeStudy, startStudy } from './timerActions';
+import { ArtIcon } from '../../ui/ArtIcon';
 import { useNow, useStudyTimer } from './useStudyTimer';
 import { useStopTimer } from './useStopTimer';
 
@@ -54,15 +55,15 @@ function RunningTimer({ timer }: { timer: TimerState }) {
         </div>
         <div className="grid grid-cols-2 gap-2">
           {running ? (
-            <Button className="min-h-[52px] text-base" onClick={pauseStudy}>
+            <Button round className="min-h-[52px] text-base" onClick={pauseStudy}>
               <Pause size={18} aria-hidden="true" /> Pause
             </Button>
           ) : (
-            <Button className="min-h-[52px] text-base" onClick={resumeStudy}>
+            <Button round className="min-h-[52px] text-base" onClick={resumeStudy}>
               <Play size={18} aria-hidden="true" /> Reprendre
             </Button>
           )}
-          <Button variant="secondary" className="min-h-[52px] text-base" onClick={stop}>
+          <Button round variant="secondary" className="min-h-[52px] text-base" onClick={stop}>
             <Square size={16} aria-hidden="true" /> Arrêter
           </Button>
         </div>
@@ -73,6 +74,7 @@ function RunningTimer({ timer }: { timer: TimerState }) {
 }
 
 function StartTimer() {
+  const theme = useTheme();
   const subjects = sortSubjects(useAppStore((s) => s.subjects));
   const [subjectId, setSubjectId] = useState<string>();
   const [target, setTarget] = useState('');
@@ -92,8 +94,9 @@ function StartTimer() {
                 setTarget('');
               }}
               className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
-                s.id === subjectId ? 'border-primary/50 bg-primary-soft text-primary' : 'border-border bg-surface-raised text-text hover:bg-surface-sunken'
+                s.id === subjectId ? 'border-primary text-text ring-2 ring-primary/40' : 'border-border bg-surface-raised text-text hover:bg-surface-sunken'
               }`}
+              style={s.id === subjectId ? { backgroundColor: subjectDisplay(s.color, theme).soft } : undefined}
             >
               <SubjectDot subject={s} />
               {s.name}
@@ -133,7 +136,8 @@ export function TimerCard({ className = '' }: { className?: string }) {
   return (
     <Card className={className} aria-labelledby="timer-title">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 id="timer-title" className="text-heading text-brand">
+        <h2 id="timer-title" className="flex items-center gap-2 text-heading text-brand">
+          <ArtIcon name="chrono" />
           Chronomètre
         </h2>
         <Button variant="ghost" className="min-h-[44px] px-2.5" onClick={() => setManual(true)}>

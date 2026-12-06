@@ -5,8 +5,8 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Pop } from '../../ui/Pop';
 import { ProgressBar } from '../../ui/ProgressBar';
-import { useTheme } from '../../ui/useTheme';
-import { subjectDisplay } from '../../lib/color';
+import { SubjectChip } from '../../ui/SubjectChip';
+import { subjectWash, useSubjectDisplay } from '../../ui/subjectStyle';
 import { formatLongDate } from '../../lib/dates';
 import type { Chapter, Deadline, Fiche, Subject } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
@@ -60,7 +60,7 @@ export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, 
   const past = remaining.days < 0;
   const readiness = deadlineReadiness(deadline, fiches, chapters);
   const byChapters = readiness.unit === 'chapitre';
-  const color = subjectDisplay(subject?.color, useTheme()).color;
+  const display = useSubjectDisplay(subject?.color);
 
   return (
     <article
@@ -69,6 +69,7 @@ export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, 
           ? 'border-accent-strong/30 bg-accent/60 hover:border-accent-strong/50'
           : 'border-border hover:border-border-strong/40'
       } ${past ? 'opacity-70' : ''}`}
+      style={{ backgroundImage: subjectWash(display.soft) }}
       aria-label={`${deadline.title}, ${remaining.label}`}
     >
       <CountdownTile date={deadline.date} today={today} />
@@ -78,17 +79,15 @@ export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, 
           <Badge tone="primary">{DEADLINE_TYPE_LABELS[deadline.type]}</Badge>
           {deadline.weight === 3 && <Badge tone="danger">{WEIGHT_LABELS[3]}</Badge>}
         </div>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted">
           {subject ? (
-            <Link to={`/matieres/${subject.id}`} className="font-medium text-text hover:underline">
-              {subject.name}
+            <Link to={`/matieres/${subject.id}`} className="min-w-0 max-w-full rounded-full hover:underline">
+              <SubjectChip color={subject.color}>{subject.name}</SubjectChip>
             </Link>
           ) : (
-            'Matière inconnue'
+            <SubjectChip color={undefined}>Matière inconnue</SubjectChip>
           )}
-          <span aria-hidden="true">·</span>
-          {formatLongDate(deadline.date)}
+          <span>{formatLongDate(deadline.date)}</span>
           {timing && ` · ${timing}`}
         </p>
         <p className="mt-1 text-caption text-muted">
@@ -100,6 +99,7 @@ export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, 
               className="h-1.5 flex-1"
               value={readiness.ratio}
               tone={readiness.ratio === 1 ? 'success' : 'primary'}
+              color={readiness.ratio === 1 ? undefined : display.color}
               label={`Préparation de ${deadline.title}`}
               delay={0.3}
             />

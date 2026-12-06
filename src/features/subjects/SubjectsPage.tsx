@@ -11,6 +11,9 @@ import { indexedItemVariants } from '../../ui/motion';
 import { PageHeader } from '../../ui/PageHeader';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
+import { paletteScheme } from '../../ui/tokens';
+import { subjectArtKey, subjectIcon } from '../../lib/subjectIcon';
+import { hasPhotoArt, subjectArt } from '../../ui/subjectArt';
 import { useAppStore } from '../../store/useAppStore';
 import { countByStatus } from '../fiches/fiches';
 import { StatusBar, StatusRing } from '../fiches/StatusChart';
@@ -102,13 +105,17 @@ export function SubjectsPage() {
                   className="surface-card fx-spotlight fx-lift group flex flex-col gap-3 rounded-card border border-border p-4 hover:border-primary/40"
                 >
                   <span className="flex items-center gap-3">
-                    <span
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.8rem] text-sm font-extrabold"
-                      style={{ backgroundColor: display.soft, color: theme === 'dark' ? display.color : 'rgb(var(--c-brand))' }}
-                      aria-hidden="true"
-                    >
-                      {subject.name.slice(0, 2)}
-                    </span>
+                    {hasPhotoArt(theme) && subjectArtKey(subject.name) ? (
+                      <img src={subjectArt[subjectArtKey(subject.name)!]} alt="" width={44} height={44} className="h-11 w-11 shrink-0 drop-shadow-[0_6px_14px_rgba(40,90,255,0.35)]" />
+                    ) : (
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.8rem] text-sm font-extrabold"
+                        style={{ backgroundColor: display.soft, color: paletteScheme(theme) === 'dark' ? display.color : 'rgb(var(--c-brand))' }}
+                        aria-hidden="true"
+                      >
+                        <SubjectGlyph name={subject.name} />
+                      </span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold text-brand">{subject.name}</span>
                       <span className="block text-caption text-muted">
@@ -127,4 +134,10 @@ export function SubjectsPage() {
       )}
     </>
   );
+}
+
+/** Icon of the subject (by keywords), or its first two letters. */
+function SubjectGlyph({ name }: { name: string }) {
+  const Icon = subjectIcon(name);
+  return Icon ? <Icon size={19} strokeWidth={2.25} aria-hidden="true" /> : <>{name.slice(0, 2)}</>;
 }

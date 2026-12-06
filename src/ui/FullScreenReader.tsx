@@ -1,9 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from './Button';
 import { APP_NAME } from './PageHeader';
-import { ThemeToggle } from './ThemeToggle';
+import { AppearanceButton, AppearancePanelHost } from './Appearance';
 import type { ReaderState } from './readerReturn';
 
 type Props = {
@@ -52,13 +51,13 @@ export function FullScreenReader({ title, subtitle, fallback, children }: Props)
     <div className="min-h-screen bg-background">
       <div className="sticky top-0 z-20 border-b border-border bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="px-safe mx-auto flex max-w-5xl items-center gap-2 py-2">
-          <Button variant="ghost" onClick={goBack} className="min-h-11 shrink-0">
+          <button type="button" onClick={goBack} className="back-button min-h-11 shrink-0">
             <ArrowLeft size={18} aria-hidden="true" /> Retour
-          </Button>
+          </button>
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-muted" aria-hidden="true">
             {title}
           </span>
-          <ThemeToggle className="h-11 w-11 shrink-0 justify-center" />
+          <AppearanceButton className="h-11 w-11 shrink-0 justify-center" />
         </div>
       </div>
       <main id="lecture" tabIndex={-1} className="px-safe mx-auto max-w-5xl pb-[max(3rem,env(safe-area-inset-bottom))] pt-6 focus:outline-none md:pt-10">
@@ -68,6 +67,7 @@ export function FullScreenReader({ title, subtitle, fallback, children }: Props)
         </header>
         {children}
       </main>
+      <AppearancePanelHost />
     </div>
   );
 }

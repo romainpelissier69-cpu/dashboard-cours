@@ -95,7 +95,12 @@ export function StudyWeekCard({ today, className = '' }: { today: string; classN
                       </span>
                       <span className="shrink-0 font-semibold tabular-nums">{formatDuration(minutes)}</span>
                     </div>
-                    <ProgressBar className="mt-1 h-1.5" value={maxSubject > 0 ? minutes / maxSubject : 0} label={`${subject?.name ?? 'Matière'} : ${formatDuration(minutes)}`} />
+                    <ProgressBar
+                      className="mt-1 h-1.5"
+                      value={maxSubject > 0 ? minutes / maxSubject : 0}
+                      label={`${subject?.name ?? 'Matière'} : ${formatDuration(minutes)}`}
+                      color={subjectDisplay(subject?.color, theme).color}
+                    />
                   </li>
                 );
               })}

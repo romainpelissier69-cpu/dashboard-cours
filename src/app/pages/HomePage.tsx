@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { ArrowRight, CalendarClock, CheckCircle2, ListChecks } from 'lucide-react';
 import { AnimatedNumber } from '../../ui/AnimatedNumber';
 import { Badge } from '../../ui/Badge';
+import { ArtIcon } from '../../ui/ArtIcon';
 import { Card } from '../../ui/Card';
 import { APP_NAME } from '../../ui/PageHeader';
 import { Pop } from '../../ui/Pop';
@@ -74,7 +75,7 @@ function FirstSteps() {
 
 function StatTile({ value, unit, label, detail, prefix }: { value: number | null; unit?: string; label: string; detail: string; prefix?: string }) {
   return (
-    <div className="min-w-0 rounded-[1rem] border border-white/10 bg-white/[0.06] px-3 py-3 sm:px-4 sm:py-4">
+    <div className="stat-tile min-w-0 rounded-[1rem] border border-white/10 bg-white/[0.06] px-3 py-3 sm:px-4 sm:py-4">
       <p className="text-overline uppercase text-muted">{label}</p>
       <p className="mt-1 flex items-baseline gap-1 text-[1.75rem] font-extrabold leading-none tracking-tight text-brand sm:text-[2.25rem]">
         {value === null ? (
@@ -100,11 +101,13 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
     <motion.section
       variants={itemVariants}
       aria-labelledby="today-title"
-      className="theme-dark-island relative mb-6 overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-hero px-5 pb-5 pt-6 shadow-pop sm:px-8 sm:pb-7 sm:pt-8"
+      className="hero-banner theme-dark-island relative mb-6 overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-hero px-5 pb-5 pt-6 shadow-pop sm:px-8 sm:pb-7 sm:pt-8"
     >
-      <div className="pointer-events-none absolute -right-10 -top-6 hidden h-[115%] opacity-90 sm:block" aria-hidden="true">
+      <div className="pointer-events-none absolute -right-10 -top-6 hidden h-[115%] opacity-90 sm:block lg:hidden" aria-hidden="true">
         <HeroArt />
       </div>
+      {/* Wide screens: the statistics sit to the right of the title, as in the « Glace liquide » mock-up. */}
+      <div className="relative lg:flex lg:items-center lg:justify-between lg:gap-8">
       <div className="relative">
         <p className="text-sm font-semibold text-primary">{greetingFor(new Date().getHours())}</p>
         <h1 id="today-title" className="text-gradient mt-1 text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-display sm:text-[3rem]">
@@ -112,7 +115,7 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
         </h1>
         <p className="mt-2 text-sm text-muted">{capitalizeFirst(formatLongDate(today))}</p>
       </div>
-      <div className="relative mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:max-w-2xl sm:gap-3">
+      <div className="relative mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:max-w-2xl sm:gap-3 lg:mt-0 lg:w-[36rem] lg:max-w-none lg:shrink-0">
         <StatTile
           label="Révisées"
           value={stats.reviewedToday}
@@ -125,6 +128,7 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
           detail={next ? next.title : 'aucune à venir'}
         />
         <StatTile label="À revoir" value={stats.fichesToReview} unit={stats.fichesToReview > 1 ? 'fiches' : 'fiche'} detail={`sur ${totalFiches}`} />
+      </div>
       </div>
     </motion.section>
   );
@@ -155,9 +159,11 @@ export function HomePage() {
 
       {data.subjects.length === 0 && <FirstSteps />}
 
-      {data.subjects.length > 0 && <TimerCard className="mb-6" />}
-
-      <HomeworkCard today={today} />
+      {/* Wide screens: chronomètre and devoirs side by side (the homework card hides itself when empty). */}
+      <div className="mb-6 grid items-stretch gap-6 empty:hidden lg:grid-cols-[3fr_2fr] [&>*]:!mb-0 lg:[&>:only-child]:col-span-2">
+        {data.subjects.length > 0 && <TimerCard />}
+        <HomeworkCard today={today} />
+      </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <Card flush aria-labelledby="today-tasks-title">
@@ -235,7 +241,8 @@ export function HomePage() {
 
         <Card flush aria-labelledby="upcoming-title">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-5">
-            <h2 id="upcoming-title" className="text-heading text-brand">
+            <h2 id="upcoming-title" className="flex items-center gap-2 text-heading text-brand">
+              <ArtIcon name="calendrier" size={26} />
               Prochaines échéances
             </h2>
             <Link to="/echeances" className="fx-icon inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">

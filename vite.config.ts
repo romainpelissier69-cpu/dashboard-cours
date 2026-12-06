@@ -73,7 +73,7 @@ export default defineConfig({
       },
       workbox: {
         // woff2: the self-hosted font must work offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,woff2}'],
       },
     }),
   ],
