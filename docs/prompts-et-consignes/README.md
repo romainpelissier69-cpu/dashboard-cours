@@ -3,6 +3,8 @@
 Tout ce qu'il faut pour utiliser le Dashboard Cours au quotidien avec le chat Claude, à copier-coller.
 Site : https://dashboard-cours.vercel.app
 
+**Lancer une mission** : nouvelle session Claude Code, puis écris `Mission M27 V3.1 : fais la mission 27 du dépôt`. Rien d'autre à coller.
+
 | Fichier | Quand l'utiliser |
 |---|---|
 | [`01-consigne-projet-claude.md`](01-consigne-projet-claude.md) | **Une seule fois** : la consigne à mettre dans les instructions de ton Projet Claude |
@@ -30,6 +32,8 @@ Site : https://dashboard-cours.vercel.app
 | [`27-cycle-et-suivi.md`](27-cycle-et-suivi.md) | **Après le merge de la V2.7** : redéployer le connecteur, recoller la consigne, activer l'onglet privé « Cycle et suivi » (Paramètres), saisir notes, nuits et temps d'écran, le cacher avant de montrer l'app, ce qu'il faut vérifier sur l'iPhone |
 | [`28-prompt-m26-refonte-v3.md`](28-prompt-m26-refonte-v3.md) | Archive : le prompt de la mission P2-M26 (refonte graphique avancée, V3.0) |
 | [`29-palettes-et-styles.md`](29-palettes-et-styles.md) | **V3.0** : choisir une palette et un style (Standard, Verre, Papier), quoi regarder sur l'aperçu et l'iPhone, demander une retouche (`Mission M26 V3.0.1`) |
+| [`30-prompt-m27-nettoyage-v3-1.md`](30-prompt-m27-nettoyage-v3-1.md) | **À lancer en premier** : `Mission M27 V3.1` (programme des DS automatique, recherche, une seule échelle de maîtrise) |
+| [`31-prompt-m28-revisions-v3-2.md`](31-prompt-m28-revisions-v3-2.md) | **À lancer ensuite**, une fois la M27 en ligne : `Mission M28 V3.2` (flashcards, révisions espacées, chronomètre automatique) |
 | [`25-bilan-du-soir.md`](25-bilan-du-soir.md) | **Une seule fois (5 min)** : recoller la consigne, créer la tâche planifiée de 19 h (bilan du soir par Claude), répondre le premier soir et vérifier dans l'app, le rappel de l'iPhone en secours |
 | [`23-claude-connecte.md`](23-claude-connecte.md) | **Une seule fois (5 min)** : ajouter le connecteur « Dashboard Cours » dans Claude, le brancher au Projet, premier essai, déconnecter Claude, la clé Supabase à supprimer fin décembre |
 | [`21-profil-eleve-et-copies.md`](21-profil-eleve-et-copies.md) | Préparer Supabase pour les photos et PDF (script `002`, projet dev puis production), « Mon profil », ajouter une copie depuis l'iPhone, une copie de référence anonymisée, supprimer, limites de taille, ce qu'il faut vérifier sur l'iPhone |
