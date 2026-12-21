@@ -17,6 +17,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 ## Missions : une mission = une session (règle du 2026-11-29, conception §8.6)
 - Chaque mission de la feuille de route (conception §12) se fait dans **sa propre session**, lancée avec un prompt détaillé écrit par Claude dans le chat.
 - **La première ligne du prompt est le titre de session** : `Mission M<n> V<version>` (par exemple `Mission M14 V2.2`). Premier geste : applique ce titre à la session si tu en as le moyen ; sinon écris en une ligne « Titre à appliquer : /rename Mission M14 V2.2 » et continue sans attendre.
+- **« Fais la mission N »** (ou « la prochaine mission ») : le prompt est déjà dans le dépôt, dans `docs/prompts-et-consignes/`, fichier `*prompt-m<N>*.md` (N est le numéro après « m », pas celui du fichier). Lis-le **en entier** et exécute-le comme si je l'avais collé. S'il n'existe pas, si la mission est déjà faite ou si un préalable manque, dis-le en une phrase et arrête-toi.
 - Suis le prompt, puis mets à jour §12 (statut), §16 (journal) et `docs/conception-resume.md`.
 
 ## Données de Romain : ne jamais les perdre (règle permanente, conception §5.5)
