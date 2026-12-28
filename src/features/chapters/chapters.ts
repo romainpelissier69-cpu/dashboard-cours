@@ -49,27 +49,6 @@ export function scopeChapters(deadline: Pick<Deadline, 'chapterIds'>, chapters: 
   return sortChapters(chapters.filter((c) => ids.has(c.id)));
 }
 
-/**
- * Chapters proposed for a new deadline of a subject: those after the program of the previous deadline
- * of that subject (or started since it), the program since the last test. Every chapter when there is
- * no earlier deadline; none when nothing new has started since the last one (the user chooses).
- */
-export function suggestedChapters(chapters: Chapter[], deadlines: Deadline[], subjectId: string, date: string): Chapter[] {
-  // A chapter that starts after the test cannot be on its program.
-  const own = sortChapters(chapters.filter((c) => c.subjectId === subjectId && (c.startDate === undefined || c.startDate <= date)));
-  const previous = deadlines
-    .filter((d) => d.subjectId === subjectId && d.date < date)
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
-  if (!previous) return own;
-  const covered = new Set(previous.chapterIds ?? []);
-  if (covered.size > 0) {
-    const lastNumber = Math.max(...own.filter((c) => covered.has(c.id) && c.number !== undefined).map((c) => c.number!), -1);
-    const after = own.filter((c) => !covered.has(c.id) && (c.number === undefined || c.number > lastNumber));
-    if (after.length > 0) return after;
-  }
-  return own.filter((c) => !covered.has(c.id) && c.startDate !== undefined && c.startDate >= previous.date);
-}
-
 export type RevisionTarget = {
   kind: 'fiche' | 'chapter';
   id: string;

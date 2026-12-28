@@ -1,7 +1,8 @@
 // Figures shown by the V2 charts and counters, computed from the existing data only (nothing stored).
 import type { Chapter, Deadline, Fiche, FicheStatus } from './schemas';
 import { daysBetween } from './dates';
-import { scopeFiches, splitDeadlines } from '../features/deadlines/deadlines';
+import { splitDeadlines } from '../features/deadlines/deadlines';
+import { preparationProgram, type ProgramData } from '../features/deadlines/program';
 import { isReviewedOn } from '../features/revisions/revisions';
 
 /** Greeting of the welcome banner for a local hour (0 to 23). */
@@ -37,17 +38,12 @@ export function homeStats(
 
 export type Readiness = { mastered: number; total: number; ratio: number; unit: 'fiche' | 'chapitre' };
 
-/** Preparation of a deadline: chapters on its program (or fiches of its scope) already mastered. */
-export function deadlineReadiness(deadline: Deadline, fiches: Fiche[], chapters: Chapter[] = []): Readiness {
-  if (deadline.chapterIds && deadline.chapterIds.length > 0) {
-    const ids = new Set(deadline.chapterIds);
-    const program = chapters.filter((c) => ids.has(c.id));
-    const done = program.filter((c) => c.status === 'maitrise').length;
-    return { mastered: done, total: program.length, ratio: program.length > 0 ? done / program.length : 0, unit: 'chapitre' };
-  }
-  const scope = scopeFiches(deadline, fiches);
-  const mastered = scope.filter((f) => f.status === 'maitrise').length;
-  return { mastered, total: scope.length, ratio: scope.length > 0 ? mastered / scope.length : 0, unit: 'fiche' };
+/** Preparation of a deadline: chapters (or fiches) of its program already mastered. */
+export function deadlineReadiness(deadline: Deadline, data: ProgramData, today: string): Readiness {
+  const program = preparationProgram(deadline, data, today);
+  const items = program.unit === 'chapitre' ? program.chapters : program.fiches;
+  const mastered = items.filter((item) => item.status === 'maitrise').length;
+  return { mastered, total: items.length, ratio: items.length > 0 ? mastered / items.length : 0, unit: program.unit };
 }
 
 export type StatusBreakdown = Record<FicheStatus, number> & { total: number };

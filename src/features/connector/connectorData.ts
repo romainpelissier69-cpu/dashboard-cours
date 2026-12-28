@@ -6,13 +6,13 @@ import type { CalendarEvent, Chapter, Copy, Fiche } from '../../lib/schemas';
 import { COLLECTION_KEYS, TRACKING_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { journalId } from '../../store/operations';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
-import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
+import { DEADLINE_TYPE_LABELS, EXAM_TYPES, splitDeadlines } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { COPY_KIND_LABELS, formatGrade, sortCopies } from '../copies/copies';
 import { addDays, daysBetween, formatLongDate, weekdayOf, weekParity } from '../../lib/dates';
 import { homeworkDue } from '../agenda/homework';
 import { describePreparation, timedReport } from '../importer/coach';
-import { countLabel, EXAM_TYPES, examProgram, isReviewedOn, reviewDays, todayRevisions } from '../revisions/revisions';
+import { countLabel, examProgram, isReviewedOn, reviewDays, todayRevisions } from '../revisions/revisions';
 import { holidayOn, slotOccurrences, type OccurrenceContext } from '../schedule/schedule';
 import { formatDuration, sessionLine, sessionsOn, totalMinutes } from '../study/study';
 import {

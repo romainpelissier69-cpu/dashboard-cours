@@ -3,11 +3,12 @@
 // program of the next DS, with no planned session or time of day. Since P2-M18 it also sums the time measured by the
 // timer (durations only). Pure: the text is copied by the user and pasted in the Claude project (no network).
 import { addDays, daysBetween, startOfWeek } from '../../lib/dates';
-import type { Chapter, Deadline, Fiche } from '../../lib/schemas';
+import type { Deadline } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
 import type { AppData } from '../../store/data';
-import { chapterLabel, scopeChapters, sortChapters } from '../chapters/chapters';
-import { DEADLINE_TYPE_LABELS, scopeFiches, splitDeadlines } from '../deadlines/deadlines';
+import { chapterLabel, sortChapters } from '../chapters/chapters';
+import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
+import { autoProgramRule, emptyAutoText, isManualProgram, preparationProgram } from '../deadlines/program';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { chapterLevelPhrase, kindOfSubject, levelText } from '../mastery/mastery';
 import { countLabel, isReviewedOn, planningExams, reviewCount, reviewDays } from '../revisions/revisions';
@@ -28,6 +29,8 @@ export const JOURNAL_ENTRIES = 3;
 export const JOURNAL_CHARS = 500;
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 function whenLabel(deadline: Deadline, today: string): string {
   const days = daysBetween(today, deadline.date);
@@ -77,9 +80,10 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   const exams = planningExams(data, today);
   if (exams.length > 0) {
     lines.push('', 'Programme des prochains DS :');
-    for (const { deadline, units: program, needsProgram } of exams) {
+    for (const { deadline, program: source, units: program, needsProgram } of exams) {
       const header = `- ${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subjectName.get(deadline.subjectId) ?? deadline.subjectId}), ${whenLabel(deadline, today)} :`;
       if (needsProgram) lines.push(`${header} programme à préciser`);
+      else if (source.empty) lines.push(`${header} ${lowerFirst(emptyAutoText(deadline, source))}`);
       else {
         lines.push(header);
         for (const unit of program) {
@@ -180,19 +184,25 @@ export function timedReport(data: AppData, today: string): string[] {
 /** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres maîtrisés ; 2/2 chapitres révisés au moins une fois ». */
 export function describePreparation(deadline: Deadline, data: AppData, today: string): string {
   const subject = data.subjects.find((s) => s.id === deadline.subjectId)?.name ?? deadline.subjectId;
-  const readiness = deadlineReadiness(deadline, data.fiches, data.chapters);
+  const start = `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${whenLabel(deadline, today)} : `;
+  const scope = preparationProgram(deadline, data, today);
+  if (scope.source === 'auto' && scope.empty) return `${start}programme automatique (${autoProgramRule(scope, today)}) : ${lowerFirst(emptyAutoText(deadline, scope))}`;
+  const readiness = deadlineReadiness(deadline, data, today);
+  const items = scope.unit === 'chapitre' ? scope.chapters : scope.fiches;
+  const list = scope.unit === 'chapitre' ? scope.chapters.map((c) => chapterLabel(c)).join(', ') : plural(scope.fiches.length, 'fiche');
   const program =
-    readiness.unit === 'chapitre'
-      ? `programme ${scopeChapters(deadline, data.chapters).map((c) => chapterLabel(c)).join(', ')}`
-      : deadline.ficheIds.length > 0
-        ? `${deadline.ficheIds.length} fiche${deadline.ficheIds.length > 1 ? 's' : ''} au programme`
-        : 'toutes les fiches de la matière';
-  const items: (Fiche | Chapter)[] = readiness.unit === 'chapitre' ? scopeChapters(deadline, data.chapters) : scopeFiches(deadline, data.fiches);
+    scope.source === 'auto'
+      ? `programme automatique (${autoProgramRule(scope, today)}) : ${list}`
+      : scope.unit === 'chapitre'
+        ? `programme ${list}`
+        : isManualProgram(deadline)
+          ? `${list} au programme`
+          : 'toutes les fiches de la matière';
   const revised = items.filter((item) => reviewCount(item) > 0).length;
   const feminine = readiness.unit === 'fiche';
   const agree = (word: string) => `${word}${feminine ? 'e' : ''}${readiness.total > 1 ? 's' : ''}`;
   return (
-    `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${whenLabel(deadline, today)} : ${program} ; ` +
+    `${start}${program} ; ` +
     // Agreement on the total: « 1/2 chapitres maîtrisés », « 0/6 fiches révisées au moins une fois ».
     `${readiness.mastered}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${agree('maîtrisé')} ; ` +
     `${revised}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${agree('révisé')} au moins une fois`

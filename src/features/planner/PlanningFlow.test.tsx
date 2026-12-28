@@ -91,12 +91,35 @@ describe('planning screen', () => {
     expect(useAppStore.getState().chapters.find((c) => c.id === 'c2')).toMatchObject({ lastReviewedAt: today, reviewedOn: [today] });
   });
 
-  it('says « programme à préciser » for a DS without program, with a way to fill it in', () => {
-    resetStore({ subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline({ title: 'DS sans programme', date: addDays(today, 4) })] });
+  it('fills the program of a DS by itself, with a way to correct it, and says when nothing is new', () => {
+    resetStore({
+      subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths' })],
+      chapters: [
+        makeChapter({ id: 'c1', number: 1, title: 'Asie', startDate: addDays(today, -40) }),
+        makeChapter({ id: 'c2', number: 2, title: 'Guerre froide', startDate: addDays(today, -10) }),
+      ],
+      deadlines: [
+        makeDeadline({ id: 'vieux', title: 'Vieux DS', date: addDays(today, -20) }),
+        makeDeadline({ id: 'auto', title: 'DS auto', date: addDays(today, 4) }),
+        makeDeadline({ id: 'vide', subjectId: 'maths', title: 'DS vide', date: addDays(today, 5) }),
+      ],
+    });
+    renderPlanning();
+    const auto = screen.getByRole('region', { name: 'DS auto' });
+    expect(within(auto).getByText(/Programme automatique : chapitres depuis le DS du/)).toBeInTheDocument();
+    expect(within(auto).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(auto).getByRole('link', { name: 'Ch2 – Guerre froide' })).toBeInTheDocument();
+    expect(within(auto).getByRole('link', { name: 'Corriger le programme de DS auto' })).toHaveAttribute('href', '/echeances?programme=auto');
+    const empty = screen.getByRole('region', { name: 'DS vide' });
+    expect(within(empty).getByText('Pas encore de fiche pour ce DS. Il se remplira tout seul.')).toBeInTheDocument();
+  });
+
+  it('says « programme à préciser » when everything chosen is gone, with a way to fill it in', () => {
+    resetStore({ subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline({ title: 'DS sans programme', date: addDays(today, 4), ficheIds: ['gone'] })] });
     renderPlanning();
     const card = screen.getByRole('region', { name: 'DS sans programme' });
     expect(within(card).getByText('Programme à préciser')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /Préciser le programme/ })).toHaveAttribute('href', '/echeances');
+    expect(within(card).getByRole('link', { name: /Préciser le programme/ })).toHaveAttribute('href', '/echeances?programme=ds-1');
     expect(within(card).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 

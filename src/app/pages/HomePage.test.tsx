@@ -52,8 +52,29 @@ describe('today screen', () => {
     expect(within(card).getByRole('link', { name: /Ajouter une échéance/ })).toHaveAttribute('href', '/echeances');
   });
 
-  it('asks for the program of a DS that has none', () => {
-    resetStore({ subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 3) })] });
+  it('lists the automatic program of a DS, and names the DS that has nothing new', () => {
+    const deadlines = [
+      makeDeadline({ id: 'maths', subjectId: 'maths', title: 'DS de maths', date: addDays(today, 2) }),
+      makeDeadline({ id: 'asie', title: 'DS Asie', date: addDays(today, 3) }),
+    ];
+    resetStore({ subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths' })], chapters: [makeChapter({ title: 'Asie' })], deadlines });
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(within(screen.getByRole('region', { name: 'Révisions du jour' })).getByRole('checkbox', { name: /Ch1 – Asie/ })).toBeInTheDocument();
+    unmount();
+    resetStore({ subjects: [makeSubject(), makeSubject({ id: 'maths', name: 'Maths' })], deadlines });
+    renderHome();
+    const card = screen.getByRole('region', { name: 'Révisions du jour' });
+    expect(within(card).getByText('Pas encore de fiche pour « DS de maths ». Le programme se remplira tout seul.')).toBeInTheDocument();
+    expect(within(card).getByText(/pour « DS Asie »/)).toBeInTheDocument();
+    expect(within(card).queryByText(/préciser/)).not.toBeInTheDocument();
+  });
+
+  it('asks for the program of a DS whose chosen fiches are gone', () => {
+    resetStore({ subjects: [makeSubject()], fiches: [makeFiche()], deadlines: [makeDeadline({ title: 'DS Asie', date: addDays(today, 3), ficheIds: ['gone'] })] });
     renderHome();
     const card = screen.getByRole('region', { name: 'Révisions du jour' });
     expect(within(card).getByText('Programme à préciser.')).toBeInTheDocument();

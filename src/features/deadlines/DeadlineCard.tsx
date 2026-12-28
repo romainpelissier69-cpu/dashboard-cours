@@ -8,9 +8,11 @@ import { ProgressBar } from '../../ui/ProgressBar';
 import { SubjectChip } from '../../ui/SubjectChip';
 import { subjectWash, useSubjectDisplay } from '../../ui/subjectStyle';
 import { formatLongDate } from '../../lib/dates';
-import type { Chapter, Deadline, Fiche, Subject } from '../../lib/schemas';
+import type { Deadline, Subject } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
+import { AutoProgramNote } from './AutoProgramNote';
 import { countdown, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
+import { deadlineProgram, describeProgram, emptyAutoText, type ProgramData } from './program';
 
 const countdownStyles = {
   neutral: 'bg-surface-sunken text-muted',
@@ -23,10 +25,12 @@ const countdownStyles = {
 type Props = {
   deadline: Deadline;
   subject?: Subject;
-  fiches: Fiche[];
-  chapters?: Chapter[];
+  /** Where the program and the preparation are read. */
+  data: ProgramData;
   today: string;
   onEdit: () => void;
+  /** Opens the form on the program (« Corriger »). */
+  onEditProgram: () => void;
   onDelete: () => void;
 };
 
@@ -54,11 +58,13 @@ function CountdownTile({ date, today }: { date: string; today: string }) {
   );
 }
 
-export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, onEdit, onDelete }: Props) {
+export function DeadlineCard({ deadline, subject, data, today, onEdit, onEditProgram, onDelete }: Props) {
   const remaining = countdown(deadline.date, today);
   const timing = formatTimeAndDuration(deadline);
   const past = remaining.days < 0;
-  const readiness = deadlineReadiness(deadline, fiches, chapters);
+  const readiness = deadlineReadiness(deadline, data, today);
+  const program = deadlineProgram(deadline, data, today);
+  const auto = program.source === 'auto';
   const byChapters = readiness.unit === 'chapitre';
   const display = useSubjectDisplay(subject?.color);
 
@@ -91,8 +97,11 @@ export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, 
           {timing && ` · ${timing}`}
         </p>
         <p className="mt-1 text-caption text-muted">
-          {byChapters ? 'Programme' : 'Périmètre'} : {describeScope(deadline, fiches, chapters)}
+          {auto && program.empty
+            ? emptyAutoText(deadline, program)
+            : `${byChapters || auto ? 'Programme' : 'Périmètre'} : ${auto ? describeProgram(program) : describeScope(deadline, data.fiches, data.chapters)}`}
         </p>
+        <AutoProgramNote deadline={deadline} program={program} today={today} onCorrect={onEditProgram} />
         {readiness.total > 0 && (
           <div className="mt-3 flex max-w-sm items-center gap-3">
             <ProgressBar

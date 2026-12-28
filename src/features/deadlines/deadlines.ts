@@ -3,6 +3,9 @@ import { daysBetween } from '../../lib/dates';
 import { formatMinutes } from '../../lib/time';
 import type { BadgeTone } from '../../ui/Badge';
 
+/** Deadline types counted as « DS »: shown in the Planning, with an automatic program (small evaluations do not count). */
+export const EXAM_TYPES: readonly DeadlineType[] = ['DS', 'composition', 'bac_blanc'];
+
 export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   DS: 'DS',
   composition: 'Composition',

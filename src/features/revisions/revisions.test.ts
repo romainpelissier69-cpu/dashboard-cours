@@ -95,7 +95,7 @@ describe('program of a DS', () => {
   const chapters = [makeChapter({ id: 'c2', number: 2, title: 'Guerre froide' }), makeChapter({ id: 'c1', number: 1, title: 'Asie' })];
 
   it('uses the chapters of the program, in the year’s order', () => {
-    const program = examProgram(makeDeadline({ chapterIds: ['c2', 'c1'], ficheIds: ['f1'] }), { fiches, chapters }, TODAY);
+    const program = examProgram(makeDeadline({ chapterIds: ['c2', 'c1'], ficheIds: ['f1'] }), { deadlines: [], fiches, chapters }, TODAY);
     expect(program).toMatchObject({ unit: 'chapitre', needsProgram: false });
     expect(program.units.map((u) => [u.kind, u.id])).toEqual([
       ['chapter', 'c1'],
@@ -104,23 +104,25 @@ describe('program of a DS', () => {
   });
 
   it('else uses the fiches listed on the deadline, by course date', () => {
-    const program = examProgram(makeDeadline({ ficheIds: ['f2', 'f1'] }), { fiches, chapters }, TODAY);
+    const program = examProgram(makeDeadline({ ficheIds: ['f2', 'f1'] }), { deadlines: [], fiches, chapters }, TODAY);
     expect(program).toMatchObject({ unit: 'fiche', needsProgram: false });
     expect(program.units.map((u) => u.id)).toEqual(['f1', 'f2']);
   });
 
-  it('asks for a program when none was chosen, instead of taking the whole subject', () => {
-    const program = examProgram(makeDeadline(), { fiches, chapters }, TODAY);
-    expect(program).toMatchObject({ units: [], needsProgram: true });
-    expect(examProgram(makeDeadline({ chapterIds: [] }), { fiches, chapters }, TODAY).needsProgram).toBe(true);
+  it('computes the program of a DS when none was chosen, and says when it has nothing new', () => {
+    const program = examProgram(makeDeadline(), { deadlines: [], fiches, chapters }, TODAY);
+    expect(program).toMatchObject({ unit: 'chapitre', needsProgram: false, program: { source: 'auto' } });
+    expect(program.units.map((u) => u.id)).toEqual(['c1', 'c2']);
+    const empty = examProgram(makeDeadline({ subjectId: 'maths' }), { deadlines: [], fiches, chapters }, TODAY);
+    expect(empty).toMatchObject({ units: [], needsProgram: false, program: { empty: 'rien_de_nouveau' } });
   });
 
   it('asks for a program when the chapters of the program were all deleted', () => {
-    expect(examProgram(makeDeadline({ chapterIds: ['gone'] }), { fiches, chapters }, TODAY).needsProgram).toBe(true);
+    expect(examProgram(makeDeadline({ chapterIds: ['gone'] }), { deadlines: [], fiches, chapters }, TODAY).needsProgram).toBe(true);
   });
 
   it('tells what was checked today and how many times', () => {
-    const data = { fiches: [makeFiche({ id: 'f1', lastReviewedAt: TODAY, reviewedOn: ['2026-11-20', TODAY] })], chapters: [] };
+    const data = { deadlines: [], fiches: [makeFiche({ id: 'f1', lastReviewedAt: TODAY, reviewedOn: ['2026-11-20', TODAY] })], chapters: [] };
     const [unit] = examProgram(makeDeadline({ ficheIds: ['f1'] }), data, TODAY).units;
     expect(unit).toMatchObject({ count: 2, reviewedToday: true, lastReviewedAt: TODAY, href: '/fiches/f1' });
   });
@@ -193,7 +195,19 @@ describe('« Révisions du jour »', () => {
 
   it('is empty without a DS or without a program', () => {
     expect(todayRevisions({ deadlines: [], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
-    expect(todayRevisions({ deadlines: [makeDeadline()], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+    expect(todayRevisions({ deadlines: [makeDeadline({ type: 'oral' })], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+  });
+
+  it('takes automatic programs like chosen ones; a DS with nothing new does not hide the other', () => {
+    const list = todayRevisions(
+      {
+        deadlines: [makeDeadline({ id: 'vide', subjectId: 'maths', date: '2026-12-01' }), makeDeadline({ id: 'auto', date: '2026-12-02' })],
+        fiches: [],
+        chapters: [makeChapter({ id: 'c1' })],
+      },
+      TODAY,
+    );
+    expect(list.items.map((i) => [i.unit.id, i.deadline.id])).toEqual([['c1', 'auto']]);
   });
 });
 

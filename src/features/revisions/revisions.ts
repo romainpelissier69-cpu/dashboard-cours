@@ -1,15 +1,14 @@
 // Revisions without timetable (P2-M17): a fiche or a chapter is checked as revised, « révisée N fois » is the
 // number of days it was checked. The next two big tests (DS) and their program drive what is shown. Pure.
 import { daysBetween, startOfWeek } from '../../lib/dates';
-import type { Chapter, Deadline, DeadlineType, Fiche, FicheStatus } from '../../lib/schemas';
-import { chapterLabel, sortChapters } from '../chapters/chapters';
-import { splitDeadlines } from '../deadlines/deadlines';
+import type { Chapter, Deadline, Fiche, FicheStatus } from '../../lib/schemas';
+import { chapterLabel } from '../chapters/chapters';
+import { EXAM_TYPES, splitDeadlines } from '../deadlines/deadlines';
+import { deadlineProgram, type DeadlineProgram, type ProgramData } from '../deadlines/program';
 
 /** Anything that can be checked as revised: fiches and chapters. */
 export type Reviewable = { lastReviewedAt?: string; reviewedOn?: string[] };
 
-/** Deadline types counted as « DS » in the Planning (small evaluations do not count). */
-export const EXAM_TYPES: readonly DeadlineType[] = ['DS', 'composition', 'bac_blanc'];
 /** A week of compositions shows up in the Planning this many days before its Monday (about five weeks). */
 export const COMPOSITION_LEAD_DAYS = 35;
 /** Number of next DS shown in the Planning. */
@@ -111,29 +110,20 @@ export function nextExams(deadlines: Deadline[], today: string, count = EXAM_COU
 
 export type ExamProgram = {
   deadline: Deadline;
-  /** What the units are: chapters of the program, or the fiches listed on the deadline. */
+  /** Where the program comes from (by hand or automatic), and why it is empty. */
+  program: DeadlineProgram;
+  /** What the units are: chapters, or fiches. */
   unit: 'chapitre' | 'fiche';
   units: RevisionUnit[];
-  /** Neither chapters nor fiches were chosen: « programme à préciser ». */
+  /** Nothing chosen and nothing to compute: « programme à préciser ». */
   needsProgram: boolean;
 };
 
-/**
- * What to revise for a deadline: its chapters (in the year's order), else the fiches listed on it. An empty
- * program is not « the whole subject »: it asks to be filled in.
- */
-export function examProgram(deadline: Deadline, data: { fiches: Fiche[]; chapters: Chapter[] }, today: string): ExamProgram {
-  const chapterIds = new Set(deadline.chapterIds ?? []);
-  if (chapterIds.size > 0) {
-    const units = sortChapters(data.chapters.filter((c) => chapterIds.has(c.id))).map((c) => chapterUnit(c, today));
-    return { deadline, unit: 'chapitre', units, needsProgram: units.length === 0 };
-  }
-  const ficheIds = new Set(deadline.ficheIds);
-  const units = data.fiches
-    .filter((f) => ficheIds.has(f.id))
-    .sort((a, b) => a.courseDate.localeCompare(b.courseDate) || a.title.localeCompare(b.title, 'fr', { sensitivity: 'base' }))
-    .map((f) => ficheUnit(f, today));
-  return { deadline, unit: 'fiche', units, needsProgram: units.length === 0 };
+/** What to revise for a deadline ({@link deadlineProgram}), as units to check. */
+export function examProgram(deadline: Deadline, data: ProgramData, today: string): ExamProgram {
+  const program = deadlineProgram(deadline, data, today);
+  const units = [...program.chapters.map((c) => chapterUnit(c, today)), ...program.fiches.map((f) => ficheUnit(f, today))];
+  return { deadline, program, unit: program.unit, units, needsProgram: program.empty === 'a_preciser' };
 }
 
 /**

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, CalendarClock, ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -27,8 +27,30 @@ export function DeadlinesPage() {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
+  /** The form opens on the program (« Corriger »), here or from the Planning (`?programme=<id>`). */
+  const [focusProgram, setFocusProgram] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('programme');
 
   const today = todayLocal();
+
+  function edit(id: string, onProgram: boolean) {
+    setFocusProgram(onProgram);
+    setEditingId(id);
+  }
+
+  useEffect(() => {
+    if (!requested) return;
+    const deadline = useAppStore.getState().deadlines.find((d) => d.id === requested);
+    if (deadline) {
+      setFocusProgram(true);
+      setEditingId(deadline.id);
+      if (deadline.date < todayLocal()) setShowPast(true);
+    }
+    // Used once: a reload or a « Retour » does not open the form again.
+    setParams({}, { replace: true });
+  }, [requested, setParams]);
+
   const { upcoming, past } = splitDeadlines(deadlines, today);
   const subjectById = new Map(subjects.map((s) => [s.id, s]));
 
@@ -70,6 +92,7 @@ export function DeadlinesPage() {
         <Card aria-label={`Modifier ${deadline.title}`}>
           <DeadlineForm
             initial={deadline}
+            focusProgram={focusProgram}
             subjects={subjects}
             fiches={fiches}
             chapters={chapters}
@@ -87,10 +110,10 @@ export function DeadlinesPage() {
         <DeadlineCard
           deadline={deadline}
           subject={subjectById.get(deadline.subjectId)}
-          fiches={fiches}
-          chapters={chapters}
+          data={{ deadlines, fiches, chapters }}
           today={today}
-          onEdit={() => setEditingId(deadline.id)}
+          onEdit={() => edit(deadline.id, false)}
+          onEditProgram={() => edit(deadline.id, true)}
           onDelete={() => handleDelete(deadline)}
         />
       </motion.li>

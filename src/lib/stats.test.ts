@@ -36,19 +36,21 @@ describe('homeStats', () => {
 });
 
 describe('deadlineReadiness', () => {
+  const today = '2026-11-24';
   const fiches = [
     makeFiche({ id: 'f1', subjectId: 's1', status: 'maitrise' }),
     makeFiche({ id: 'f2', subjectId: 's1', status: 'moyen' }),
     makeFiche({ id: 'f3', subjectId: 's1', status: 'maitrise' }),
     makeFiche({ id: 'f4', subjectId: 's2', status: 'maitrise' }),
   ];
+  const data = { deadlines: [], fiches, chapters: [] };
 
   it('counts the mastered fiches of an explicit scope', () => {
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', ficheIds: ['f1', 'f2'] }), fiches)).toEqual({ mastered: 1, total: 2, ratio: 0.5, unit: 'fiche' });
+    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', ficheIds: ['f1', 'f2'] }), data, today)).toEqual({ mastered: 1, total: 2, ratio: 0.5, unit: 'fiche' });
   });
 
-  it('uses every fiche of the subject when the scope is empty', () => {
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', ficheIds: [] }), fiches)).toMatchObject({ mastered: 2, total: 3 });
+  it('uses every fiche of the subject for an evaluation without program', () => {
+    expect(deadlineReadiness(makeDeadline({ type: 'evaluation', subjectId: 's1', ficheIds: [] }), data, today)).toMatchObject({ mastered: 2, total: 3 });
   });
 
   it('counts the mastered chapters of a program', () => {
@@ -57,7 +59,7 @@ describe('deadlineReadiness', () => {
       { id: 'ch4', subjectId: 's1', title: 'Dérivation', contentMd: '', status: 'moyen' as const },
       { id: 'ch5', subjectId: 's1', title: 'Hors programme', contentMd: '', status: 'maitrise' as const },
     ];
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', chapterIds: ['ch3', 'ch4'] }), fiches, chapters)).toEqual({
+    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', chapterIds: ['ch3', 'ch4'] }), { ...data, chapters }, today)).toEqual({
       mastered: 1,
       total: 2,
       ratio: 0.5,
@@ -66,7 +68,7 @@ describe('deadlineReadiness', () => {
   });
 
   it('is zero without any fiche', () => {
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's9', ficheIds: [] }), fiches)).toEqual({ mastered: 0, total: 0, ratio: 0, unit: 'fiche' });
+    expect(deadlineReadiness(makeDeadline({ subjectId: 's9', ficheIds: [] }), data, today)).toEqual({ mastered: 0, total: 0, ratio: 0, unit: 'fiche' });
   });
 });
 
