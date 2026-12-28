@@ -23,10 +23,13 @@ export function BackupSection() {
   return (
     <Card aria-labelledby="backup-title">
       <h2 id="backup-title" className="text-heading text-brand">
-        Sauvegarde
+        Sauvegarde et import
       </h2>
       <p className="mt-1 text-sm text-muted">
         Tes données restent dans ce navigateur. Exporte-les régulièrement dans un fichier pour ne rien perdre.
+      </p>
+      <p className="mt-1 text-sm text-muted">
+        « Restaurer ou importer » reprend une sauvegarde, ou un bloc préparé par Claude quand la connexion directe ne marche pas.
       </p>
       <p className="mt-2 text-sm">
         Dernière sauvegarde : <strong>{lastExportAt ? formatLongDate(lastExportAt) : 'jamais'}</strong>

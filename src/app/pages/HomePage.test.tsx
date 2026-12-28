@@ -34,7 +34,7 @@ describe('today screen', () => {
     renderHome();
     const steps = screen.getByRole('region', { name: 'Premiers pas' });
     expect(within(steps).getAllByRole('listitem')).toHaveLength(4);
-    expect(within(steps).getByRole('link', { name: /Importer/ })).toHaveAttribute('href', '/import');
+    expect(within(steps).getByRole('link', { name: 'Sauvegarde et import' })).toHaveAttribute('href', '/import');
     expect(screen.getByText('Aucune échéance à venir.')).toBeInTheDocument();
   });
 

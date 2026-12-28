@@ -48,12 +48,12 @@ Claude dans ton Projet (« voici mon cours de ce matin, fais le chapitre et la f
 reçoit tout par la synchronisation. Et chaque soir de semaine à 19 h, Claude t'envoie le **bilan du soir** à compléter
 ([`25-bilan-du-soir.md`](25-bilan-du-soir.md)) : l'étape 6 se fait en lui répondant. La routine ci-dessous reste le secours.
 
-1. **App → Importer → Copier le contexte.** Ce texte donne à Claude les identifiants de tes matières, fiches et DS.
+1. **App → Paramètres → Restaurer ou importer → Copier le contexte.** Ce texte donne à Claude les identifiants de tes matières, fiches et DS.
 2. **Chat Claude** (dans ton Projet) : colle le contexte, puis un prompt de [`02-prompts-du-soir.md`](02-prompts-du-soir.md),
    puis tes notes ou les photos du cours.
 3. Claude répond avec **un bloc ```json**. Copie toute sa réponse (le bloc est repéré tout seul).
-4. **App → Importer** : colle la réponse dans la zone de texte et lis l'**aperçu** (ajouts, mises à jour, erreurs).
-5. Clique sur **Appliquer l'import**. Il n'y a plus de planning à générer : **Aujourd'hui** et **Planning** te montrent les fiches à cocher pour tes 2 prochains DS.
+4. **App → Paramètres → Restaurer ou importer** : colle la réponse dans la zone de texte et lis l'**aperçu** (ajouts, mises à jour, erreurs).
+5. Clique sur **Appliquer l'import**. Il n'y a plus de planning à générer : **Aujourd'hui** et **Planning** te montrent quoi réviser pour tes 2 prochains DS.
 6. **App → Agenda → vue Jour → Bilan du soir** : écris ta journée et tes devoirs (pas besoin de Claude pour les devoirs,
    l'app les comprend toute seule : « Maths : exercices 12 p. 84 pour jeudi »).
 

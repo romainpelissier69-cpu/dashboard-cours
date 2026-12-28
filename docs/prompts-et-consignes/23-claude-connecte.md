@@ -62,7 +62,7 @@ ses modifications passées restent. Pour le reconnecter : « Se connecter » sur
 
 ## En secours
 
-Si le connecteur n'est pas disponible (autre compte Claude, panne) : la méthode d'avant marche toujours (Importer →
+Si le connecteur n'est pas disponible (autre compte Claude, panne) : la méthode d'avant marche toujours (Paramètres → Restaurer ou importer →
 Copier le contexte, bloc JSON, Importer ; carte « Demander conseil à Claude »).
 
 ## À la fin du mois (début janvier 2027)

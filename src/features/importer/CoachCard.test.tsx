@@ -23,6 +23,9 @@ describe('ask Claude for advice', () => {
         <AppRoutes />
       </MemoryRouter>,
     );
+    // One line until it is opened (P2-M27).
+    expect(screen.queryByRole('button', { name: 'Bilan de la semaine' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Demander conseil à Claude' }));
     fireEvent.click(screen.getByRole('button', { name: 'Bilan de la semaine' }));
     expect(await screen.findByText(/Copié\. Colle-le/)).toBeInTheDocument();
     const text = writeText.mock.calls[0][0] as string;

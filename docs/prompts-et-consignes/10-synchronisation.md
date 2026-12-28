@@ -48,7 +48,7 @@ Sur l'écran **Synchronisation**, chaque élément montre les deux versions, l'u
 
 - Avant qu'une synchronisation modifie les données d'un navigateur, l'app en garde une **copie** :
   **Paramètres → Stockage → Copie avant synchronisation**, plus les **10 dernières copies** datées. Pour revenir en
-  arrière : télécharge une copie, puis **Importer → Charger un fichier**.
+  arrière : télécharge une copie, puis **Paramètres → Restaurer ou importer → Charger un fichier**.
 - Le serveur garde les **5 versions précédentes** de ton compte.
 - Un navigateur **vide** n'envoie jamais rien sur ton compte.
 - L'interrupteur **Paramètres → Compte en ligne → Synchronisation automatique** coupe tout dans ce navigateur : tu reviens

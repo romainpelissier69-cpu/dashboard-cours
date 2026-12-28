@@ -39,7 +39,7 @@ const countdownColors = {
 } as const;
 
 const FIRST_STEPS: { to: string; label: string; text: string }[] = [
-  { to: '/import', label: 'Importer', text: 'Importe tes données (fichier ou bloc préparé avec Claude), ou crée tes matières.' },
+  { to: '/import', label: 'Sauvegarde et import', text: 'Reprends une sauvegarde, ou crée tes matières dans l’onglet Matières.' },
   { to: '/agenda?vue=semaine', label: 'Agenda', text: 'Renseigne ta semaine dans l’agenda : cours, sport, trajets.' },
   { to: '/echeances', label: 'Échéances', text: 'Ajoute tes DS, compositions et oraux.' },
   { to: '/planning', label: 'Planning', text: 'Ajoute tes chapitres et tes fiches : le Planning te montre quoi réviser pour chaque DS.' },
@@ -309,7 +309,7 @@ export function HomePage() {
 
       {data.subjects.length > 0 && <StudyWeekCard className="mt-6" today={today} />}
 
-      {data.subjects.length > 0 && <CoachCard className="mt-6" />}
+      {data.subjects.length > 0 && <CoachCard className="mt-6" foldable />}
     </>
   );
 }

@@ -118,7 +118,7 @@ export function StorageSection() {
         <>
           <p className="mt-1 text-sm text-muted">
             Faite le {formatLongDate(backup.savedOn)}, juste avant la mise à jour de tes données (version {backup.fromVersion}{' '}
-            vers {backup.toVersion}). Pour la restaurer : télécharge-la, puis Importer → Charger un fichier.
+            vers {backup.toVersion}). Pour la restaurer : télécharge-la, puis Sauvegarde et import → Restaurer ou importer → Charger un fichier.
           </p>
           <Button variant="secondary" className="mt-2" onClick={downloadBackup}>
             <Download size={16} aria-hidden="true" /> Télécharger la copie
@@ -135,7 +135,7 @@ export function StorageSection() {
           <h3 className="mt-5 text-sm font-bold text-brand">Copie avant synchronisation</h3>
           <p className="mt-1 text-sm text-muted">
             Faite le {formatLongDate(syncBackup.savedOn)} ({syncBackup.reason.charAt(0).toLowerCase() + syncBackup.reason.slice(1)}). Pour
-            revenir aux données d’avant : télécharge-la, puis Importer → Charger un fichier.
+            revenir aux données d’avant : télécharge-la, puis Sauvegarde et import → Restaurer ou importer → Charger un fichier.
           </p>
           <Button
             variant="secondary"

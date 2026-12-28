@@ -3,7 +3,6 @@ import {
   BookOpen,
   CalendarClock,
   CalendarRange,
-  ClipboardPaste,
   Home,
   ListChecks,
   Settings,
@@ -30,20 +29,20 @@ export const navItems: NavItem[] = [
   { to: '/planning', label: 'Planning', icon: ListChecks, inBottomBar: true },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock, inBottomBar: true },
   { to: '/matieres', label: 'Matières', icon: BookOpen, alsoActiveOn: ['/fiches/', '/chapitres/'], inBottomBar: true },
-  { to: '/import', label: 'Importer', icon: ClipboardPaste },
-  { to: '/parametres', label: 'Paramètres', icon: Settings },
+  // « Importer » lives in the settings since P2-M27 (« Sauvegarde et import »).
+  { to: '/parametres', label: 'Paramètres', icon: Settings, alsoActiveOn: ['/import'] },
 ];
 
 /**
  * The private « Cycle et suivi » module (P2-M10): listed only when the account turned it on, under « Plus » on a
- * phone (never in the bottom bar), just before « Importer ».
+ * phone (never in the bottom bar), just before « Paramètres ».
  */
 export const CYCLE_NAV_ITEM: NavItem = { to: '/suivi', label: 'Cycle et suivi', icon: Activity };
 
 /** The entries to show: the fixed ones, and « Cycle et suivi » only when it is turned on. */
 export function navItemsFor({ cycleTracking }: { cycleTracking?: boolean }): NavItem[] {
   if (!cycleTracking) return navItems;
-  const at = navItems.findIndex((item) => item.to === '/import');
+  const at = navItems.findIndex((item) => item.to === '/parametres');
   return [...navItems.slice(0, at), CYCLE_NAV_ITEM, ...navItems.slice(at)];
 }
 
