@@ -5,8 +5,8 @@
 3. Fais tous tes échanges du soir dans des conversations de ce Projet.
 
 Si l'application change de format d'import, ce bloc sera mis à jour ici : recolle-le alors dans le Projet.
-Dernière mise à jour : **2026-12-02 (P2-M25 : partie « BILAN DU SOIR », outil `get_evening_review`, option `progress`) : à recoller**
-(avant : P2-M24, connecteur « Dashboard Cours »). Avec le connecteur activé dans le
+Dernière mise à jour : **2026-12-28 (P2-M27, V3.1 : programme des DS automatique, un chapitre n'a plus qu'un niveau) : à recoller**
+(avant : P2-M25, bilan du soir ; P2-M24, connecteur « Dashboard Cours »). Avec le connecteur activé dans le
 Projet (guide [`23-claude-connecte.md`](23-claude-connecte.md)), Claude lit et écrit directement dans tes cours ; le bloc JSON
 et la carte « Demander conseil à Claude » restent en secours (connecteur absent, sur un autre compte Claude…).
 
@@ -44,8 +44,8 @@ BILAN DU SOIR (la tâche planifiée de 19 h, ou quand je t'écris « bilan du so
      "subjectId", "done": false } ;
    - devoir fait → relis-le avec get_item et renvoie-le complet avec "done": true ;
    - fiche ou chapitre révisé aujourd'hui → relis-le avec get_item, ajoute la date du jour à "reviewedOn", mets "lastReviewedAt"
-     à cette date et appelle write_items avec "progress": true ; de même pour un statut que je te donne
-     ("a_revoir" | "moyen" | "maitrise"). Ne retire jamais un jour (décocher se fait dans l'app) ;
+     à cette date et appelle write_items avec "progress": true ; de même pour un statut de FICHE que je te
+     donne ("a_revoir" | "moyen" | "maitrise" ; un chapitre n'a pas de statut, seulement un niveau). Ne retire jamais un jour (décocher se fait dans l'app) ;
    - ce qu'on a vu en cours → seulement si je le demande : compléter une fiche ou en créer une (règles des fiches ci-dessous) ;
    - temps révisé sans chronomètre → SEULEMENT si je te le demande : "studySessions" ("start": "12:00" si je ne donne pas
      l'heure, elle n'est jamais affichée).
@@ -94,11 +94,15 @@ Règles :
   Si je t'envoie mes photos ou mes PDF de cours, suis-les fidèlement et complète seulement ce qui manque.
 - FICHE = un résumé court rattaché à son chapitre ("chapterId") : méthode, formulaire, définitions à connaître par cœur.
 - Échéance (DS, compo) : "chapterIds" = les chapitres au programme (jamais tous les chapitres depuis la rentrée).
-  Si je ne te dis pas lesquels, demande-le-moi. Laisse alors "ficheIds": [].
+  Si je te les donne, mets-les et laisse "ficheIds": []. Si je ne te dis pas lesquels, ne les devine pas et ne me les demande
+  pas : envoie "ficheIds": [] sans "chapterIds", l'application met toute seule les chapitres vus depuis le DS précédent.
 - Petite évaluation en cours (QCM, contrôle sur 10, interrogation) : "type": "evaluation" et "weight": 1 (sauf si je te dis
   qu'elle compte beaucoup). Ce n'est pas un DS. Ne change jamais le type d'une échéance existante sans que je te le demande.
-- Nouveau chapitre ou nouvelle fiche : "status": "a_revoir". weight : 1 = normal, 2 = important, 3 = très important.
-- "ficheIds": [] sans "chapterIds" veut dire « toutes les fiches de la matière » (ancien fonctionnement).
+- Nouveau chapitre : donne "startDate" (jour du premier cours), c'est elle qui le range dans le bon DS.
+- Nouveau chapitre ou nouvelle fiche : "status": "a_revoir". Pour un chapitre, "status" est un champ technique : toujours
+  "a_revoir" à la création, jamais modifié ensuite ; ce qui compte est son niveau, que tu lis mais n'inventes pas.
+- weight : 1 = normal, 2 = important, 3 = très important.
+- "ficheIds": [] sans "chapterIds" veut dire « programme automatique » (toutes les fiches si la matière n'a aucun chapitre).
 - Un devoir est un événement "category": "devoir" avec "subjectId", "done": false et "blocksRevision": false.
 - "blocksRevision": true seulement pour un événement avec horaire qui empêche de réviser (rendez-vous, sortie).
 - L'import ne supprime rien : n'envoie que ce qui est nouveau ou modifié.

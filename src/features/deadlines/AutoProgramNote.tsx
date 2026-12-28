@@ -15,7 +15,7 @@ type Props = {
 export function AutoProgramNote({ deadline, program, today, onCorrect }: Props) {
   if (program.source !== 'auto') return null;
   const className =
-    'inline-flex min-h-[44px] items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline md:min-h-0';
+    '-my-2 inline-flex min-h-[44px] items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline md:my-0 md:min-h-0';
   const label = `Corriger le programme de ${deadline.title}`;
   const content = (
     <>

@@ -2,7 +2,7 @@ Mission M27 V3.1
 
 # 30 — Prompt de la mission P2-M27 (V3.1, nettoyage : programme des DS automatique, recherche, une seule échelle de maîtrise)
 
-> Prompt **prêt à lancer**, écrit par Claude dans le chat le 2026-12-21 d'après les réponses de Romain. Dans une nouvelle session Claude Code, Romain écrit : `Mission M27 V3.1 : fais la mission 27 du dépôt`. Tout ce qui suit s'adresse à Claude Code.
+> Archive : mission faite le 2026-12-28 (PR n° 27, version 3.1.0, guide [`32`](32-v3-1-nettoyage.md)). Prompt écrit par Claude dans le chat le 2026-12-21 d'après les réponses de Romain. Dans une nouvelle session Claude Code, Romain écrit : `Mission M27 V3.1 : fais la mission 27 du dépôt`. Tout ce qui suit s'adresse à Claude Code.
 
 Premier geste : applique le titre `Mission M27 V3.1` à la session si tu en as le moyen ; sinon écris en une ligne « Titre à appliquer : /rename Mission M27 V3.1 » et continue sans attendre.
 

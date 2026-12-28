@@ -38,7 +38,7 @@ export function PlanningPage() {
     <>
       <PageHeader
         title="Planning"
-        subtitle={`Les ${EXAM_COUNT} prochains DS, et la semaine de composition dès ${COMPOSITION_LEAD_DAYS / 7} semaines avant, avec les fiches à réviser pour chacun. Coche une fiche quand tu l’as révisée.`}
+        subtitle={`Les ${EXAM_COUNT} prochains DS, et la semaine de composition dès ${COMPOSITION_LEAD_DAYS / 7} semaines avant, avec les chapitres et les fiches à réviser pour chacun. Coche ce que tu as révisé.`}
       />
 
       {exams.length === 0 ? (
