@@ -3,8 +3,7 @@ import { BookOpen } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { SubjectChip } from '../../ui/SubjectChip';
 import type { Subject } from '../../lib/schemas';
-import { useAppStore } from '../../store/useAppStore';
-import { chapterLevelById, levelBadge } from '../mastery/mastery';
+import { levelBadgeOf } from '../mastery/mastery';
 import { STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
 import { countLabel, type RevisionUnit } from './revisions';
 
@@ -18,8 +17,6 @@ type Props = {
 
 /** A fiche or a chapter to check as revised today: no time, no pass, only « révisée N fois ». */
 export function RevisionRow({ unit, subject, context, onToggle }: Props) {
-  // Level of mastery (P2-M19), next to the status; the sorting still follows the status.
-  const level = useAppStore((s) => (unit.kind === 'chapter' ? chapterLevelById(unit.id, s) : undefined));
   return (
     <li className={`flex items-start gap-3 px-4 py-3 text-sm transition-colors hover:bg-surface-sunken/60 sm:px-5 ${unit.reviewedToday ? 'bg-surface-sunken/30' : ''}`}>
       {/* The padding gives the small checkbox a touch target of about 44 px. */}
@@ -43,8 +40,9 @@ export function RevisionRow({ unit, subject, context, onToggle }: Props) {
           {subject && (
             <SubjectChip color={subject.color}>{subject.name}</SubjectChip>
           )}
-          <Badge tone={STATUS_TONES[unit.status]}>{STATUS_LABELS[unit.status]}</Badge>
-          {level !== undefined && <Badge tone="primary">{levelBadge(level)}</Badge>}
+          {/* A chapter shows its level only (P2-M27), a fiche its status. */}
+          {unit.kind === 'chapter' && <Badge tone={unit.level === undefined ? 'neutral' : 'primary'}>{levelBadgeOf(unit.level)}</Badge>}
+          {unit.status && <Badge tone={STATUS_TONES[unit.status]}>{STATUS_LABELS[unit.status]}</Badge>}
           <span>{countLabel(unit.count, unit.kind === 'fiche')}</span>
         </p>
         {context && <p className="mt-0.5 text-caption text-muted">{context}</p>}

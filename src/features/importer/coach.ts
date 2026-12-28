@@ -10,8 +10,8 @@ import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
 import { autoProgramRule, emptyAutoText, isManualProgram, preparationProgram } from '../deadlines/program';
 import { STATUS_LABELS } from '../fiches/fiches';
-import { chapterLevelPhrase, kindOfSubject, levelText } from '../mastery/mastery';
-import { countLabel, isReviewedOn, planningExams, reviewCount, reviewDays } from '../revisions/revisions';
+import { chapterLevelPhrase, kindOfSubject, levelText, READY_LEVEL } from '../mastery/mastery';
+import { countLabel, isReviewedOn, planningExams, reviewCount, reviewDays, type RevisionUnit } from '../revisions/revisions';
 import { formatDuration, minutesBySubject, minutesByType, sessionTargetLabel, STUDY_TYPE_LABELS, totalMinutes } from '../study/study';
 import { buildChatContext } from './chatContext';
 
@@ -88,8 +88,7 @@ export function buildActivityReport(data: AppData, today: string): string[] {
         lines.push(header);
         for (const unit of program) {
           const last = unit.lastReviewedAt ? `, dernière révision le ${unit.lastReviewedAt}` : '';
-          const level = unit.kind === 'chapter' ? `, ${levelOfUnit(unit.id, data)}` : '';
-          lines.push(`  - ${unit.id} : ${unit.title} (${STATUS_LABELS[unit.status].toLowerCase()}${level}, ${countLabel(unit.count, unit.kind === 'fiche')}${last})`);
+          lines.push(`  - ${unit.id} : ${unit.title} (${unitState(unit, data)}, ${countLabel(unit.count, unit.kind === 'fiche')}${last})`);
         }
       }
     }
@@ -102,7 +101,7 @@ export function buildActivityReport(data: AppData, today: string): string[] {
     for (const c of stale) {
       const when = c.lastReviewedAt ? `dernière révision le ${c.lastReviewedAt}` : 'jamais révisé';
       lines.push(
-        `- ${c.id} : ${chapterLabel(c)} (${subjectName.get(c.subjectId) ?? c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ${chapterLevelPhrase(c, data)}, ${when})`,
+        `- ${c.id} : ${chapterLabel(c)} (${subjectName.get(c.subjectId) ?? c.subjectId}, ${chapterLevelPhrase(c, data)}, ${when})`,
       );
     }
   }
@@ -126,8 +125,10 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   return lines;
 }
 
-function levelOfUnit(chapterId: string, data: AppData): string {
-  const chapter = data.chapters.find((c) => c.id === chapterId);
+/** Where the user stands on a unit: the status of a fiche (« à revoir »), the level alone for a chapter (P2-M27). */
+export function unitState(unit: RevisionUnit, data: AppData): string {
+  if (unit.kind === 'fiche') return STATUS_LABELS[unit.status ?? 'a_revoir'].toLowerCase();
+  const chapter = data.chapters.find((c) => c.id === unit.id);
   return chapter ? chapterLevelPhrase(chapter, data) : 'niveau non évalué';
 }
 
@@ -181,7 +182,7 @@ export function timedReport(data: AppData, today: string): string[] {
   return lines;
 }
 
-/** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres maîtrisés ; 2/2 chapitres révisés au moins une fois ». */
+/** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres au niveau 3 ou plus ; 2/2 chapitres révisés au moins une fois ». */
 export function describePreparation(deadline: Deadline, data: AppData, today: string): string {
   const subject = data.subjects.find((s) => s.id === deadline.subjectId)?.name ?? deadline.subjectId;
   const start = `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${whenLabel(deadline, today)} : `;
@@ -203,8 +204,8 @@ export function describePreparation(deadline: Deadline, data: AppData, today: st
   const agree = (word: string) => `${word}${feminine ? 'e' : ''}${readiness.total > 1 ? 's' : ''}`;
   return (
     `${start}${program} ; ` +
-    // Agreement on the total: « 1/2 chapitres maîtrisés », « 0/6 fiches révisées au moins une fois ».
-    `${readiness.mastered}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${agree('maîtrisé')} ; ` +
+    // Agreement on the total: « 1/2 fiches maîtrisées », « 0/6 fiches révisées au moins une fois ».
+    `${readiness.ready}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${feminine ? agree('maîtrisé') : `au niveau ${READY_LEVEL} ou plus`} ; ` +
     `${revised}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${agree('révisé')} au moins une fois`
   );
 }
@@ -224,21 +225,21 @@ function question(kind: CoachQuestion, data: AppData, today: string): string {
       return [
         'Avec ce contexte, dis-moi quelles fiches ou quels chapitres cocher ce soir et dans quel ordre, sans horaires,',
         'en tenant compte du programme de mes prochains DS et de ce que j’ai déjà révisé. Donne-moi 3 questions ou exercices courts pour vérifier.',
-        'Si un statut de chapitre ou de fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc.',
+        'Si le statut d’une fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc. Le niveau d’un chapitre, c’est moi qui le règle dans l’app.',
       ].join('\n');
     case 'semaine':
       return [
         'Fais le bilan de ma semaine de révision : ce qui va, ce qui coince (fiches pas cochées, chapitres jamais revus avant',
         'une échéance, matières délaissées, temps chronométré mal réparti) et 3 conseils concrets pour la semaine prochaine.',
-        'Termine par un bloc json d’import seulement si des changements sont utiles (statuts, programme d’une échéance).',
+        'Termine par un bloc json d’import seulement si des changements sont utiles (statut d’une fiche, programme d’une échéance).',
       ].join('\n');
     case 'prochain-ds':
       return [
         next
-          ? `Aide-moi à préparer « ${next.title} » (${next.date}) : priorités selon mes statuts, points du cours à revoir,`
+          ? `Aide-moi à préparer « ${next.title} » (${next.date}) : priorités selon mes niveaux et mes statuts de fiches, points du cours à revoir,`
           : 'Je n’ai pas d’échéance à venir : aide-moi à organiser mes révisions des prochaines semaines :',
         'exercices types corrigés, et l’ordre dans lequel cocher mes fiches jusqu’à l’échéance (sans horaires fixes).',
-        'Si le programme ou un statut doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
+        'Si le programme ou le statut d’une fiche doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
       ].join('\n');
   }
 }

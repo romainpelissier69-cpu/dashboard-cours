@@ -55,7 +55,7 @@ export function buildChatContext(data: AppData, today: string): string {
     for (const c of sortChapters(data.chapters)) {
       const count = data.fiches.filter((f) => f.chapterId === c.id).length;
       lines.push(
-        `- ${c.id} : ${chapterLabel(c)} (${c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ${chapterLevelPhrase(c, data)}, ` +
+        `- ${c.id} : ${chapterLabel(c)} (${c.subjectId}, ${chapterLevelPhrase(c, data)}, ` +
           `${c.contentMd.trim() ? 'cours rédigé' : 'cours à rédiger'}, ${count} fiche${count > 1 ? 's' : ''})`,
       );
     }

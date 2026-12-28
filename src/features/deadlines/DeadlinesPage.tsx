@@ -9,10 +9,9 @@ import { DeadlinesArt } from '../../ui/illustrations';
 import { indexedItemVariants } from '../../ui/motion';
 import { PageHeader } from '../../ui/PageHeader';
 import { todayLocal } from '../../lib/dates';
-import type { Deadline } from '../../lib/schemas';
+import type { Deadline, Level } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
-import { setChapterStatuses, upsertDeadline as upsertDeadlineOp } from '../../store/operations';
-import type { FicheStatus } from '../../lib/schemas';
+import { setChapterLevels, upsertDeadline as upsertDeadlineOp } from '../../store/operations';
 import { DeadlineCard } from './DeadlineCard';
 import { DeadlineForm } from './DeadlineForm';
 import { splitDeadlines } from './deadlines';
@@ -75,9 +74,9 @@ export function DeadlinesPage() {
     );
   }
 
-  /** Saves the deadline and the mastery set while choosing its program, undone in one step. */
-  function save(deadline: Deadline, statuses: Record<string, FicheStatus>) {
-    update((d) => setChapterStatuses(upsertDeadlineOp(d, deadline), statuses));
+  /** Saves the deadline and the levels set while choosing its program, undone in one step. */
+  function save(deadline: Deadline, levels: Record<string, Level>) {
+    update((d) => setChapterLevels(upsertDeadlineOp(d, deadline), levels));
   }
 
   function handleDelete(deadline: Deadline) {
@@ -97,8 +96,8 @@ export function DeadlinesPage() {
             fiches={fiches}
             chapters={chapters}
             deadlines={deadlines}
-            onSubmit={(next, statuses) => {
-              save(next, statuses);
+            onSubmit={(next, levels) => {
+              save(next, levels);
               setEditingId(null);
             }}
             onCancel={() => setEditingId(null)}
@@ -110,7 +109,7 @@ export function DeadlinesPage() {
         <DeadlineCard
           deadline={deadline}
           subject={subjectById.get(deadline.subjectId)}
-          data={{ deadlines, fiches, chapters }}
+          data={{ deadlines, fiches, chapters, subjects }}
           today={today}
           onEdit={() => edit(deadline.id, false)}
           onEditProgram={() => edit(deadline.id, true)}

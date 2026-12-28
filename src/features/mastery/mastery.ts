@@ -5,6 +5,9 @@ import type { Chapter, Fiche, Level, StudySession, Subject, SubjectKind } from '
 
 export const LEVELS: readonly Level[] = [0, 1, 2, 3, 4];
 
+/** A chapter is ready for a test from this level (P2-M27). */
+export const READY_LEVEL: Level = 3;
+
 export const KIND_LABELS: Record<SubjectKind, string> = { scientifique: 'Scientifique', litteraire: 'Littéraire' };
 
 type Wording = { short: string; full: string };
@@ -35,6 +38,11 @@ export function levelShort(kind: SubjectKind | undefined, level: Level): string 
 /** « Niveau 3 – Approfondissement »; « Niveau 3 » when the kind of subject is not chosen yet. */
 export function levelText(kind: SubjectKind | undefined, level: Level): string {
   return kind ? `Niveau ${level} – ${WORDINGS[kind][level].full}` : `Niveau ${level}`;
+}
+
+/** « 0 pas appris · 1 cours appris · … »: what the bare numbers of the compact picker mean; undefined without a kind. */
+export function levelLegend(kind: SubjectKind | undefined): string | undefined {
+  return kind && LEVELS.map((level) => `${level} ${WORDINGS[kind][level].short.toLowerCase()}`).join(' · ');
 }
 
 /** Text of the small badge: « Niv. 2 ». */
@@ -95,6 +103,21 @@ export function chapterLevelById(
 ): Level | undefined {
   const chapter = data.chapters.find((c) => c.id === chapterId);
   return chapter ? chapterLevel(chapter, data.subjects, data.fiches).level : undefined;
+}
+
+/** Badge of a chapter: « Niv. 2 », or « Non évalué ». */
+export function levelBadgeOf(level: Level | undefined): string {
+  return level === undefined ? 'Non évalué' : levelBadge(level);
+}
+
+/** Chapters without any level, typed or automatic: what is left to rate. */
+export function chaptersToRate(
+  chapters: readonly Chapter[],
+  subjects: readonly Pick<Subject, 'id' | 'kind'>[],
+  fiches: readonly Pick<Fiche, 'chapterId' | 'status'>[],
+): Chapter[] {
+  const known = new Set(subjects.map((s) => s.id));
+  return chapters.filter((c) => known.has(c.subjectId) && chapterLevel(c, subjects, fiches).level === undefined);
 }
 
 /** « niveau 3 – Approfondissement », « niveau 1 – Cours appris (automatique) » or « niveau non évalué »: the text of the reports for Claude. */

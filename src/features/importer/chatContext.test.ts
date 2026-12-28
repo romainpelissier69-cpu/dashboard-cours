@@ -3,7 +3,7 @@ import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeStudentPr
 import { buildChatContext, CONTEXT_FICHE_LIMIT } from './chatContext';
 
 describe('buildChatContext — mastery levels (P2-M19)', () => {
-  it('gives the kind of each subject and the level of each chapter next to its status, line by line', () => {
+  it('gives the kind of each subject and the level alone of each chapter (P2-M27: no status), line by line', () => {
     const data = makeData({
       subjects: [makeSubject({ id: 'maths', name: 'Maths', coef: 16, kind: 'scientifique' }), makeSubject({ kind: 'litteraire' }), makeSubject({ id: 'eps', name: 'EPS', coef: 2 })],
       chapters: [
@@ -23,11 +23,11 @@ describe('buildChatContext — mastery levels (P2-M19)', () => {
     ]);
     const start = lines.indexOf('Chapitres (chapterId), dans l’ordre de l’année :');
     expect(lines.slice(start + 1, lines.indexOf('', start))).toEqual([
-      '- e1 : Ch1 – Endurance (eps, à revoir, niveau 2, cours à rédiger, 0 fiche)',
-      '- h1 : Ch1 – Guerre froide (histoire, à revoir, niveau 4 – Excellent (forme et contenu excellents), cours à rédiger, 0 fiche)',
-      '- m1 : Ch1 – Suites (maths, maîtrisée, niveau 1 – Cours appris (automatique), cours à rédiger, 1 fiche)',
-      '- m2 : Ch2 – Limites (maths, moyen, niveau 3 – Approfondissement, cours rédigé, 0 fiche)',
-      '- m3 : Ch3 – Dérivation (maths, à revoir, niveau non évalué, cours à rédiger, 0 fiche)',
+      '- e1 : Ch1 – Endurance (eps, niveau 2, cours à rédiger, 0 fiche)',
+      '- h1 : Ch1 – Guerre froide (histoire, niveau 4 – Excellent (forme et contenu excellents), cours à rédiger, 0 fiche)',
+      '- m1 : Ch1 – Suites (maths, niveau 1 – Cours appris (automatique), cours à rédiger, 1 fiche)',
+      '- m2 : Ch2 – Limites (maths, niveau 3 – Approfondissement, cours rédigé, 0 fiche)',
+      '- m3 : Ch3 – Dérivation (maths, niveau non évalué, cours à rédiger, 0 fiche)',
     ]);
   });
 });

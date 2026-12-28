@@ -16,6 +16,7 @@ import { subjectArtKey, subjectIcon } from '../../lib/subjectIcon';
 import { hasPhotoArt, subjectArt } from '../../ui/subjectArt';
 import { useAppStore } from '../../store/useAppStore';
 import { countByStatus } from '../fiches/fiches';
+import { ChaptersToRate } from '../mastery/ChaptersToRate';
 import { StatusBar, StatusRing } from '../fiches/StatusChart';
 import { SubjectForm } from './SubjectForm';
 import { pickSubjectColor, sortSubjects } from './subjects';
@@ -50,6 +51,8 @@ export function SubjectsPage() {
           />
         </Card>
       )}
+
+      <ChaptersToRate />
 
       {subjects.length > 0 && fiches.length > 0 && (
         <div className="mb-6 grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

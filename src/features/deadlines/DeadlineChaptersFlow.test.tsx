@@ -83,7 +83,7 @@ describe('deadline program by chapters', () => {
     expect(useAppStore.getState().deadlines).toEqual([byFiches]);
   });
 
-  it('starts « Je choisis » from the computed list, records the program and the mastery in one step', () => {
+  it('starts « Je choisis » from the computed list, records the program and the levels in one step', () => {
     renderAt('/echeances');
     fireEvent.click(screen.getAllByRole('button', { name: /Nouvelle échéance/ })[0]);
     fireEvent.click(screen.getByRole('radio', { name: 'Je choisis' }));
@@ -94,20 +94,20 @@ describe('deadline program by chapters', () => {
     expect(box('Ch3 – Limites')).toBeChecked();
     expect(box('Ch4 – Dérivation')).toBeChecked();
 
-    fireEvent.click(within(within(program).getByRole('group', { name: 'Maîtrise de Ch3 – Limites' })).getByRole('button', { name: 'Maîtrisée' }));
+    fireEvent.click(within(within(program).getByRole('group', { name: 'Niveau de Ch3 – Limites' })).getByRole('button', { name: 'Niveau 3' }));
     fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'DS 2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter l’échéance' }));
 
     const state = useAppStore.getState();
     expect(state.deadlines.find((d) => d.title === 'DS 2')).toMatchObject({ ficheIds: [], chapterIds: ['ch3', 'ch4'] });
-    expect(state.chapters.find((c) => c.id === 'ch3')?.status).toBe('maitrise');
+    expect(state.chapters.find((c) => c.id === 'ch3')).toMatchObject({ level: 3, status: 'a_revoir' });
     const card = screen.getByRole('article', { name: /DS 2/ });
     expect(within(card).getByText('Programme : Ch3, Ch4 (2 chapitres)')).toBeInTheDocument();
-    expect(within(card).getByText(/1\/2 maîtrisé$/)).toBeInTheDocument();
+    expect(within(card).getByText('1 chapitre sur 2 au niveau 3 ou plus')).toBeInTheDocument();
 
     useAppStore.getState().undo();
     expect(useAppStore.getState().deadlines.map((d) => d.id)).toEqual(['ds-old']);
-    expect(useAppStore.getState().chapters.find((c) => c.id === 'ch3')?.status).toBe('a_revoir');
+    expect(useAppStore.getState().chapters.find((c) => c.id === 'ch3')).not.toHaveProperty('level');
   });
 
   it('asks for at least one chapter', () => {

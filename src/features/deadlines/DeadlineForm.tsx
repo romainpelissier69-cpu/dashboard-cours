@@ -12,12 +12,13 @@ import {
   type Deadline,
   type DeadlineType,
   type Fiche,
-  type FicheStatus,
+  type Level,
   type Subject,
 } from '../../lib/schemas';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { sortFiches } from '../fiches/fiches';
-import { StatusPicker } from '../fiches/StatusPicker';
+import { LevelPicker } from '../mastery/LevelPicker';
+import { effectiveLevel, kindOfSubject, levelLegend } from '../mastery/mastery';
 import { DEFAULT_DEADLINE_MIN } from '../planner/planner';
 import { sortSubjects } from '../subjects/subjects';
 import { DEADLINE_TYPE_LABELS, defaultWeight, WEIGHT_LABELS } from './deadlines';
@@ -31,8 +32,8 @@ type Props = {
   chapters?: Chapter[];
   /** Other deadlines, to compute the program since the previous test of the subject. */
   deadlines?: Deadline[];
-  /** `chapterStatuses`: mastery set while choosing the program (only the changed chapters). */
-  onSubmit: (deadline: Deadline, chapterStatuses: Record<string, FicheStatus>) => void;
+  /** `chapterLevels`: levels set while choosing the program (only the chapters touched). */
+  onSubmit: (deadline: Deadline, chapterLevels: Record<string, Level>) => void;
   onCancel: () => void;
   /** Opens on the program instead of the title (« Corriger »). */
   focusProgram?: boolean;
@@ -62,7 +63,7 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
   const [program, setProgram] = useState<Set<string> | null>(() => (initial?.chapterIds?.length ? new Set(initial.chapterIds) : null));
   // A program made of fiches stays made of fiches, even once the subject has chapters.
   const [keepFiches, setKeepFiches] = useState(Boolean(initial?.ficheIds.length && !initial.chapterIds?.length));
-  const [statuses, setStatuses] = useState<Record<string, FicheStatus>>({});
+  const [levels, setLevels] = useState<Record<string, Level>>({});
   const programRef = useRef<HTMLFieldSetElement>(null);
 
   useEffect(() => {
@@ -75,6 +76,7 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
   const today = todayLocal();
   const subjectFiches = sortFiches(fiches.filter((f) => f.subjectId === subjectId));
   const subjectChapters = sortChapters(chapters.filter((c) => c.subjectId === subjectId));
+  const kind = kindOfSubject(subjectId, subjects);
   const byChapters = subjectChapters.length > 0 && !keepFiches;
   const canBeAuto = hasAutoProgram(type);
   const isAuto = canBeAuto && mode === 'auto';
@@ -144,7 +146,7 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
       setErrors(next);
       return;
     }
-    onSubmit(result.data, statuses);
+    onSubmit(result.data, levels);
   }
 
   return (
@@ -296,7 +298,9 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
           </div>
         ) : byChapters ? (
           <>
-            <p className="text-caption text-muted">Coche les chapitres au programme et indique où tu en es dans chacun.</p>
+            <p className="text-caption text-muted">
+              Coche les chapitres au programme et indique ton niveau dans chacun, de 0 à 4{levelLegend(kind) ? ` : ${levelLegend(kind)}.` : '.'}
+            </p>
             <div className="flex flex-wrap gap-1.5">
               <Button variant="ghost" className="px-2.5 py-1 text-caption" onClick={() => setProgram(proposal())}>
                 {type === 'composition' ? 'Depuis la dernière composition' : 'Depuis le dernier DS'}
@@ -312,18 +316,23 @@ export function DeadlineForm({ initial, subjects, fiches, chapters = [], deadlin
               {subjectChapters.map((chapter) => {
                 const label = chapterLabel(chapter);
                 const checked = chosen.has(chapter.id);
+                const shown = effectiveLevel(chapter, kind, fiches);
                 return (
                   <li key={chapter.id} className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 ${checked ? '' : 'opacity-70'}`}>
                     <label className="flex min-w-[12rem] flex-1 cursor-pointer items-center gap-2.5 text-sm font-medium">
                       <input type="checkbox" className="h-4 w-4 accent-primary" checked={checked} onChange={() => toggleChapter(chapter.id)} />
                       {label}
                     </label>
-                    <StatusPicker
-                      compact
-                      label={`Maîtrise de ${label}`}
-                      value={statuses[chapter.id] ?? chapter.status}
-                      onChange={(status) => setStatuses((current) => ({ ...current, [chapter.id]: status }))}
-                    />
+                    <div className="w-full sm:w-64">
+                      <LevelPicker
+                        compact
+                        kind={kind}
+                        label={`Niveau de ${label}`}
+                        value={levels[chapter.id] ?? shown.level}
+                        minLevel={shown.auto ? 1 : 0}
+                        onChange={(level) => setLevels((current) => ({ ...current, [chapter.id]: level }))}
+                      />
+                    </div>
                   </li>
                 );
               })}

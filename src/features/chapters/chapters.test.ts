@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Chapter, RevisionTask } from '../../lib/schemas';
 import { DEFAULT_SETTINGS } from '../../lib/schemas';
 import { applyImport, checkReferences, parseImport, previewImport } from '../importer/importFormat';
-import { deleteChapter, deleteSubject, setChapterStatuses, setTaskDone } from '../../store/operations';
+import { deleteChapter, deleteSubject, setChapterLevels, setTaskDone } from '../../store/operations';
 import { makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
 import { buildPlanInput, chapterTaskId, CHAPTER_FACTOR, generatePlan, passDuration, planFingerprint, taskId } from '../planner/planner';
 import {
@@ -121,8 +121,9 @@ describe('chapter operations', () => {
     expect(next.fiches[0].lastReviewedAt).toBeUndefined();
   });
 
-  it('sets the mastery of several chapters at once', () => {
-    expect(setChapterStatuses(data, { ch4: 'maitrise', unknown: 'moyen' }).chapters[0].status).toBe('maitrise');
+  it('sets the level of several chapters at once, never their status', () => {
+    const next = setChapterLevels(data, { ch4: 0, unknown: 2 });
+    expect(next.chapters).toEqual([{ ...data.chapters[0], level: 0 }]);
   });
 });
 

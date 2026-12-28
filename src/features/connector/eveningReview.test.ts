@@ -115,7 +115,7 @@ describe('eveningReview (P2-M25)', () => {
     expect(result).toContain('DS et évaluations des 7 prochains jours :\n- qcm : Évaluation « QCM Japon » (Histoire), aujourd\'hui (2026-12-02)');
     expect(result).toContain('  - japon : Japon (moyen, révisée 1 fois, dernière révision le 2026-12-02, cochée aujourd’hui)');
     expect(result).toContain('- ds-maths : DS « DS suites » (Maths), J-6 (2026-12-08)');
-    expect(result).toContain('  - ch-suites : Ch1 – Suites (à revoir, jamais révisé)');
+    expect(result).toContain('  - ch-suites : Ch1 – Suites (niveau non évalué, jamais révisé)');
     expect(result).not.toContain('« Oral »');
     expect(result).not.toContain('DS lointain »');
     expect(result).toContain('Comment s’est passé « QCM Japon » (Histoire) aujourd’hui ?');
@@ -130,7 +130,7 @@ describe('eveningReview (P2-M25)', () => {
     });
     const result = text(data);
     expect(result).toContain('Fiches et chapitres cochés « révisé » aujourd’hui :\n- fiche japon : Japon (Histoire)');
-    expect(result).toContain('- chapitre ch-suites : Ch1 – Suites (Maths, à revoir, jamais révisé) pour « DS suites » (J-18)');
+    expect(result).toContain('- chapitre ch-suites : Ch1 – Suites (Maths, niveau non évalué, jamais révisé) pour « DS suites » (J-18)');
     expect(result).toContain('(par exemple : Ch1 – Suites) ? Je les coche.');
   });
 
@@ -175,7 +175,7 @@ describe('planWrite with progress (P2-M25)', () => {
       data,
       {
         fiches: [{ ...data.fiches[0]!, status: 'maitrise', reviewedOn: [WEDNESDAY], lastReviewedAt: WEDNESDAY }],
-        chapters: [{ ...data.chapters[0]!, level: 4, reviewedOn: [WEDNESDAY] }],
+        chapters: [{ ...data.chapters[0]!, status: 'a_revoir', level: 4, reviewedOn: [WEDNESDAY] }],
       },
       { progress: true },
     );
@@ -187,6 +187,8 @@ describe('planWrite with progress (P2-M25)', () => {
     expect(fiche.lastReviewedAt).toBe(WEDNESDAY);
     const chapter = plan.data.chapters[0]!;
     expect(chapter.level).toBe(2);
+    // The status of a chapter is technical (P2-M27): never changed by an update.
+    expect(chapter.status).toBe('moyen');
     expect(chapter.reviewedOn).toEqual(['2026-11-30', WEDNESDAY]);
   });
 

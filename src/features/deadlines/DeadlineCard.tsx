@@ -9,10 +9,11 @@ import { SubjectChip } from '../../ui/SubjectChip';
 import { subjectWash, useSubjectDisplay } from '../../ui/subjectStyle';
 import { formatLongDate } from '../../lib/dates';
 import type { Deadline, Subject } from '../../lib/schemas';
-import { deadlineReadiness } from '../../lib/stats';
+import { deadlineReadiness, readinessText } from '../../lib/stats';
+import type { RevisionData } from '../revisions/revisions';
 import { AutoProgramNote } from './AutoProgramNote';
 import { countdown, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
-import { deadlineProgram, describeProgram, emptyAutoText, type ProgramData } from './program';
+import { deadlineProgram, describeProgram, emptyAutoText } from './program';
 
 const countdownStyles = {
   neutral: 'bg-surface-sunken text-muted',
@@ -26,7 +27,7 @@ type Props = {
   deadline: Deadline;
   subject?: Subject;
   /** Where the program and the preparation are read. */
-  data: ProgramData;
+  data: RevisionData;
   today: string;
   onEdit: () => void;
   /** Opens the form on the program (« Corriger »). */
@@ -103,19 +104,16 @@ export function DeadlineCard({ deadline, subject, data, today, onEdit, onEditPro
         </p>
         <AutoProgramNote deadline={deadline} program={program} today={today} onCorrect={onEditProgram} />
         {readiness.total > 0 && (
-          <div className="mt-3 flex max-w-sm items-center gap-3">
+          <div className="mt-3 flex max-w-sm flex-col gap-1.5">
             <ProgressBar
-              className="h-1.5 flex-1"
+              className="h-1.5 w-full"
               value={readiness.ratio}
               tone={readiness.ratio === 1 ? 'success' : 'primary'}
               color={readiness.ratio === 1 ? undefined : display.color}
               label={`Préparation de ${deadline.title}`}
               delay={0.3}
             />
-            <span className="shrink-0 text-caption font-semibold tabular-nums text-muted">
-              {readiness.mastered}/{readiness.total} {byChapters ? 'maîtrisé' : 'maîtrisée'}
-              {readiness.mastered > 1 ? 's' : ''}
-            </span>
+            <p className="text-caption font-semibold tabular-nums text-muted">{readinessText(readiness)}</p>
           </div>
         )}
       </div>
