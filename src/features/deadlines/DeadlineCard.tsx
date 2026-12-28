@@ -12,7 +12,7 @@ import type { Deadline, Subject } from '../../lib/schemas';
 import { deadlineReadiness, readinessText } from '../../lib/stats';
 import type { RevisionData } from '../revisions/revisions';
 import { AutoProgramNote } from './AutoProgramNote';
-import { countdown, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
+import { countdown, deadlineCardId, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
 import { deadlineProgram, describeProgram, emptyAutoText } from './program';
 
 const countdownStyles = {
@@ -71,6 +71,8 @@ export function DeadlineCard({ deadline, subject, data, today, onEdit, onEditPro
 
   return (
     <article
+      id={deadlineCardId(deadline.id)}
+      tabIndex={-1}
       className={`surface-card fx-spotlight fx-lift flex gap-4 rounded-card border p-4 sm:p-5 ${
         deadline.type === 'composition'
           ? 'border-accent-strong/30 bg-accent/60 hover:border-accent-strong/50'

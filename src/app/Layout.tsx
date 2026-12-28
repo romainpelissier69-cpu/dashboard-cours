@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { GraduationCap, MoreHorizontal } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
 import { SyncIndicator } from '../features/account/SyncIndicator';
+import { SearchHost } from '../features/search/SearchHost';
+import { SearchButton, SearchField } from '../features/search/SearchTriggers';
 import { TimerBar } from '../features/study/TimerBar';
 import { PracticeRatingHost } from '../features/mastery/PracticeRatingDialog';
 import { Stagger } from '../ui/Stagger';
@@ -28,13 +30,14 @@ function LogoMark({ size = 'h-9 w-9' }: { size?: string }) {
 function Sidebar({ pathname, items }: { pathname: string; items: NavItem[] }) {
   return (
     <aside className="shell-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 md:flex">
-      <Link to="/" className="mb-7 flex items-center gap-3 rounded-control px-2 py-1">
+      <Link to="/" className="mb-5 flex items-center gap-3 rounded-control px-2 py-1">
         <LogoMark />
         <span className="leading-tight">
           <span className="block text-[0.95rem] font-bold tracking-tight text-brand">Dashboard Cours</span>
           <span className="block text-caption text-muted">Terminale</span>
         </span>
       </Link>
+      <SearchField label="Rechercher" withShortcut className="mb-4" />
       <nav className="flex flex-col gap-1" aria-label="Navigation principale">
         {items.map((item) => {
           const active = isNavActive(item, pathname);
@@ -191,13 +194,14 @@ export function Layout() {
       <Sidebar pathname={pathname} items={items} />
       <main id={MAIN_ID} tabIndex={-1} className="pb-bottom-nav px-safe min-w-0 flex-1 pt-[max(1.25rem,env(safe-area-inset-top))] focus:outline-none md:pb-12 md:pt-10">
         <div className="mx-auto w-full">
-          <div className="mb-5 flex items-center justify-between md:hidden">
-            <Link to="/" className="flex items-center gap-2.5 rounded-control">
+          <div className="mb-5 flex items-center justify-between gap-2 md:hidden">
+            <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-control">
               <LogoMark size="h-8 w-8" />
-              <span className="text-[0.95rem] font-bold tracking-tight text-brand">Dashboard Cours</span>
+              <span className="min-w-0 truncate text-[0.95rem] font-bold tracking-tight text-brand">Dashboard Cours</span>
             </Link>
-            <div className="flex items-center gap-1">
-              <SyncIndicator />
+            <div className="flex shrink-0 items-center">
+              <SyncIndicator compact />
+              <SearchButton />
               <AppearanceButton className="h-11 w-11 justify-center" />
             </div>
           </div>
@@ -213,6 +217,7 @@ export function Layout() {
       </main>
       <BottomBar pathname={pathname} items={items} />
       <AppearancePanelHost />
+      <SearchHost />
       <Toaster />
     </div>
   );

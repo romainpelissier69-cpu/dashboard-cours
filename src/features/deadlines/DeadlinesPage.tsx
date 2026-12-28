@@ -14,7 +14,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { setChapterLevels, upsertDeadline as upsertDeadlineOp } from '../../store/operations';
 import { DeadlineCard } from './DeadlineCard';
 import { DeadlineForm } from './DeadlineForm';
-import { splitDeadlines } from './deadlines';
+import { deadlineCardId, splitDeadlines } from './deadlines';
 
 export function DeadlinesPage() {
   const deadlines = useAppStore((s) => s.deadlines);
@@ -49,6 +49,21 @@ export function DeadlinesPage() {
     // Used once: a reload or a « Retour » does not open the form again.
     setParams({}, { replace: true });
   }, [requested, setParams]);
+
+  // `?voir=<id>` (a result of the search): the list scrolls to that deadline.
+  const lookedFor = params.get('voir');
+  useEffect(() => {
+    if (!lookedFor) return;
+    const deadline = useAppStore.getState().deadlines.find((d) => d.id === lookedFor);
+    if (deadline && deadline.date < todayLocal() && !showPast) {
+      setShowPast(true);
+      return;
+    }
+    const card = document.getElementById(deadlineCardId(lookedFor));
+    card?.scrollIntoView?.({ block: 'center' });
+    card?.focus({ preventScroll: true });
+    setParams({}, { replace: true });
+  }, [lookedFor, showPast, setParams]);
 
   const { upcoming, past } = splitDeadlines(deadlines, today);
   const subjectById = new Map(subjects.map((s) => [s.id, s]));

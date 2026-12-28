@@ -26,6 +26,9 @@ export const WEIGHT_LABELS: Record<Weight, string> = {
   3: 'Très importante',
 };
 
+/** Id of the card of a deadline in the page, to scroll to it. */
+export const deadlineCardId = (id: string) => `echeance-${id}`;
+
 export type Countdown = { days: number; label: string; tone: BadgeTone };
 
 /** "J-5", "Demain", "Aujourd'hui" or "Passée", with an urgency tone. */
