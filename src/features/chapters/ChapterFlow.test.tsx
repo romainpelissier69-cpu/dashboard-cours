@@ -66,6 +66,27 @@ describe('chapters screens', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Maths' })).toBeInTheDocument();
   });
 
+  it('hides the scroll buttons for the fiches list when there are few fiches', () => {
+    resetStore({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths' })],
+      chapters: [{ id: 'ch4', subjectId: 'maths', number: 4, title: 'Dérivation', contentMd: '', status: 'a_revoir' }],
+      fiches: [makeFiche({ id: 'f1', subjectId: 'maths', title: 'Tangente', chapterId: 'ch4' })],
+    });
+    renderAt('/chapitres/ch4');
+    expect(screen.queryByRole('button', { name: 'Faire défiler les fiches vers le bas' })).not.toBeInTheDocument();
+  });
+
+  it('shows the scroll buttons for the fiches list past 5 fiches in a chapter', () => {
+    resetStore({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths' })],
+      chapters: [{ id: 'ch4', subjectId: 'maths', number: 4, title: 'Dérivation', contentMd: '', status: 'a_revoir' }],
+      fiches: Array.from({ length: 6 }, (_, i) => makeFiche({ id: `f${i + 1}`, subjectId: 'maths', title: `Fiche ${i + 1}`, chapterId: 'ch4' })),
+    });
+    renderAt('/chapitres/ch4');
+    fireEvent.click(screen.getByRole('button', { name: 'Faire défiler les fiches vers le bas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Faire défiler les fiches vers le haut' }));
+  });
+
   it('lists the chapters of a subject and the chapter of each fiche', () => {
     resetStore({
       subjects: [makeSubject({ id: 'maths', name: 'Maths' })],
