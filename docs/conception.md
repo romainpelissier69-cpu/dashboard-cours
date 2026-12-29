@@ -720,7 +720,7 @@ Les interfaces de la V1 sont conservées (les écrans ont suivi sans changement 
 | `FullScreenReader` | lecture plein écran (P2-M21, réutilisée par le profil du prof en P2-M22) : hors de la coque, barre collante « Retour » + titre + thème, colonne large, `document.title` ; « Retour » et Échap reviennent à la page d'origine ; avec [`readerReturn.ts`](../src/ui/readerReturn.ts) (`useOpenReader` mémorise la position et le bouton, `useRestoreReturn` les rétablit) |
 | `ConfirmDialog`, `ChoiceDialog` (+ `DialogFrame`, qui sert aussi à la recherche : plein écran sur téléphone, centrée en haut sur ordinateur) | fenêtres sur voile `scrim`, qui « poppent » ; en bas de l'écran sur téléphone |
 | `ContextMenu`, `FloatingPanel`, `Toaster` | couches flottantes sur `surface-raised` avec `shadow-pop` ; le toast passe au-dessus de la barre du bas |
-| `Appearance` (`AppearanceButton`, `AppearancePanelHost`, `AppearanceSettings`, `PalettePreview`) | V3 : bouton « Apparence » (navigation, « Plus », lecture plein écran) qui ouvre un panneau rapide (palettes groupées Sombres / Claires) ; grille avec aperçus dans Paramètres (§9.7) |
+| `Appearance` (`AppearanceButton`, `AppearancePanelHost`, `AppearanceSettings`, `PalettePreview`) | V3 : bouton « Apparence » (navigation, « Plus », lecture plein écran) qui ouvre un panneau rapide (bouton clair / sombre soleil-lune et 7 pastilles de couleur) ; mêmes réglages dans Paramètres (§9.7) |
 | `SubjectChip` (+ `subjectStyle`) | V3 : nom de matière dans une pastille teintée de sa couleur ; `useSubjectDisplay`, `useSubjectWash` (lavis de coin de carte, absent des palettes unies) |
 | `Stagger`, `StaggerItem` | cascade d'apparition (§9.4) ; `Layout` enveloppe chaque écran dans un `Stagger` remonté à chaque changement de page |
 | `AnimatedNumber` | compte depuis 0 (0,8 s) ; lecteurs d'écran : valeur finale seulement |
@@ -765,15 +765,17 @@ Voir §7.4. Repères concrets : le style `:focus-visible` global est dans [`inde
 ### §9.7 Palettes (V3, simplifiées en V3.1.1)
 Romain choisit à la main **une palette**, dans Paramètres → Apparence ou par le bouton « Apparence » (icône palette) de la navigation, de la barre du bas (« Plus ») et de la lecture plein écran. Choix **par appareil**, hors du store, des exports et de la synchronisation : clé `dashboard-cours:theme`. Il n'y a plus de « style » (Verre, Papier et les images ont été retirés le 2026-12-29) ; l'ancienne clé `dashboard-cours:style` n'est plus lue. Le script anti-flash (ES5, généré depuis [`themeConfig.ts`](../src/lib/themeConfig.ts)) pose `data-theme`, `color-scheme` et `theme-color` avant le premier affichage. Une palette retirée est remplacée par la plus proche (`REPLACED_THEMES`), une valeur inconnue par Indigo.
 
-| id | Nom | Schéma | Direction |
+Deux réglages : **une couleur** (7 pastilles rondes) et un **bouton clair / sombre** (soleil qui devient lune). La valeur enregistrée reste l'identifiant de palette (`COLOR_FAMILIES` dans `tokens.ts`).
+
+| Couleur | Clair | Sombre | Direction |
 |---|---|---|---|
-| `dark` / `light` | Indigo / Indigo clair | sombre / clair | V2, valeurs inchangées (dégradé bleu → violet → rouge) ; `dark` par défaut |
-| `bleu-nuit` | Bleu nuit | sombre | bleu marine, cyan et violet froid |
-| `glacier` / `glacier-nuit` | Glacier clair / nuit | clair / sombre | **unies** : bleu glacier |
-| `acier` / `acier-nuit` | Acier clair / nuit | clair / sombre | **unies** : gris bleuté |
-| `sauge` / `sauge-nuit` | Sauge clair / nuit | clair / sombre | **unies** : vert sauge |
-| `rose` / `rose-nuit` | Rose poudré clair / nuit | clair / sombre | **unies** : rose poudré |
-| `graphite` / `graphite-nuit` | Graphite clair / nuit | clair / sombre | **unies** : gris neutre |
+| Indigo | `light` | `dark` (défaut) | V2, valeurs inchangées (dégradé bleu → violet → rouge) |
+| Bleu | `bleu` | `bleu-nuit` | bleu marine et cyan ; version claire créée le 2026-12-29, bandeau d'accueil bleu nuit dans les deux |
+| Glacier | `glacier` | `glacier-nuit` | **unie** : bleu glacier |
+| Acier | `acier` | `acier-nuit` | **unie** : gris bleuté |
+| Sauge | `sauge` | `sauge-nuit` | **unie** : vert sauge |
+| Rose poudré | `rose` | `rose-nuit` | **unie** : rose poudré |
+| Graphite | `graphite` | `graphite-nuit` | **unie** : gris neutre |
 
 - **Palettes unies** (`PLAIN_IDS`) : couleurs proposées par ChatGPT et transmises par Romain ; les accents clairs sont légèrement assombris pour passer 4,5:1. Une seule couleur d'action, aucun dégradé entre deux couleurs, aucun halo, aucune lueur, pas de lavis de matière dans les cartes, bandeau d'accueil aux couleurs de la palette.
 - **Modèle** ([`tokens.ts`](../src/ui/tokens.ts), source unique) : une palette = toutes les clés de `ColorName` + `brandStops` + `effects` + `chromeColors` + schéma (`paletteMeta`) + bandeau (`islands`). `tailwind.config.ts` génère `:root` (Indigo clair) puis un bloc `[data-theme="<id>"]` par palette et un bloc pour son bandeau. Aucune palette n'est écrite dans un composant.
@@ -963,7 +965,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 - **V2.7 — Cycle et suivi** : P2-M10 redéfini (notes, moyennes, sommeil, temps d'écran), module discret activé par compte.
 - **V3 — Refonte graphique avancée** : P2-M26 (thèmes et couleurs supplémentaires, couleur de matière partout). Placée en dernier pour ne pas redessiner deux fois.
 - **V3.1 — Nettoyage** : P2-M27 (programme des DS automatique, recherche générale, une seule échelle de maîtrise, menu et réglages allégés). Sans changement de données.
-- **V3.1.1 — Palettes unies** (2026-12-29, demande de Romain) : styles Verre et Papier retirés, 13 palettes dont 10 unies, survols sans reflet, retouches d'affichage sur téléphone (§9.7). Sans changement de données.
+- **V3.1.1 — Palettes unies** (2026-12-29, demande de Romain) : styles Verre et Papier retirés, 7 couleurs avec un bouton clair / sombre, dont 5 unies, survols sans reflet, retouches d'affichage sur téléphone (§9.7). Sans changement de données.
 - **V3.2 — Révisions** : P2-M28 (flashcards, révisions espacées, chronomètre automatique). **D'autres missions V3.x viendront avant la V4** (Romain, 2026-12-21).
 - **V4** = du dashboard cours au **dashboard vie** : Parcoursup (P2-M13), puis argent (ce que Romain a, dépense et rentre), et d'autres modules à choisir (§14 Q16, Q22). Le mode séance (P2-M12) est absorbé par le chronomètre (P2-M18).
 
@@ -1126,7 +1128,7 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | 2026-12-21 | **V3.1 et V3.2 cadrées** d'après l'usage réel (échéances sans programme, 18 chapitres sur 24 jamais cochés, chronomètre utilisé 9 fois) et les réponses de Romain : (1) programme d'un DS = chapitres depuis le DS précédent, calculé et jamais enregistré, le choix manuel gagne ; (2) **une seule échelle**, 0 à 4, pour les chapitres ; statut des fiches calculé par les flashcards ; (3) Planning et Échéances **non fusionnés** ; (4) recherche **générale** ; (5) « Importer » sort du menu ; (6) flashcards : 10 minutes par jour au plus (environ 40), en maths, physique-chimie, histoire-géo, philosophie et langues ; bouton « Réviser ce DS », rythme normal inchangé avant un DS ; (7) temps compté seul pour les cartes et la lecture, bouton « Je bosse » pour le papier ; (8) mise en ligne après essai de l'aperçu par Romain | Moins de saisie : « c'est chiant », et il oublie | À réaliser (P2-M27, P2-M28) |
 | 2026-12-21 | Les prompts des missions à venir sont **rangés dans le dépôt** et lancés par leur numéro (§8.6) | Demande de Romain : ne plus rien coller | En vigueur |
 | 2026-12-28 | P2-M27, choix faits en la réalisant : (1) un chapitre commencé **le jour** d'un DS compte pour le suivant ; (2) un chapitre sans date va au prochain DS à venir ; (3) après un programme choisi à la main, le DS suivant reprend après ses chapitres ; (4) un chapitre non évalué passe **avant** les autres et n'est jamais compté comme prêt ; (5) l'ancien statut n'est ni converti en niveau ni effacé, il est seulement rappelé dans « chapitres à évaluer » ; (6) la recherche ne montre ni les données privées ni la note d'une copie | Ne rien inventer, ne rien perdre, moins de saisie | En vigueur |
-| 2026-12-29 | V3.1.1, demande de Romain : (1) plus de style Verre ni Papier, images supprimées ; (2) on garde Indigo, Indigo clair et Bleu nuit, les autres palettes sont remplacées par des palettes unies (couleurs de ChatGPT) ; (3) aucun trait ni point parasite au survol ; (4) sur téléphone, les matières passent avant les graphiques, tuiles d'accueil sur 2 colonnes, libellés de la barre du bas agrandis | En vigueur |
+| 2026-12-29 | V3.1.1, demande de Romain : (1) plus de style Verre ni Papier, images supprimées ; (2) on garde Indigo et Bleu, les autres palettes sont remplacées par des palettes unies (couleurs de ChatGPT) ; le choix se fait en deux temps, une couleur puis un bouton clair / sombre animé ; (3) aucun trait ni point parasite au survol ; (4) sur téléphone, les matières passent avant les graphiques, tuiles d'accueil sur 2 colonnes, libellés de la barre du bas agrandis | En vigueur |
 
 ---
 

@@ -352,10 +352,33 @@ const graphiteNuitColors: Palette = {
   scrim: '#000000',
 };
 
-/** Every palette: Indigo (`dark`, default), Indigo clair (`light`) and Bleu nuit first, then the plain ones. */
+// Light version of Bleu nuit (V3.1.1), so that every color has a light and a dark mode.
+const bleuColors: Palette = {
+  ...lightColors,
+  background: '#eef5ff',
+  'surface-sunken': '#e3edfc',
+  surface: '#fcfdff',
+  'surface-raised': '#ffffff',
+  border: '#d3e0f5',
+  'border-strong': '#6f8bb5',
+  text: '#0b1a30',
+  muted: '#4a5b78',
+  brand: '#0a2a52',
+  primary: '#0b63c4',
+  'primary-strong': '#3a56d4',
+  'primary-soft': '#dbe9ff',
+  'primary-foreground': '#ffffff',
+  accent: '#e7e5ff',
+  'accent-strong': '#5a46c8',
+  scrim: '#0a2a52',
+  'subject-fallback': '#b4c2da',
+};
+
+/** Every palette. Each color (`COLOR_FAMILIES`) has a light and a dark one. */
 export const PALETTE_IDS = [
   'dark',
   'light',
+  'bleu',
   'bleu-nuit',
   'glacier',
   'glacier-nuit',
@@ -374,6 +397,7 @@ export type ThemeName = (typeof PALETTE_IDS)[number];
 export const palettes: Record<ThemeName, Palette> = {
   light: lightColors as Palette,
   dark: darkColors,
+  bleu: bleuColors,
   'bleu-nuit': bleuNuitColors,
   glacier: glacierColors,
   'glacier-nuit': glacierNuitColors,
@@ -391,6 +415,7 @@ export const palettes: Record<ThemeName, Palette> = {
 export const paletteMeta: Record<ThemeName, { label: string; scheme: Scheme }> = {
   dark: { label: 'Indigo', scheme: 'dark' },
   light: { label: 'Indigo clair', scheme: 'light' },
+  bleu: { label: 'Bleu clair', scheme: 'light' },
   'bleu-nuit': { label: 'Bleu nuit', scheme: 'dark' },
   glacier: { label: 'Glacier clair', scheme: 'light' },
   'glacier-nuit': { label: 'Glacier nuit', scheme: 'dark' },
@@ -406,6 +431,21 @@ export const paletteMeta: Record<ThemeName, { label: string; scheme: Scheme }> =
 
 export function paletteScheme(theme: ThemeName): Scheme {
   return paletteMeta[theme].scheme;
+}
+
+/** What the user picks: a color, then light or dark. The stored value stays the palette id. */
+export const COLOR_FAMILIES: readonly { label: string; light: ThemeName; dark: ThemeName }[] = [
+  { label: 'Indigo', light: 'light', dark: 'dark' },
+  { label: 'Bleu', light: 'bleu', dark: 'bleu-nuit' },
+  { label: 'Glacier', light: 'glacier', dark: 'glacier-nuit' },
+  { label: 'Acier', light: 'acier', dark: 'acier-nuit' },
+  { label: 'Sauge', light: 'sauge', dark: 'sauge-nuit' },
+  { label: 'Rose poudré', light: 'rose', dark: 'rose-nuit' },
+  { label: 'Graphite', light: 'graphite', dark: 'graphite-nuit' },
+];
+
+export function familyOf(theme: ThemeName) {
+  return COLOR_FAMILIES.find((family) => family.light === theme || family.dark === theme)!;
 }
 
 /** The plain palettes: one flat color everywhere a gradient would be. */
@@ -438,6 +478,7 @@ export const colors = lightColors;
 export const brandStops: Record<ThemeName, [string, string, string]> = {
   light: ['#2f4fd8', '#6a3fd6', '#c8234e'],
   dark: ['#7d97ff', '#a98bff', '#ff7b98'],
+  bleu: ['#0a6a9c', '#1a5fd0', '#5a46c8'],
   'bleu-nuit': ['#4cc9ee', '#5f9bff', '#9a8cff'],
   ...plainRecord((id): [string, string, string] => [palettes[id].primary, palettes[id].primary, palettes[id].primary]),
 };
@@ -465,6 +506,7 @@ const indigoIsland: Island = { colors: darkColors, muted: hero.muted, base: hero
 export const islands: Record<ThemeName, Island> = {
   light: indigoIsland,
   dark: indigoIsland,
+  bleu: { colors: bleuNuitColors, muted: '#b3c2dc', base: '#08122a', brightest: '#123f63', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #9fe6fa 45%, #a9c4ff 75%, #c7beff 100%)' },
   'bleu-nuit': { colors: bleuNuitColors, muted: '#b3c2dc', base: '#08122a', brightest: '#123f63', gradientText: 'linear-gradient(120deg, #f1f6fe 0%, #9fe6fa 45%, #a9c4ff 75%, #c7beff 100%)' },
   ...plainRecord((id): Island => {
     const own = palettes[id];
@@ -525,6 +567,20 @@ export const effects: Record<ThemeName, Record<string, string>> = {
     'shadow-pop': 'inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 28px 60px -18px rgba(0, 0, 0, 0.95)',
     'shadow-glow': '0 10px 30px -10px rgba(140, 110, 255, 0.5)',
     highlight: 'rgba(255, 255, 255, 0.05)',
+    ...darkHero,
+  },
+  bleu: {
+    'gradient-brand': brandGradient('bleu'),
+    'gradient-text': 'linear-gradient(120deg, #0a2a52 0%, #0b63c4 50%, #5a46c8 100%)',
+    // Same deep-blue banner as Bleu nuit, as Indigo clair keeps the Indigo one.
+    'gradient-hero':
+      'radial-gradient(80% 120% at 100% 0%, rgba(47, 184, 230, 0.34) 0%, rgba(47, 184, 230, 0) 60%), radial-gradient(70% 110% at 100% 100%, rgba(106, 92, 255, 0.28) 0%, rgba(106, 92, 255, 0) 60%), radial-gradient(70% 90% at 0% 100%, rgba(42, 99, 255, 0.22) 0%, rgba(42, 99, 255, 0) 70%), linear-gradient(135deg, #060d1f 0%, #0b1230 100%)',
+    'gradient-page':
+      'radial-gradient(60rem 30rem at 85% -10%, rgba(31, 168, 230, 0.14), transparent 70%), radial-gradient(50rem 28rem at -10% 0%, rgba(90, 70, 200, 0.08), transparent 70%)',
+    'shadow-card': '0 1px 2px rgba(10, 42, 82, 0.05), 0 10px 30px -14px rgba(10, 42, 82, 0.18)',
+    'shadow-pop': '0 2px 6px rgba(10, 42, 82, 0.08), 0 24px 48px -16px rgba(10, 42, 82, 0.32)',
+    'shadow-glow': '0 10px 28px -10px rgba(26, 95, 208, 0.55)',
+    highlight: 'rgba(255, 255, 255, 0.9)',
     ...darkHero,
   },
   'bleu-nuit': {
