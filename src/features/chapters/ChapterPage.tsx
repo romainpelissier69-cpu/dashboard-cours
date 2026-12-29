@@ -20,6 +20,7 @@ import { ReviseCards } from '../cards/ReviseCards';
 import { useFiches } from '../cards/useFiches';
 import { NewFicheForm } from '../fiches/NewFicheForm';
 import { ReviewToggle } from '../revisions/ReviewToggle';
+import { useReadingTime } from '../study/autoTime';
 import { STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
 import { ChapterMastery } from '../mastery/ChapterMastery';
 import { ChapterPractices } from '../mastery/ChapterPractices';
@@ -41,6 +42,7 @@ export function ChapterPage() {
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
   const openReader = useOpenReader();
   useRestoreReturn();
+  useReadingTime(!editing && chapter?.contentMd.trim() ? { subjectId: chapter.subjectId, type: 'cours', chapterId: chapter.id } : null);
   const [creatingFiche, setCreatingFiche] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 

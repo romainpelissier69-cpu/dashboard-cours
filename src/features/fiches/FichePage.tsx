@@ -19,6 +19,7 @@ import { ficheStatus, statusSource } from '../cards/ficheStatus';
 import { ReviseCards } from '../cards/ReviseCards';
 import { chapterLabel } from '../chapters/chapters';
 import { ReviewToggle } from '../revisions/ReviewToggle';
+import { useReadingTime } from '../study/autoTime';
 import { FicheEditor } from './FicheEditor';
 import { STATUS_LABELS, STATUS_TONES } from './fiches';
 import { StatusPicker } from './StatusPicker';
@@ -52,6 +53,7 @@ export function FichePage() {
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
   const openReader = useOpenReader();
   useRestoreReturn();
+  useReadingTime(!editing && fiche?.contentMd.trim() ? { subjectId: fiche.subjectId, type: 'fiche', ficheId: fiche.id } : null);
 
   // Also clears the "open in edit mode" navigation state, so a reload shows the fiche.
   const stopEditing = () => {

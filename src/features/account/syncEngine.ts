@@ -44,6 +44,8 @@ export type SyncPhase =
 
 export type SyncView = {
   phase: SyncPhase;
+  /** For `pending`: the changes wait on purpose, up to {@link LATE_SEND_DELAY_MS}. */
+  late?: boolean;
   conflicts: Conflict[];
   /** Items kept automatically to keep the data consistent, at the last synchronisation. */
   notices: string[];
@@ -76,6 +78,13 @@ export type EngineDeps = {
 
 /** Delay between the last change and its sending. */
 export const SEND_DELAY_MS = 3000;
+/**
+ * The same delay for what must not leave change by change: the answers of a card session, and the time counted by
+ * itself (P2-M28). The server only keeps 5 previous versions. It is also the least time between two such sendings.
+ */
+export const LATE_SEND_DELAY_MS = 120_000;
+/** A card session without any answer for this long no longer holds anything back. */
+export const HOLD_MAX_MS = 300_000;
 /** Check of the account while the app is visible. */
 export const POLL_INTERVAL_MS = 60_000;
 /** Waits before trying again after a failure (then the last one, repeated). */
@@ -88,10 +97,17 @@ const MAX_ATTEMPTS = 3;
 export type SyncEngine = {
   /** Synchronises now (or right after the current synchronisation). */
   syncNow: (trigger?: SyncTrigger) => Promise<void>;
-  /** To call after each change of the data: sends it after {@link SEND_DELAY_MS}. */
-  notifyLocalChange: () => void;
+  /** To call after each change of the data: sends it after {@link SEND_DELAY_MS}, or {@link LATE_SEND_DELAY_MS} when `late`. */
+  notifyLocalChange: (late?: boolean) => void;
   notifyOnline: () => void;
   notifyVisible: () => void;
+  /** The page is hidden: what waits leaves now, the phone may close the app. */
+  notifyHidden: () => void;
+  /**
+   * A card session begins: its changes wait for its end (P2-M28). Returns what ends it. Nothing is ever blocked: they
+   * leave {@link LATE_SEND_DELAY_MS} after the last one anyway, and the hold ends by itself ({@link HOLD_MAX_MS}).
+   */
+  hold: () => () => void;
   /** Starts the regular check and the first synchronisation. */
   start: () => void;
   stop: () => void;
@@ -149,6 +165,11 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   let running: Promise<void> | null = null;
   let again: SyncTrigger | null = null;
   let sendTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The sending that waits does so on purpose ({@link LATE_SEND_DELAY_MS}). */
+  let sendLate = false;
+  let lastSentAt = -Infinity;
+  const holds = new Set<object>();
+  let holdTimer: ReturnType<typeof setTimeout> | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let failures = 0;
@@ -350,6 +371,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
         fail(saved.error);
         return false;
       }
+      lastSentAt = Date.now();
       const afterReceive = cachedBase?.data ?? remoteData;
       await saveBase(user.id, saved.value.revision, nextBase(afterReceive, result.upload, result.held, result.conflicts));
       writeSyncLink(deps.storage, { ...linkBase, revision: saved.value.revision, fingerprint: mergedPrint });
@@ -408,17 +430,46 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     return running;
   }
 
-  function notifyLocalChange() {
+  function scheduleSend(late: boolean) {
+    if (sendTimer) clearTimeout(sendTimer);
+    sendLate = late;
+    if (view.phase === 'idle' || view.phase === 'syncing' || view.phase === 'off' || view.phase === 'pending') setView({ phase: 'pending', late, message: null });
+    sendTimer = setTimeout(
+      () => {
+        sendTimer = null;
+        void syncNow('change');
+      },
+      late ? LATE_SEND_DELAY_MS : SEND_DELAY_MS,
+    );
+  }
+
+  /** True when what waits on purpose would leave too soon after the last sending. */
+  const tooSoon = () => sendTimer !== null && sendLate && Date.now() - lastSentAt < LATE_SEND_DELAY_MS;
+
+  function renewHold() {
+    if (holdTimer) clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      holds.clear();
+      endHold();
+    }, HOLD_MAX_MS);
+  }
+
+  function endHold() {
+    if (holdTimer) clearTimeout(holdTimer);
+    holdTimer = null;
+    if (sendTimer && sendLate) scheduleSend(false);
+  }
+
+  function notifyLocalChange(late = false) {
     const link = readSyncLink(deps.storage);
     if (!link || link.auto === false) return;
     // The data a synchronisation just wrote is not a change to send.
     if (dataFingerprint(deps.getLocal()) === link.fingerprint) return;
-    if (view.phase === 'idle' || view.phase === 'syncing' || view.phase === 'off') setView({ phase: 'pending', message: null });
-    if (sendTimer) clearTimeout(sendTimer);
-    sendTimer = setTimeout(() => {
-      sendTimer = null;
-      void syncNow('change');
-    }, SEND_DELAY_MS);
+    const held = holds.size > 0;
+    if (held) renewHold();
+    // A sending due in a few seconds takes it along.
+    if ((late || held) && sendTimer && !sendLate) return;
+    scheduleSend(late || held);
   }
 
   return {
@@ -426,23 +477,36 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     notifyLocalChange,
     notifyOnline: () => {
       failures = 0;
-      void syncNow('online');
+      if (!tooSoon()) void syncNow('online');
     },
     notifyVisible: () => {
-      if (isVisible()) void syncNow('visible');
+      if (isVisible() && !tooSoon()) void syncNow('visible');
+    },
+    notifyHidden: () => {
+      if (sendTimer && !tooSoon()) void syncNow('change');
+    },
+    hold() {
+      const token = {};
+      holds.add(token);
+      renewHold();
+      return () => {
+        if (holds.delete(token) && holds.size === 0) endHold();
+      };
     },
     start() {
       if (!pollTimer) {
         pollTimer = setInterval(() => {
-          if (isVisible() && !running) void syncNow('poll');
+          // The check would send what waits on purpose.
+          if (isVisible() && !running && !(sendTimer && sendLate)) void syncNow('poll');
         }, POLL_INTERVAL_MS);
       }
       void syncNow('open');
     },
     stop() {
-      for (const timer of [sendTimer, retryTimer]) if (timer) clearTimeout(timer);
+      for (const timer of [sendTimer, retryTimer, holdTimer]) if (timer) clearTimeout(timer);
       if (pollTimer) clearInterval(pollTimer);
-      sendTimer = retryTimer = pollTimer = null;
+      sendTimer = retryTimer = holdTimer = pollTimer = null;
+      holds.clear();
     },
     getView: () => view,
     subscribe(listener) {

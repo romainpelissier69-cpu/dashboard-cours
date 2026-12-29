@@ -12,6 +12,7 @@ import type { StudySession } from '../../lib/schemas';
 import { capitalizeFirst } from '../../lib/text';
 import { useAppStore } from '../../store/useAppStore';
 import { WEEKDAY_SHORT } from '../schedule/schedule';
+import { useAutoTimeOn } from './autoTime';
 import { SessionDialog } from './SessionDialog';
 import { formatDuration, sessionLine, sessionsOn, weekMinutes, weekSummary } from './study';
 import { weekReviewLines } from './weekReview';
@@ -23,6 +24,7 @@ import { weekReviewLines } from './weekReview';
 export function StudyWeekCard({ today, className = '' }: { today: string; className?: string }) {
   const data = useAppStore(useShallow((s) => ({ subjects: s.subjects, fiches: s.fiches, chapters: s.chapters, studySessions: s.studySessions })));
   const theme = useTheme();
+  const autoTime = useAutoTimeOn();
   const [monday, setMonday] = useState(() => startOfWeek(today));
   const [editing, setEditing] = useState<StudySession>();
   const thisWeek = monday === startOfWeek(today);
@@ -75,7 +77,11 @@ export function StudyWeekCard({ today, className = '' }: { today: string; classN
 
       {summary.total === 0 ? (
         <p className="mt-4 text-sm text-muted">
-          {thisWeek ? 'Pas encore de temps chronométré cette semaine. Lance le chronomètre ou saisis du temps oublié.' : 'Aucun temps chronométré cette semaine-là.'}
+          {!thisWeek
+            ? 'Aucun temps compté cette semaine-là.'
+            : autoTime
+              ? 'Pas encore de temps cette semaine. Tes cartes et tes lectures se comptent toutes seules ; pour le travail sur papier, appuie sur « Je bosse ».'
+              : 'Pas encore de temps cette semaine. Appuie sur « Je bosse », ou saisis du temps oublié.'}
         </p>
       ) : (
         <>

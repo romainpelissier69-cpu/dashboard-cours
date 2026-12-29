@@ -1,39 +1,79 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { Pause, Play, Plus, Square } from 'lucide-react';
+import { ChevronDown, Pause, Pencil, Play, Plus, Square } from 'lucide-react';
 import { AnimatedRing } from '../../ui/AnimatedRing';
+import { ArtIcon } from '../../ui/ArtIcon';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
-import { useTheme } from '../../ui/useTheme';
-import { subjectDisplay } from '../../lib/color';
-import { STUDY_TYPES, type Subject } from '../../lib/schemas';
+import { currentTimeLocal, todayLocal } from '../../lib/dates';
+import type { StudySession } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
 import { sortSubjects } from '../subjects/subjects';
+import { lastWorkOf, startingSubject } from './quickStart';
 import { SessionDialog } from './SessionDialog';
-import { decodeTarget, sessionTargetLabel, STUDY_TYPE_LABELS } from './study';
+import { decodeTarget, encodeTarget, MANUAL_STUDY_TYPES, sessionLine, sessionTargetLabel, STUDY_TYPE_LABELS } from './study';
+import { SubjectPicker } from './SubjectPicker';
 import { TargetSelect } from './TargetSelect';
-import { elapsedMs, formatClock, isRunning, type TimerState } from './timer';
-import { pauseStudy, resumeStudy, startStudy } from './timerActions';
-import { ArtIcon } from '../../ui/ArtIcon';
-import { useNow, useStudyTimer } from './useStudyTimer';
+import { elapsedMs, formatClock, isRunning, type TimerState, type TimerTarget } from './timer';
+import { changeStudy, pauseStudy, resumeStudy, startStudy } from './timerActions';
 import { useStopTimer } from './useStopTimer';
+import { useNow, useStudyTimer } from './useStudyTimer';
 
 /** One turn of the ring: a visual landmark only, the timer never stops on its own. */
 const RING_LAP_MS = 25 * 60_000;
 
-function SubjectDot({ subject }: { subject?: Subject }) {
-  const theme = useTheme();
-  return <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectDisplay(subject?.color, theme).color }} aria-hidden="true" />;
+type DetailsProps = { value: TimerTarget; onChange: (value: TimerTarget) => void; className?: string };
+
+/** « Préciser »: the type and the chapter, folded. Nobody has to open it. */
+function Details({ value, onChange, className = '' }: DetailsProps) {
+  const data = useAppStore(useShallow((s) => ({ fiches: s.fiches, chapters: s.chapters })));
+  const [open, setOpen] = useState(false);
+  const { subjectId, type } = value;
+  const chosen = [type !== 'exercices' && STUDY_TYPE_LABELS[type], sessionTargetLabel(value, data)].filter(Boolean).join(' · ');
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((shown) => !shown)}
+        className="-ml-2 inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-control px-2 text-sm font-semibold text-muted hover:text-text"
+      >
+        <span className="min-w-0 truncate">Préciser{chosen && ` : ${chosen}`}</span>
+        <ChevronDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-1 flex flex-col gap-4 text-left">
+          <fieldset>
+            <legend className="text-sm font-semibold text-text">Type</legend>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {MANUAL_STUDY_TYPES.map((other) => (
+                <button
+                  key={other}
+                  type="button"
+                  aria-pressed={type === other}
+                  onClick={() => onChange({ ...value, type: other })}
+                  className={`min-h-[44px] rounded-control border text-sm font-semibold ${
+                    type === other ? 'border-primary/40 bg-primary-soft text-primary' : 'border-border text-text hover:bg-surface-sunken'
+                  }`}
+                >
+                  {STUDY_TYPE_LABELS[other]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <TargetSelect id="timer-target" subjectId={subjectId} value={encodeTarget(value)} onChange={(target) => onChange({ subjectId, type, ...decodeTarget(target) })} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 function RunningTimer({ timer }: { timer: TimerState }) {
-  const data = useAppStore(useShallow((s) => ({ subjects: s.subjects, fiches: s.fiches, chapters: s.chapters })));
+  const subjects = sortSubjects(useAppStore((s) => s.subjects));
   const running = isRunning(timer);
   const now = useNow(running);
   const spent = elapsedMs(timer, now);
   const { stop, dialog } = useStopTimer();
-  const subject = data.subjects.find((s) => s.id === timer.subjectId);
-  const target = sessionTargetLabel(timer, data);
   const clock = formatClock(spent);
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
@@ -46,13 +86,8 @@ function RunningTimer({ timer }: { timer: TimerState }) {
         </span>
       </AnimatedRing>
       <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
-        <div className="text-center sm:text-left">
-          <p className="flex items-center justify-center gap-2 font-semibold sm:justify-start">
-            <SubjectDot subject={subject} />
-            <span className="truncate">{subject?.name ?? 'Matière supprimée'}</span>
-          </p>
-          <p className="truncate text-caption text-muted">{[target, STUDY_TYPE_LABELS[timer.type]].filter(Boolean).join(' · ')}</p>
-        </div>
+        {/* A fiche or a chapter belongs to its subject: it does not follow to another one. */}
+        <SubjectPicker className="self-center sm:self-start" subjects={subjects} value={timer.subjectId} onChange={(subjectId) => changeStudy({ subjectId, type: timer.type })} />
         <div className="grid grid-cols-2 gap-2">
           {running ? (
             <Button round className="min-h-[52px] text-base" onClick={pauseStudy}>
@@ -67,6 +102,7 @@ function RunningTimer({ timer }: { timer: TimerState }) {
             <Square size={16} aria-hidden="true" /> Arrêter
           </Button>
         </div>
+        <Details className="-my-1.5 text-center sm:text-left" value={timer} onChange={changeStudy} />
       </div>
       {dialog}
     </div>
@@ -74,77 +110,90 @@ function RunningTimer({ timer }: { timer: TimerState }) {
 }
 
 function StartTimer() {
-  const theme = useTheme();
-  const subjects = sortSubjects(useAppStore((s) => s.subjects));
-  const [subjectId, setSubjectId] = useState<string>();
-  const [target, setTarget] = useState('');
-  const subject = subjects.find((s) => s.id === subjectId);
+  const data = useAppStore(
+    useShallow((s) => ({
+      subjects: s.subjects,
+      studySessions: s.studySessions,
+      deadlines: s.deadlines,
+      busySlots: s.busySlots,
+      slotExceptions: s.slotExceptions,
+      holidays: s.holidays,
+      settings: s.settings,
+    })),
+  );
+  /** What was chosen before starting; nothing most of the time. */
+  const [choice, setChoice] = useState<TimerTarget>();
+  const kept = choice && data.subjects.some((s) => s.id === choice.subjectId) ? choice : undefined;
+  const target: TimerTarget = kept ?? { subjectId: startingSubject(data, todayLocal(), currentTimeLocal()) ?? '', type: 'exercices' };
   return (
-    <div className="flex flex-col gap-4">
-      <fieldset>
-        <legend className="text-sm font-semibold text-text">1. Matière</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {subjects.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={s.id === subjectId}
-              onClick={() => {
-                setSubjectId(s.id);
-                setTarget('');
-              }}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
-                s.id === subjectId ? 'border-primary text-text ring-2 ring-primary/40' : 'border-border bg-surface-raised text-text hover:bg-surface-sunken'
-              }`}
-              style={s.id === subjectId ? { backgroundColor: subjectDisplay(s.color, theme).soft } : undefined}
-            >
-              <SubjectDot subject={s} />
-              {s.name}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      {subject && (
-        <>
-          <TargetSelect id="timer-target" subjectId={subject.id} value={target} onChange={setTarget} />
-          <fieldset>
-            <legend className="text-sm font-semibold text-text">2. Démarrer</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {STUDY_TYPES.map((type) => (
-                <Button
-                  key={type}
-                  variant={type === 'cours' ? 'primary' : 'secondary'}
-                  className="min-h-[52px] text-base"
-                  aria-label={`Démarrer : ${STUDY_TYPE_LABELS[type]}`}
-                  onClick={() => startStudy({ subjectId: subject.id, type, ...decodeTarget(target) })}
-                >
-                  <Play size={16} aria-hidden="true" /> {STUDY_TYPE_LABELS[type]}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
-        </>
-      )}
+    <div>
+      <div className="flex items-center gap-2.5">
+        <Button round className="min-h-[64px] flex-[5] whitespace-nowrap px-2 text-[1.25rem]" onClick={() => startStudy(target)}>
+          <Play size={20} aria-hidden="true" /> Je bosse
+        </Button>
+        <SubjectPicker
+          className="min-h-[52px] flex-[6] sm:flex-none"
+          subjects={sortSubjects(data.subjects)}
+          value={target.subjectId}
+          onChange={(subjectId) => setChoice({ subjectId, type: target.type })}
+        />
+      </div>
+      <Details className="mt-1.5" value={target} onChange={setChoice} />
     </div>
   );
 }
 
-/** « Chronomètre » card of Aujourd'hui: start in two taps (subject, then type), pause, resume, stop. */
+/** The last work of the day, to say afterwards what it was. */
+function LastSession({ today }: { today: string }) {
+  const data = useAppStore(useShallow((s) => ({ subjects: s.subjects, fiches: s.fiches, chapters: s.chapters, studySessions: s.studySessions })));
+  const [editing, setEditing] = useState<StudySession>();
+  const last = lastWorkOf(today, data.studySessions);
+  return (
+    <>
+      {last && (
+        <button
+          type="button"
+          onClick={() => setEditing(last)}
+          className="-mb-2 mt-1 flex min-h-[44px] w-full items-center gap-2 border-t border-border py-2 text-left text-caption text-muted hover:text-text"
+        >
+          <span className="line-clamp-2 min-w-0 flex-1 break-words">
+            Dernière session : <span className="font-semibold text-text">{sessionLine(last, data)}</span>
+          </span>
+          <Pencil size={14} aria-hidden="true" className="shrink-0" />
+        </button>
+      )}
+      {editing && <SessionDialog session={editing} onClose={() => setEditing(undefined)} />}
+    </>
+  );
+}
+
+/**
+ * « Chronomètre » card of Aujourd'hui, for the work on paper (P2-M28): « Je bosse » starts in one tap, with the last
+ * subject. Reading and flashcards are counted by themselves (`autoTime.ts`).
+ */
 export function TimerCard({ className = '' }: { className?: string }) {
   const timer = useStudyTimer();
   const [manual, setManual] = useState(false);
   return (
-    <Card className={className} aria-labelledby="timer-title">
-      <div className="mb-4 flex items-center justify-between gap-2">
+    // `min-w-0`: a long line inside is cut, it never widens the card.
+    <Card className={`min-w-0 ${className}`} aria-labelledby="timer-title">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id="timer-title" className="flex items-center gap-2 text-heading text-brand">
           <ArtIcon name="chrono" />
           Chronomètre
         </h2>
-        <Button variant="ghost" className="min-h-[44px] px-2.5" onClick={() => setManual(true)}>
-          <Plus size={16} aria-hidden="true" /> Saisir à la main
+        <Button variant="ghost" className="-mr-2 min-h-[44px] px-2 text-[0.8125rem] font-medium" onClick={() => setManual(true)}>
+          <Plus size={15} aria-hidden="true" /> Saisir à la main
         </Button>
       </div>
-      {timer ? <RunningTimer timer={timer} /> : <StartTimer />}
+      {timer ? (
+        <RunningTimer timer={timer} />
+      ) : (
+        <>
+          <StartTimer />
+          <LastSession today={todayLocal()} />
+        </>
+      )}
       {manual && <SessionDialog defaultSubjectId={timer?.subjectId} onClose={() => setManual(false)} />}
     </Card>
   );

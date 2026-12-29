@@ -20,7 +20,9 @@ import { todayLocal } from '../../lib/dates';
 import type { Flashcard } from '../../lib/schemas';
 import type { AppData } from '../../store/data';
 import { useAppStore } from '../../store/useAppStore';
+import { holdSync } from '../account/autoSync';
 import { chapterLabel } from '../chapters/chapters';
+import { countCardTime, useCardTime } from '../study/autoTime';
 import { announceRevised, answerCard, markRevised, restoreReview, suspendCard } from './cardActions';
 import { CardForm } from './CardForm';
 import { countKnown, readScope, scopeCards, type CardScope } from './cardScope';
@@ -178,7 +180,11 @@ function CardSession({ scope }: { scope: CardScope | null }) {
 
   const ready = useMathReady(data.cards, session);
   const clock = useCardClock(entry);
-  useRevisedMarks(session, entry === undefined);
+  const over = entry === undefined;
+  useRevisedMarks(session, over);
+  useCardTime(!over);
+  // Last, so that everything above leaves with the answers: one sending for the whole session.
+  useEffect(() => (over ? undefined : holdSync()), [over]);
 
   /** When the buttons at the bottom last changed. */
   const changedAt = useRef(0);
@@ -208,6 +214,7 @@ function CardSession({ scope }: { scope: CardScope | null }) {
     if (!entry || !card || !shown) return;
     const spentMs = Math.min(clock(), MAX_CARD_MS);
     recordPace(spentMs / 1000, entry.repeat > 0);
+    countCardTime(card.subjectId, spentMs);
     setSession(giveAnswer(session, entry, value, card.review, spentMs));
     answerCard(card.id, value, free);
   };

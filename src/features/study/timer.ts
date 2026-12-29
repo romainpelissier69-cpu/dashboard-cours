@@ -25,7 +25,12 @@ export type TimerState = TimerTarget & {
 };
 
 export function startTimer(target: TimerTarget, now: number): TimerState {
-  const state: TimerState = { subjectId: target.subjectId, type: target.type, startedAt: now, runningSince: now, elapsedMs: 0 };
+  return retargetTimer({ subjectId: target.subjectId, type: target.type, startedAt: now, runningSince: now, elapsedMs: 0 }, target);
+}
+
+/** The same timer for something else (P2-M28): the time already spent goes with it. */
+export function retargetTimer({ startedAt, runningSince, elapsedMs: spent }: TimerState, target: TimerTarget): TimerState {
+  const state: TimerState = { subjectId: target.subjectId, type: target.type, startedAt, runningSince, elapsedMs: spent };
   if (target.ficheId) state.ficheId = target.ficheId;
   else if (target.chapterId) state.chapterId = target.chapterId;
   return state;

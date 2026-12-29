@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useToastStore } from '../../ui/toast';
 import { makeCard, makeFiche, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
+import { getSyncEngine } from '../account/autoSync';
 
 const today = todayLocal();
 let now = 1_000_000;
@@ -272,6 +273,41 @@ describe('session of flashcards', () => {
     wait(3_600_000);
     fireEvent.click(screen.getByRole('button', { name: /^Su/ }));
     expect(JSON.parse(localStorage.getItem('dashboard-cours:card-pace')!)).toEqual({ cards: 2, seconds: 95 });
+  });
+
+  it('holds the sending back until its end, then lets it go with the time counted (criterion 9)', async () => {
+    const minutesSent: number[] = [];
+    const release = vi.fn(() => void minutesSent.push(useAppStore.getState().studySessions.reduce((sum, s) => sum + s.durationMin, 0)));
+    const hold = vi.spyOn(getSyncEngine(), 'hold').mockReturnValue(release);
+    await start();
+    answer('Su');
+    answer('Su');
+    wait(50_000);
+    expect(hold).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+    answer('Su');
+    // The end of the session, still on screen: everything leaves at once.
+    expect(screen.getByRole('button', { name: 'Terminer' })).toBeInTheDocument();
+    expect(minutesSent).toEqual([1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('never keeps the sending back once it is left, or broken', async () => {
+    const release = vi.fn();
+    vi.spyOn(getSyncEngine(), 'hold').mockReturnValue(release);
+    const view = await start();
+    answer('Su');
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter la session' }));
+    expect(release).toHaveBeenCalledTimes(1);
+    view.unmount();
+
+    await start();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() => act(() => useAppStore.setState({ subjects: undefined as never }))).toThrow();
+    act(() => undefined);
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(release).toHaveBeenCalledTimes(2);
   });
 
   it('offers ten more cards beyond the dose of the day', async () => {

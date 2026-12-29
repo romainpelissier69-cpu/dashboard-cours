@@ -4,7 +4,7 @@ import type { SyncPhase, SyncView } from './syncEngine';
 
 export type IndicatorView = { label: string; tone: 'success' | 'muted' | 'primary' | 'warning'; spinning: boolean };
 
-export function indicatorView(view: Pick<SyncView, 'phase' | 'conflicts'>): IndicatorView | null {
+export function indicatorView(view: Pick<SyncView, 'phase' | 'conflicts' | 'late'>): IndicatorView | null {
   const phase: SyncPhase = view.phase;
   switch (phase) {
     case 'off':
@@ -13,7 +13,8 @@ export function indicatorView(view: Pick<SyncView, 'phase' | 'conflicts'>): Indi
       return { label: 'À jour', tone: 'success', spinning: false };
     case 'pending':
     case 'syncing':
-      return { label: 'Synchro…', tone: 'primary', spinning: true };
+      // Nothing moves on the screen while the changes wait on purpose.
+      return { label: 'Synchro…', tone: 'primary', spinning: !(phase === 'pending' && view.late) };
     case 'offline':
       return { label: 'Hors-ligne', tone: 'muted', spinning: false };
     case 'paused':
@@ -34,14 +35,16 @@ export function indicatorView(view: Pick<SyncView, 'phase' | 'conflicts'>): Indi
 }
 
 /** Sentence for the synchronisation screen and the account card. */
-export function describePhase(view: Pick<SyncView, 'phase' | 'conflicts' | 'message'>): string {
+export function describePhase(view: Pick<SyncView, 'phase' | 'conflicts' | 'message' | 'late'>): string {
   switch (view.phase) {
     case 'off':
       return 'La synchronisation automatique démarre une fois ce navigateur relié à ton compte (Paramètres → Compte en ligne).';
     case 'idle':
       return 'Ce navigateur et ton compte sont à jour. Tes changements partent tout seuls, quelques secondes après.';
     case 'pending':
-      return 'Changements enregistrés ici : envoi dans quelques secondes.';
+      return view.late
+        ? 'Changements enregistrés ici : ils partent tout seuls d’ici deux minutes, ou quand tu quittes l’app.'
+        : 'Changements enregistrés ici : envoi dans quelques secondes.';
     case 'syncing':
       return 'Synchronisation en cours…';
     case 'paused':

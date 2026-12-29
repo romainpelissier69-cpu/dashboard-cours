@@ -92,7 +92,9 @@ export function SessionDialog({ session, defaultSubjectId, defaultTarget, defaul
             {session ? 'Corriger la session' : 'Ajouter du temps'}
           </h2>
           <p id="session-hint" className="mt-1 text-sm text-muted">
-            {session ? 'Change ce qui ne va pas, ou supprime-la.' : 'Tu as oublié le chronomètre ? Saisis le temps passé.'}
+            {session
+              ? `${session.auto ? 'Temps compté tout seul. ' : ''}Change ce qui ne va pas, ou supprime-la.`
+              : 'Tu as oublié le chronomètre ? Saisis le temps passé.'}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
