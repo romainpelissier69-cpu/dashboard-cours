@@ -189,17 +189,11 @@
 
 /* Palettes (tokens.ts, tailwind.config.ts): the palette sets `data-theme` on <html>. */
 
-/* Short color fade while the look changes (colors only; never on reduced motion, see useTheme.ts). */
-:root.look-changing,
-:root.look-changing *,
-:root.look-changing *::before,
-:root.look-changing *::after {
-  transition:
-    background-color 0.22s ease-out,
-    border-color 0.22s ease-out,
-    color 0.22s ease-out,
-    fill 0.22s ease-out,
-    stroke 0.22s ease-out !important;
+/* No transition while the palette changes (useTheme.ts). The light/dark knob is animated by framer-motion. */
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
 }
 
 /* « Retour » button (PageHeader `back`, full-screen reader): arrow + label, three visible states. */

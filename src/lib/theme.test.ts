@@ -43,7 +43,7 @@ describe('theme', () => {
   it('gives a removed palette the closest one left', () => {
     expect(parseTheme('bleu-glacier')).toBe('glacier');
     expect(parseTheme('papier-clair')).toBe('light');
-    expect(parseTheme('neon')).toBe('dark');
+    expect(parseTheme('neon')).toBe('orchidee-nuit');
     for (const [removed, replacement] of Object.entries(REPLACED_THEMES)) {
       expect(PALETTE_IDS).not.toContain(removed);
       expect(PALETTE_IDS).toContain(replacement);

@@ -119,7 +119,7 @@ Profil général, sans donnée personnelle (règle §8.3).
 
 ### §3.3 Comportements transversaux
 - **Recherche générale** (V3.1, P2-M27, [`SearchHost.tsx`](../src/features/search/SearchHost.tsx)) : loupe dans l'en-tête du téléphone, petite loupe en bas de la barre latérale, au-dessus de la ligne d'« Apparence », qui se déroule en champ au survol (retouche du 2026-12-29), **Ctrl+K** ou ⌘K, champ de Matières (même recherche, filtre « Cours »). Fiches, chapitres, matières, échéances, devoirs et événements, copies ; filtres Tout / Cours / Dates ; 5 résultats par groupe puis « Voir les N autres » ; flèches et Entrée ; champ vide = 5 derniers cours ouverts **sur cet appareil** (`dashboard-cours:recent`). **Jamais** cherchés : « Cycle et suivi », le journal du soir, les points faibles de « Mon profil » ; la note d'une copie n'est pas montrée. « Retour », Échap et « Fermer » la ferment ; « Retour » après un résultat revient à l'écran de départ.
-- **Rappel de sauvegarde** : affiché quand il y a des données et aucun export depuis plus de 7 jours, sauf sur Paramètres ([`BackupReminder.tsx`](../src/features/settings/BackupReminder.tsx)).
+- **Rappel de sauvegarde** : retiré de l'application en V3.1.1 (demande de Romain). C'est Claude qui lui demande d'exporter après chaque grosse mise en ligne (`CLAUDE.md`) ; la date du dernier export reste affichée dans Paramètres.
 - **Stockage persistant** : l'application demande `navigator.storage.persist()` au démarrage ([`main.tsx`](../src/main.tsx)) ; Paramètres → Stockage affiche s'il est accordé.
 - **Annonce de mise à jour** : quand un nouveau service worker prend la main, un bandeau « Nouvelle version disponible » propose de recharger ; jamais de rechargement automatique ([`UpdateNotice.tsx`](../src/app/UpdateNotice.tsx)).
 - **Copie avant migration** : voir §5.4.
@@ -519,7 +519,7 @@ Les id commencent par `exemple-` pour ne jamais écraser de vraies données. [`e
 | [`schedule.ts`](../src/features/schedule/schedule.ts) | `dayItems` (éléments d'un jour pour la grille), `gridRange` (heures affichées), `layoutLanes` (éléments qui se chevauchent placés côte à côte), `sortBusySlots`, `sortManualBlocks`, libellés (jours, types, passes) |
 | [`fiches.ts`](../src/features/fiches/fiches.ts) | `STATUS_LABELS`, `STATUS_TONES`, `sortFiches`, `createFiche`, `countByStatus` |
 | [`subjects.ts`](../src/features/subjects/subjects.ts) | `SUBJECT_COLORS` (8 pastels), `pickSubjectColor`, `sortSubjects` |
-| [`backup.ts`](../src/lib/backup.ts) | `needsBackupReminder` (7 jours), `requestPersistentStorage` |
+| [`backup.ts`](../src/lib/backup.ts) | `requestPersistentStorage`, `isStoragePersisted` |
 | [`dates.ts`](../src/lib/dates.ts) | dates locales, `addDays`, `weekdayOf`, `startOfWeek`, formats français (« mardi 1er décembre 2026 ») |
 | [`time.ts`](../src/lib/time.ts) | `toMinutes`, `fromMinutes`, `formatMinutes` (« 1 h 30 »), `overlaps`, `subtractIntervals` |
 | [`text.ts`](../src/lib/text.ts), [`ids.ts`](../src/lib/ids.ts), [`color.ts`](../src/lib/color.ts) | `capitalizeFirst`, `parseLines`, `parseTags` ; `slugify`, `newId` ; `contrastRatio` (WCAG) |
@@ -720,7 +720,7 @@ Les interfaces de la V1 sont conservées (les écrans ont suivi sans changement 
 | `FullScreenReader` | lecture plein écran (P2-M21, réutilisée par le profil du prof en P2-M22) : hors de la coque, barre collante « Retour » + titre + thème, colonne large, `document.title` ; « Retour » et Échap reviennent à la page d'origine ; avec [`readerReturn.ts`](../src/ui/readerReturn.ts) (`useOpenReader` mémorise la position et le bouton, `useRestoreReturn` les rétablit) |
 | `ConfirmDialog`, `ChoiceDialog` (+ `DialogFrame`, qui sert aussi à la recherche : plein écran sur téléphone, centrée en haut sur ordinateur) | fenêtres sur voile `scrim`, qui « poppent » ; en bas de l'écran sur téléphone |
 | `ContextMenu`, `FloatingPanel`, `Toaster` | couches flottantes sur `surface-raised` avec `shadow-pop` ; le toast passe au-dessus de la barre du bas |
-| `Appearance` (`AppearanceButton`, `AppearancePanelHost`, `AppearanceSettings`, `PalettePreview`) | V3 : bouton « Apparence » (navigation, « Plus », lecture plein écran) qui ouvre un panneau rapide (bouton clair / sombre soleil-lune et 7 pastilles de couleur) ; mêmes réglages dans Paramètres (§9.7) |
+| `Appearance` (`AppearanceButton`, `AppearancePanelHost`, `AppearanceSettings`, `PalettePreview`) | V3 : bouton « Apparence » (navigation, « Plus », lecture plein écran) qui ouvre un panneau rapide (bouton clair / sombre soleil-lune et 12 pastilles de couleur) ; mêmes réglages dans Paramètres (§9.7) |
 | `SubjectChip` (+ `subjectStyle`) | V3 : nom de matière dans une pastille teintée de sa couleur ; `useSubjectDisplay`, `useSubjectWash` (lavis de coin de carte, absent des palettes unies) |
 | `Stagger`, `StaggerItem` | cascade d'apparition (§9.4) ; `Layout` enveloppe chaque écran dans un `Stagger` remonté à chaque changement de page |
 | `AnimatedNumber` | compte depuis 0 (0,8 s) ; lecteurs d'écran : valeur finale seulement |
@@ -765,7 +765,7 @@ Voir §7.4. Repères concrets : le style `:focus-visible` global est dans [`inde
 ### §9.7 Palettes (V3, simplifiées en V3.1.1)
 Romain choisit à la main **une palette**, dans Paramètres → Apparence ou par le bouton « Apparence » (icône palette) de la navigation, de la barre du bas (« Plus ») et de la lecture plein écran. Choix **par appareil**, hors du store, des exports et de la synchronisation : clé `dashboard-cours:theme`. Il n'y a plus de « style » (Verre, Papier et les images ont été retirés le 2026-12-29) ; l'ancienne clé `dashboard-cours:style` n'est plus lue. Le script anti-flash (ES5, généré depuis [`themeConfig.ts`](../src/lib/themeConfig.ts)) pose `data-theme`, `color-scheme` et `theme-color` avant le premier affichage. Une palette retirée est remplacée par la plus proche (`REPLACED_THEMES`), une valeur inconnue par Indigo.
 
-Deux réglages : **une couleur** (7 pastilles rondes) et un **bouton clair / sombre** (soleil qui devient lune). La valeur enregistrée reste l'identifiant de palette (`COLOR_FAMILIES` dans `tokens.ts`).
+Deux réglages : **une couleur** (12 pastilles rondes) et un **bouton clair / sombre** (soleil qui devient lune). La valeur enregistrée reste l'identifiant de palette (`COLOR_FAMILIES` dans `tokens.ts`).
 
 | Couleur | Clair | Sombre | Direction |
 |---|---|---|---|
@@ -774,15 +774,20 @@ Deux réglages : **une couleur** (7 pastilles rondes) et un **bouton clair / som
 | Glacier | `glacier` | `glacier-nuit` | **unie** : bleu glacier |
 | Acier | `acier` | `acier-nuit` | **unie** : gris bleuté |
 | Sauge | `sauge` | `sauge-nuit` | **unie** : vert sauge |
-| Rose poudré | `rose` | `rose-nuit` | **unie** : rose poudré |
 | Graphite | `graphite` | `graphite-nuit` | **unie** : gris neutre |
+| Lavande | `lavande` | `lavande-nuit` | **unie** : violet doux |
+| Violet | `violet` | `violet-nuit` | **unie** : violet vif |
+| Orchidée | `orchidee` | `orchidee-nuit` | **unie** : entre violet et rose |
+| Rose | `rose-vif` | `rose-vif-nuit` | **unie** : rose vif |
+| Rose poudré | `rose` | `rose-nuit` | **unie** : rose poudré |
+| Rouge | `rouge` | `rouge-nuit` | **unie** : rouge ; les boutons d'action se distinguent moins de « Supprimer » (fond pâle + corbeille) |
 
 - **Palettes unies** (`PLAIN_IDS`) : couleurs proposées par ChatGPT et transmises par Romain ; les accents clairs sont légèrement assombris pour passer 4,5:1. Une seule couleur d'action, aucun dégradé entre deux couleurs, aucun halo, aucune lueur, pas de lavis de matière dans les cartes, bandeau d'accueil aux couleurs de la palette.
 - **Modèle** ([`tokens.ts`](../src/ui/tokens.ts), source unique) : une palette = toutes les clés de `ColorName` + `brandStops` + `effects` + `chromeColors` + schéma (`paletteMeta`) + bandeau (`islands`). `tailwind.config.ts` génère `:root` (Indigo clair) puis un bloc `[data-theme="<id>"]` par palette et un bloc pour son bandeau. Aucune palette n'est écrite dans un composant.
 - **Couleurs fonctionnelles** : même sens partout (danger rougeâtre, avertissement ambre, succès vert, testés par teinte) ; le succès reste distinct de la couleur d'action, et les badges portent toujours leur mot.
 - **Matières** : `subjectDisplay(hex, palette)` utilise la surface et le schéma de la palette ; contraste minimal 3 en sombre, 1,35 en Indigo clair, 1,5 dans les autres palettes claires. `SubjectChip` et `useSubjectWash` marquent la matière.
 - **Survol** (V3.1.1, demande de Romain : aucun trait ni point parasite) : seules la couleur du fond ou du filet changent ; plus de reflet qui suit la souris, de soulèvement ni de lueur. Surfaces opaques, sans flou sur la navigation.
-- **Changement d'apparence** : fondu des couleurs de 0,22 s, supprimé si mouvement réduit.
+- **Changement d'apparence** : instantané (transitions coupées pendant deux images, sinon les contours clignotent) ; seul le rond clair / sombre est animé.
 - **Bouton « Retour »** : lien retour de `PageHeader` (`back-slot`, libellé de la destination conservé) et bouton de `FullScreenReader` (`back-button`) : pilule flèche + libellé, survol (pointeur précis) coloré, appui plus foncé à 0,98, 44 px sur téléphone.
 
 ---
@@ -965,7 +970,7 @@ Un jalon = un commit. **Statuts** : à faire / en cours / fait (+ commit).
 - **V2.7 — Cycle et suivi** : P2-M10 redéfini (notes, moyennes, sommeil, temps d'écran), module discret activé par compte.
 - **V3 — Refonte graphique avancée** : P2-M26 (thèmes et couleurs supplémentaires, couleur de matière partout). Placée en dernier pour ne pas redessiner deux fois.
 - **V3.1 — Nettoyage** : P2-M27 (programme des DS automatique, recherche générale, une seule échelle de maîtrise, menu et réglages allégés). Sans changement de données.
-- **V3.1.1 — Palettes unies** (2026-12-29, demande de Romain) : styles Verre et Papier retirés, 7 couleurs avec un bouton clair / sombre, dont 5 unies, survols sans reflet, retouches d'affichage sur téléphone (§9.7). Sans changement de données.
+- **V3.1.1 — Palettes unies** (2026-12-29, demande de Romain) : styles Verre et Papier retirés, 12 couleurs avec un bouton clair / sombre, dont 10 unies, survols sans reflet, retouches d'affichage sur téléphone (§9.7). Sans changement de données.
 - **V3.2 — Révisions** : P2-M28 (flashcards, révisions espacées, chronomètre automatique). **D'autres missions V3.x viendront avant la V4** (Romain, 2026-12-21).
 - **V4** = du dashboard cours au **dashboard vie** : Parcoursup (P2-M13), puis argent (ce que Romain a, dépense et rentre), et d'autres modules à choisir (§14 Q16, Q22). Le mode séance (P2-M12) est absorbé par le chronomètre (P2-M18).
 
@@ -1128,7 +1133,7 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | 2026-12-21 | **V3.1 et V3.2 cadrées** d'après l'usage réel (échéances sans programme, 18 chapitres sur 24 jamais cochés, chronomètre utilisé 9 fois) et les réponses de Romain : (1) programme d'un DS = chapitres depuis le DS précédent, calculé et jamais enregistré, le choix manuel gagne ; (2) **une seule échelle**, 0 à 4, pour les chapitres ; statut des fiches calculé par les flashcards ; (3) Planning et Échéances **non fusionnés** ; (4) recherche **générale** ; (5) « Importer » sort du menu ; (6) flashcards : 10 minutes par jour au plus (environ 40), en maths, physique-chimie, histoire-géo, philosophie et langues ; bouton « Réviser ce DS », rythme normal inchangé avant un DS ; (7) temps compté seul pour les cartes et la lecture, bouton « Je bosse » pour le papier ; (8) mise en ligne après essai de l'aperçu par Romain | Moins de saisie : « c'est chiant », et il oublie | À réaliser (P2-M27, P2-M28) |
 | 2026-12-21 | Les prompts des missions à venir sont **rangés dans le dépôt** et lancés par leur numéro (§8.6) | Demande de Romain : ne plus rien coller | En vigueur |
 | 2026-12-28 | P2-M27, choix faits en la réalisant : (1) un chapitre commencé **le jour** d'un DS compte pour le suivant ; (2) un chapitre sans date va au prochain DS à venir ; (3) après un programme choisi à la main, le DS suivant reprend après ses chapitres ; (4) un chapitre non évalué passe **avant** les autres et n'est jamais compté comme prêt ; (5) l'ancien statut n'est ni converti en niveau ni effacé, il est seulement rappelé dans « chapitres à évaluer » ; (6) la recherche ne montre ni les données privées ni la note d'une copie | Ne rien inventer, ne rien perdre, moins de saisie | En vigueur |
-| 2026-12-29 | V3.1.1, demande de Romain : (1) plus de style Verre ni Papier, images supprimées ; (2) on garde Indigo et Bleu, les autres palettes sont remplacées par des palettes unies (couleurs de ChatGPT) ; le choix se fait en deux temps, une couleur puis un bouton clair / sombre animé ; (3) aucun trait ni point parasite au survol ; (4) sur téléphone, les matières passent avant les graphiques, tuiles d'accueil sur 2 colonnes, libellés de la barre du bas agrandis | En vigueur |
+| 2026-12-29 | V3.1.1, demande de Romain : (1) plus de style Verre ni Papier, images supprimées ; (2) on garde Indigo et Bleu, les autres palettes sont remplacées par des palettes unies (couleurs de ChatGPT) ; des violets, un rose et un rouge ajoutés ; le choix se fait en deux temps, une couleur puis un bouton clair / sombre animé ; (3) aucun trait ni point parasite au survol ; (4) plus de bandeau « Pense à sauvegarder » : Claude rappelle d'exporter après chaque grosse mise en ligne ; (5) sur téléphone, les matières passent avant les graphiques, tuiles d'accueil sur 2 colonnes, libellés de la barre du bas agrandis | En vigueur |
 
 ---
 

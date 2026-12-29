@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { motion } from 'framer-motion';
 import { GraduationCap, MoreHorizontal } from 'lucide-react';
-import { BackupReminder } from '../features/settings/BackupReminder';
 import { SyncIndicator } from '../features/account/SyncIndicator';
 import { SearchHost } from '../features/search/SearchHost';
 import { SearchButton, SidebarSearch } from '../features/search/SearchTriggers';
@@ -206,7 +205,6 @@ export function Layout() {
             </div>
           </div>
           <UpdateNotice />
-          <BackupReminder />
           {/* Remounted on each screen: short page transition, then the blocks in cascade. */}
           <Stagger key={pathname}>
             <Outlet />

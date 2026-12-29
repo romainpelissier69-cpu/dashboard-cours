@@ -50,7 +50,7 @@ function ColorSwatches({ compact }: { compact: boolean }) {
   const setTheme = useThemeStore((s) => s.setTheme);
   const scheme = paletteScheme(theme);
   return (
-    <div role="group" aria-label="Couleur" className={`grid grid-cols-4 gap-1 ${compact ? '' : 'sm:grid-cols-7'}`}>
+    <div role="group" aria-label="Couleur" className={`grid grid-cols-4 gap-1 ${compact ? '' : 'sm:grid-cols-6'}`}>
       {COLOR_FAMILIES.map((family) => {
         const id = family[scheme];
         const active = theme === id;

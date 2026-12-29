@@ -176,13 +176,13 @@ describe('design tokens', () => {
   });
 
   it('offers the palettes asked by Romain', () => {
-    const plain = ['glacier', 'acier', 'sauge', 'rose', 'graphite'].flatMap((id) => [id, `${id}-nuit`]);
+    const plain = ['glacier', 'acier', 'sauge', 'rose', 'graphite', 'lavande', 'violet', 'orchidee', 'rose-vif', 'rouge'].flatMap((id) => [id, `${id}-nuit`]);
     expect([...PALETTE_IDS]).toEqual(['dark', 'light', 'bleu', 'bleu-nuit', ...plain]);
     expect([...PLAIN_IDS]).toEqual(plain);
   });
 
   it('gives every color a light and a dark palette, each palette used once', () => {
-    expect(COLOR_FAMILIES.map((family) => family.label)).toEqual(['Indigo', 'Bleu', 'Glacier', 'Acier', 'Sauge', 'Rose poudré', 'Graphite']);
+    expect(COLOR_FAMILIES.map((family) => family.label)).toEqual(['Indigo', 'Bleu', 'Glacier', 'Acier', 'Sauge', 'Graphite', 'Lavande', 'Violet', 'Orchidée', 'Rose', 'Rose poudré', 'Rouge']);
     expect(COLOR_FAMILIES.flatMap((family) => [family.light, family.dark]).sort()).toEqual([...PALETTE_IDS].sort());
     for (const family of COLOR_FAMILIES) {
       expect([paletteMeta[family.light].scheme, paletteMeta[family.dark].scheme]).toEqual(['light', 'dark']);

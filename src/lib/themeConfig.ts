@@ -20,9 +20,9 @@ export const REPLACED_THEMES: Record<string, Theme> = {
   emeraude: 'sauge-nuit',
   'papier-clair': 'light',
   'papier-sauge': 'sauge',
-  aurore: 'dark',
-  neon: 'dark',
-  'neon-violet': 'dark',
+  aurore: 'violet-nuit',
+  neon: 'orchidee-nuit',
+  'neon-violet': 'violet-nuit',
 };
 
 export function isTheme(value: unknown): value is Theme {

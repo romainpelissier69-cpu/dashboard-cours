@@ -13,6 +13,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - Un commit par jalon terminé (message court, impératif, en anglais). Ne pousse (`git push`) que si je le demande.
 - En cas d'ambiguïté sur le produit, pose UNE question courte plutôt que de deviner.
 - Ne jamais mettre de secret, de clé d'API ou de donnée personnelle dans le dépôt.
+- Après la mise en ligne d'une grosse mission, demande-moi d'exporter mes données (Paramètres → Exporter) : l'app n'affiche plus de rappel.
 
 ## Missions : une mission = une session (règle du 2026-11-29, conception §8.6)
 - Chaque mission de la feuille de route (conception §12) se fait dans **sa propre session**, lancée avec un prompt détaillé écrit par Claude dans le chat.

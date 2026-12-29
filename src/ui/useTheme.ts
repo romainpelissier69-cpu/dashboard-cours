@@ -12,12 +12,16 @@ function initialTheme(): Theme {
   return applied ? parseTheme(applied) : readTheme();
 }
 
-/** Short color fade while the palette changes (colors only, never on reduced motion), see index.css. */
-function fadeColors() {
-  if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+/**
+ * A palette change is instant: transitions are off while it is applied, otherwise borders fade later than the
+ * backgrounds and every outline flashes for a moment (index.css).
+ */
+function freezeTransitions() {
+  if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return;
   const root = document.documentElement;
-  root.classList.add('look-changing');
-  window.setTimeout(() => root.classList.remove('look-changing'), 260);
+  root.classList.add('theme-switching');
+  // Two frames: the new colors are painted before transitions come back.
+  window.requestAnimationFrame(() => window.requestAnimationFrame(() => root.classList.remove('theme-switching')));
 }
 
 /** Current palette (outside the data store: its own key, never exported, per device). */
@@ -25,7 +29,7 @@ export const useThemeStore = create<ThemeState>((set) => ({
   theme: initialTheme(),
   setTheme: (theme) => {
     writeTheme(theme);
-    fadeColors();
+    freezeTransitions();
     applyTheme(theme);
     set({ theme });
   },
