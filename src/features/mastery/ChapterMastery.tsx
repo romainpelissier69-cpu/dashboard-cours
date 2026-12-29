@@ -3,6 +3,7 @@ import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import type { Chapter, Level, Subject, SubjectKind } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { useFiches } from '../cards/useFiches';
 import { KindToggle } from './KindToggle';
 import { LevelPicker } from './LevelPicker';
 import { effectiveLevel, KIND_LABELS, suggestKind, withLevel } from './mastery';
@@ -35,7 +36,7 @@ function KindChooser({ subject, onDone, onCancel }: { subject: Subject; onDone: 
 export function ChapterMastery({ chapter, subject }: { chapter: Chapter; subject: Subject | undefined }) {
   const upsertChapter = useAppStore((s) => s.upsertChapter);
   const upsertSubject = useAppStore((s) => s.upsertSubject);
-  const fiches = useAppStore((s) => s.fiches);
+  const fiches = useFiches();
   const [changingKind, setChangingKind] = useState(false);
 
   if (!subject) return null;

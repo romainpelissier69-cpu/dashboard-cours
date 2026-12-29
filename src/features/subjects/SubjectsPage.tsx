@@ -15,6 +15,7 @@ import { paletteScheme } from '../../ui/tokens';
 import { subjectArtKey, subjectIcon } from '../../lib/subjectIcon';
 import { hasPhotoArt, subjectArt } from '../../ui/subjectArt';
 import { useAppStore } from '../../store/useAppStore';
+import { useFiches } from '../cards/useFiches';
 import { countByStatus } from '../fiches/fiches';
 import { ChaptersToRate } from '../mastery/ChaptersToRate';
 import { SearchField } from '../search/SearchTriggers';
@@ -24,7 +25,7 @@ import { pickSubjectColor, sortSubjects } from './subjects';
 
 export function SubjectsPage() {
   const subjects = useAppStore((s) => s.subjects);
-  const fiches = useAppStore((s) => s.fiches);
+  const fiches = useFiches();
   const upsertSubject = useAppStore((s) => s.upsertSubject);
   const [creating, setCreating] = useState(false);
   const theme = useTheme();

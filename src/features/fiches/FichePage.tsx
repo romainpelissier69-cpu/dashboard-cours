@@ -10,11 +10,29 @@ import { Markdown } from '../../ui/Markdown';
 import { PageHeader } from '../../ui/PageHeader';
 import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { formatLongDate } from '../../lib/dates';
+import type { Fiche } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { ficheStatus, statusSource } from '../cards/ficheStatus';
 import { chapterLabel } from '../chapters/chapters';
 import { ReviewToggle } from '../revisions/ReviewToggle';
 import { FicheEditor } from './FicheEditor';
+import { STATUS_LABELS, STATUS_TONES } from './fiches';
 import { StatusPicker } from './StatusPicker';
+
+/** Chosen by hand as long as the fiche has no flashcard; then computed from them, and only shown (P2-M28). */
+function FicheStatusField({ fiche }: { fiche: Fiche }) {
+  const cards = useAppStore((s) => s.cards);
+  const upsertFiche = useAppStore((s) => s.upsertFiche);
+  const source = statusSource(fiche.id, cards);
+  if (source === 'manual') return <StatusPicker label="Statut de la fiche" value={fiche.status} onChange={(status) => upsertFiche({ ...fiche, status })} />;
+  const status = ficheStatus(fiche, cards);
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted">
+      <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
+      {source === 'cards' ? 'Calculé par tes cartes' : 'Calculé par tes cartes dès que tu en auras vu la moitié'}
+    </p>
+  );
+}
 
 export function FichePage() {
   const { ficheId } = useParams();
@@ -122,7 +140,7 @@ export function FichePage() {
       />
 
       <Card className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <StatusPicker label="Statut de la fiche" value={fiche.status} onChange={(status) => upsertFiche({ ...fiche, status })} />
+        <FicheStatusField fiche={fiche} />
         <ReviewToggle kind="fiche" item={fiche} />
         {fiche.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

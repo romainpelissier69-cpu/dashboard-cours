@@ -12,6 +12,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { formatLongDate, formatShortDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
+import { useFiches } from '../cards/useFiches';
 import { NewFicheForm } from '../fiches/NewFicheForm';
 import { ReviewToggle } from '../revisions/ReviewToggle';
 import { STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
@@ -27,7 +28,7 @@ export function ChapterPage() {
   const location = useLocation();
   const chapter = useAppStore((s) => s.chapters.find((c) => c.id === chapterId));
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === chapter?.subjectId));
-  const allFiches = useAppStore((s) => s.fiches);
+  const allFiches = useFiches();
   const upsertChapter = useAppStore((s) => s.upsertChapter);
   const deleteChapter = useAppStore((s) => s.deleteChapter);
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));

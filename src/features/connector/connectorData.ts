@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import type { CalendarEvent, Chapter, Copy, Fiche } from '../../lib/schemas';
 import { COLLECTION_KEYS, TRACKING_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { journalId } from '../../store/operations';
+import { withStatuses } from '../cards/ficheStatus';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, EXAM_TYPES, splitDeadlines } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
@@ -70,7 +71,8 @@ function cut(text: string, max: number): string {
 }
 
 /** One line per item of a collection (id first, as Claude must reuse it), optionally for one subject. */
-export function listItems(data: AppData, collection: ReadableCollection, subjectId?: string): string[] {
+export function listItems(raw: AppData, collection: ReadableCollection, subjectId?: string): string[] {
+  const data = withStatuses(raw);
   const subject = subjectNameOf(data);
   const ofSubject = <T extends { subjectId?: string }>(items: readonly T[]) => (subjectId ? items.filter((i) => i.subjectId === subjectId) : [...items]);
   let lines: string[];
@@ -230,7 +232,8 @@ function dayWord(date: string, today: string): string {
  * « Révisions du jour » still to check, time measured today, whether today's journal exists, and the short
  * questions to ask Romain. Read only; the same app functions as the screens.
  */
-export function eveningReview(data: AppData, today: string): string[] {
+export function eveningReview(raw: AppData, today: string): string[] {
+  const data = withStatuses(raw);
   const subject = subjectNameOf(data);
   const ctx = occurrenceContext(data);
   const lines = [`Bilan du soir du ${formatLongDate(today)} (${today}).`];

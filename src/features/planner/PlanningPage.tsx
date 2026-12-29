@@ -13,6 +13,7 @@ import { subjectWash } from '../../ui/subjectStyle';
 import { formatLongDate, todayLocal } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
+import { withStatuses } from '../cards/ficheStatus';
 import { countdown, DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 import { AutoProgramNote } from '../deadlines/AutoProgramNote';
 import { emptyAutoText, programFormPath } from '../deadlines/program';
@@ -27,7 +28,7 @@ const countdownTones = { neutral: 'neutral', primary: 'primary', success: 'succe
  * revising means checking fiches (or chapters).
  */
 export function PlanningPage() {
-  const data = useAppStore(useShallow(pickData));
+  const data = withStatuses(useAppStore(useShallow(pickData)));
   const setReviewed = useAppStore((s) => s.setReviewed);
   const theme = useTheme();
   const today = todayLocal();

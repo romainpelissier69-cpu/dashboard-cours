@@ -1,6 +1,7 @@
 // Text to paste in the Claude chat so it reuses the ids that already exist in the app. Pure.
 import type { Deadline } from '../../lib/schemas';
 import type { AppData } from '../../store/data';
+import { withStatuses } from '../cards/ficheStatus';
 import { DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 import { autoProgramRule, deadlineProgram, hasAutoProgram } from '../deadlines/program';
 import { STATUS_LABELS } from '../fiches/fiches';
@@ -28,7 +29,8 @@ function autoScope(deadline: Deadline, data: AppData, today: string): string {
 /** Most recent fiches listed in the context (older ones are summarized by a count). */
 export const CONTEXT_FICHE_LIMIT = 60;
 
-export function buildChatContext(data: AppData, today: string): string {
+export function buildChatContext(raw: AppData, today: string): string {
+  const data = withStatuses(raw);
   const subjectName = new Map(data.subjects.map((s) => [s.id, s.name]));
   const lines: string[] = [
     `Contexte de mon Dashboard Cours (format "dashboard-import", version 1) au ${today}.`,

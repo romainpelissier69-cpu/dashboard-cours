@@ -6,6 +6,7 @@ import { addDays, daysBetween, startOfWeek } from '../../lib/dates';
 import type { Deadline } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
 import type { AppData } from '../../store/data';
+import { withStatuses } from '../cards/ficheStatus';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
 import { autoProgramRule, emptyAutoText, isManualProgram, preparationProgram } from '../deadlines/program';
@@ -39,7 +40,8 @@ function whenLabel(deadline: Deadline, today: string): string {
 }
 
 /** Lines describing what was checked, what is on the program of the next DS, what is stale and what comes next. */
-export function buildActivityReport(data: AppData, today: string): string[] {
+export function buildActivityReport(raw: AppData, today: string): string[] {
+  const data = withStatuses(raw);
   const subjectName = new Map(data.subjects.map((s) => [s.id, s.name]));
   const lines: string[] = [];
 
@@ -183,7 +185,8 @@ export function timedReport(data: AppData, today: string): string[] {
 }
 
 /** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres au niveau 3 ou plus ; 2/2 chapitres révisés au moins une fois ». */
-export function describePreparation(deadline: Deadline, data: AppData, today: string): string {
+export function describePreparation(deadline: Deadline, raw: AppData, today: string): string {
+  const data = withStatuses(raw);
   const subject = data.subjects.find((s) => s.id === deadline.subjectId)?.name ?? deadline.subjectId;
   const start = `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${whenLabel(deadline, today)} : `;
   const scope = preparationProgram(deadline, data, today);
