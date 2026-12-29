@@ -118,7 +118,7 @@ export function SubjectPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-6">
         <Card aria-labelledby="chapters-title">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="chapters-title" className="text-heading text-brand">
               Chapitres
             </h2>
@@ -151,16 +151,18 @@ export function SubjectPage() {
                     <div className="flex items-center gap-1">
                       <Link
                         to={`/chapitres/${chapter.id}`}
-                        className="group -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-1.5 transition-colors hover:bg-surface-sunken"
+                        className="group -ml-2 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-control sm:flex-nowrap px-2 py-1.5 transition-colors hover:bg-surface-sunken"
                       >
                         <BookOpen size={16} className="shrink-0 text-primary" aria-hidden="true" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{chapterLabel(chapter)}</span>
+                          <span className="line-clamp-2 text-sm font-semibold">{chapterLabel(chapter)}</span>
                           <span className="block text-caption text-muted">
                             {chapter.contentMd.trim() ? 'Cours rédigé' : 'Cours à rédiger'} · {count} fiche{count > 1 ? 's' : ''}
                           </span>
                         </span>
-                        <Badge tone={level === undefined ? 'neutral' : 'primary'}>{levelBadgeOf(level)}</Badge>
+                        <span className="order-last w-full pl-7 sm:order-none sm:w-auto sm:pl-0">
+                          <Badge tone={level === undefined ? 'neutral' : 'primary'}>{levelBadgeOf(level)}</Badge>
+                        </span>
                         <ChevronRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                       </Link>
                       {chapter.contentMd.trim() && (
@@ -216,17 +218,19 @@ export function SubjectPage() {
                   <div className="flex items-center gap-1">
                     <Link
                       to={`/fiches/${fiche.id}`}
-                      className="fx-icon -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-1.5 transition-colors hover:bg-surface-sunken"
+                      className="fx-icon -ml-2 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-control sm:flex-nowrap px-2 py-1.5 transition-colors hover:bg-surface-sunken"
                     >
                       <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{fiche.title}</span>
+                        <span className="line-clamp-2 text-sm font-semibold">{fiche.title}</span>
                         {fiche.chapterId && chapterById.get(fiche.chapterId) && (
                           <span className="block truncate text-caption text-muted">{chapterLabel(chapterById.get(fiche.chapterId)!)}</span>
                         )}
                       </span>
                       <span className="hidden text-caption tabular-nums text-muted sm:inline">{formatShortDate(fiche.courseDate)}</span>
-                      <Badge tone={STATUS_TONES[fiche.status]}>{STATUS_LABELS[fiche.status]}</Badge>
+                      <span className="order-last w-full pl-7 sm:order-none sm:w-auto sm:pl-0">
+                        <Badge tone={STATUS_TONES[fiche.status]}>{STATUS_LABELS[fiche.status]}</Badge>
+                      </span>
                     </Link>
                     {fiche.contentMd.trim() && (
                       <FullScreenButton

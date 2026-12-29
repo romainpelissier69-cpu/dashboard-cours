@@ -1,24 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { needsBackupReminder } from './backup';
 import { daysBetween, todayLocal } from './dates';
 import { newId, slugify } from './ids';
-
-describe('needsBackupReminder', () => {
-  const today = '2026-11-18';
-
-  it('stays quiet when there is no data', () => {
-    expect(needsBackupReminder({ hasData: false, today })).toBe(false);
-  });
-
-  it('reminds when data was never exported', () => {
-    expect(needsBackupReminder({ hasData: true, today })).toBe(true);
-  });
-
-  it('reminds only after 7 days', () => {
-    expect(needsBackupReminder({ hasData: true, today, lastExportAt: '2026-11-11' })).toBe(false);
-    expect(needsBackupReminder({ hasData: true, today, lastExportAt: '2026-11-10' })).toBe(true);
-  });
-});
 
 describe('dates', () => {
   it('formats today as a local date', () => {

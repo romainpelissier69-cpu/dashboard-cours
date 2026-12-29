@@ -31,7 +31,7 @@ Site : https://dashboard-cours.vercel.app
 | [`26-prompt-m10-cycle-et-suivi.md`](26-prompt-m10-cycle-et-suivi.md) | Archive : le prompt de la mission P2-M10 (cycle et suivi : notes, sommeil, temps d'écran, V2.7) |
 | [`27-cycle-et-suivi.md`](27-cycle-et-suivi.md) | **Après le merge de la V2.7** : redéployer le connecteur, recoller la consigne, activer l'onglet privé « Cycle et suivi » (Paramètres), saisir notes, nuits et temps d'écran, le cacher avant de montrer l'app, ce qu'il faut vérifier sur l'iPhone |
 | [`28-prompt-m26-refonte-v3.md`](28-prompt-m26-refonte-v3.md) | Archive : le prompt de la mission P2-M26 (refonte graphique avancée, V3.0) |
-| [`29-palettes-et-styles.md`](29-palettes-et-styles.md) | **V3.0** : choisir une palette et un style (Standard, Verre, Papier), quoi regarder sur l'aperçu et l'iPhone, demander une retouche (`Mission M26 V3.0.1`) |
+| [`29-palettes-et-styles.md`](29-palettes-et-styles.md) | **V3.1.1** : choisir une palette, demander une retouche |
 | [`30-prompt-m27-nettoyage-v3-1.md`](30-prompt-m27-nettoyage-v3-1.md) | Archive : le prompt de la mission P2-M27 (nettoyage, V3.1) |
 | [`32-v3-1-nettoyage.md`](32-v3-1-nettoyage.md) | **V3.1** : le programme des DS rempli tout seul et comment le corriger, évaluer ses chapitres, chercher, où est passé Importer, quoi vérifier sur l'iPhone |
 | [`31-prompt-m28-revisions-v3-2.md`](31-prompt-m28-revisions-v3-2.md) | **Prochaine à lancer**, une fois la M27 en ligne : `Mission M28 V3.2` (flashcards, révisions espacées, chronomètre automatique) |

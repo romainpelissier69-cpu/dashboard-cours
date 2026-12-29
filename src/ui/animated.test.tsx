@@ -4,7 +4,6 @@ import { AnimatedBars } from './AnimatedBars';
 import { AnimatedNumber } from './AnimatedNumber';
 import { AnimatedRing } from './AnimatedRing';
 import { ProgressBar } from './ProgressBar';
-import { installSpotlight } from './spotlight';
 
 describe('AnimatedNumber', () => {
   it('gives screen readers the final value only', () => {
@@ -69,12 +68,5 @@ describe('progress', () => {
   it('reports a progress bar value as a percentage', () => {
     render(<ProgressBar value={0.426} label="Révisions faites" />);
     expect(screen.getByRole('progressbar', { name: 'Révisions faites' })).toHaveAttribute('aria-valuenow', '43');
-  });
-});
-
-describe('installSpotlight', () => {
-  it('does nothing without a precise pointer (touch screens, tests)', () => {
-    const uninstall = installSpotlight(document);
-    expect(() => uninstall()).not.toThrow();
   });
 });

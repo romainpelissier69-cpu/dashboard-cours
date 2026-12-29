@@ -43,15 +43,10 @@ describe('AppRoutes', () => {
     expect(nav).toHaveTextContent('Paramètres');
   });
 
-  it('shows the backup reminder only when there is unsaved data', () => {
-    renderAt('/');
-    expect(screen.queryByText(/Pense à sauvegarder/)).not.toBeInTheDocument();
-  });
-
-  it('shows the backup reminder when data was never exported', () => {
+  it('never shows a backup banner, even with data that was never exported (Romain, V3.1.1)', () => {
     useAppStore.getState().upsertSubject(makeSubject());
     renderAt('/');
-    expect(screen.getByText(/Pense à sauvegarder/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pense à sauvegarder/)).not.toBeInTheDocument();
   });
 
   it('gives each screen its own document title', () => {
