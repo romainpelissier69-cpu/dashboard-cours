@@ -42,17 +42,9 @@ export function withAlpha(hex: string, alpha: number): string {
 }
 
 /**
- * Color seen when `top` is painted with opacity `alpha` over the opaque `bottom` (alpha compositing): how a
- * translucent « Verre » surface looks over a spot of its backdrop.
- */
-export function compositeOver(top: string, alpha: number, bottom: string): string {
-  return mix(bottom, top, Math.min(1, Math.max(0, alpha)));
-}
-
-/**
  * Minimum contrast of a subject color against the page surface (graphical object): 3 on dark palettes; on light
- * ones, 1.35 for Indigo clair (V2 value, its pastels stay as they were) and 1.5 for the warmer V3 papers, where
- * pale yellows and greens would fade into the cream.
+ * ones, 1.35 for Indigo clair (V2 value, its pastels stay as they were) and 1.5 for the plain light palettes,
+ * where pale yellows and greens would fade into the page.
  */
 export function minSubjectContrast(theme: ThemeName): number {
   const scheme: Scheme = paletteScheme(theme);

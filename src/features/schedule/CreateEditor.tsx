@@ -28,7 +28,7 @@ export function CreateEditor({ date, startMinute, onClose, initialKind = 'block'
 
   return (
     <>
-      <div role="radiogroup" aria-label="Type d’élément" className="mb-4 grid grid-cols-3 gap-2">
+      <div role="radiogroup" aria-label="Type d’élément" className="mb-4 grid gap-2 min-[400px]:grid-cols-3">
         {CHOICES.map((choice) => (
           <button
             key={choice.kind}
@@ -36,7 +36,7 @@ export function CreateEditor({ date, startMinute, onClose, initialKind = 'block'
             role="radio"
             aria-checked={kind === choice.kind}
             onClick={() => setKind(choice.kind)}
-            className={`rounded-control border px-3 py-2 text-left text-sm ${
+            className={`rounded-control border px-2.5 py-2 text-left text-sm ${
               kind === choice.kind ? 'border-primary bg-primary-soft text-primary' : 'border-border text-muted hover:text-text'
             }`}
           >

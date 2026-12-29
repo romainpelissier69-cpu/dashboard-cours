@@ -90,7 +90,7 @@ export function AnimatedBars({ data, label, max, orientation = 'vertical', repla
               key={`${index}-${datum.label}`}
               tabIndex={0}
               aria-label={`${datum.title ?? datum.label} : ${datum.valueLabel ?? datum.value}`}
-              className="group grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3 rounded-control text-sm"
+              className="group grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 rounded-control text-sm"
             >
               <span className="truncate text-muted">{datum.label}</span>
               <span className="relative h-2.5 rounded-full bg-surface-sunken">

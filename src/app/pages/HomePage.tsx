@@ -5,7 +5,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { ArrowRight, CalendarClock, CheckCircle2, ListChecks } from 'lucide-react';
 import { AnimatedNumber } from '../../ui/AnimatedNumber';
 import { Badge } from '../../ui/Badge';
-import { ArtIcon } from '../../ui/ArtIcon';
 import { Card } from '../../ui/Card';
 import { APP_NAME } from '../../ui/PageHeader';
 import { Pop } from '../../ui/Pop';
@@ -74,9 +73,9 @@ function FirstSteps() {
   );
 }
 
-function StatTile({ value, unit, label, detail, prefix }: { value: number | null; unit?: string; label: string; detail: string; prefix?: string }) {
+function StatTile({ value, unit, label, detail, prefix, className = '' }: { value: number | null; unit?: string; label: string; detail: string; prefix?: string; className?: string }) {
   return (
-    <div className="stat-tile min-w-0 rounded-[1rem] border border-white/10 bg-white/[0.06] px-3 py-3 sm:px-4 sm:py-4">
+    <div className={`min-w-0 rounded-[1rem] border border-[color:var(--hero-edge)] bg-[color:var(--hero-tile)] px-3 py-3 sm:px-4 sm:py-4 ${className}`}>
       <p className="text-overline uppercase text-muted">{label}</p>
       <p className="mt-1 flex items-baseline gap-1 text-[1.75rem] font-extrabold leading-none tracking-tight text-brand sm:text-[2.25rem]">
         {value === null ? (
@@ -89,7 +88,7 @@ function StatTile({ value, unit, label, detail, prefix }: { value: number | null
         )}
         {unit && value !== null && <span className="text-sm font-semibold text-muted">{unit}</span>}
       </p>
-      <p className="mt-1.5 truncate text-caption text-muted" title={detail}>
+      <p className="mt-1.5 line-clamp-2 text-caption text-muted" title={detail}>
         {detail}
       </p>
     </div>
@@ -102,12 +101,12 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
     <motion.section
       variants={itemVariants}
       aria-labelledby="today-title"
-      className="hero-banner theme-dark-island relative mb-6 overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-hero px-5 pb-5 pt-6 shadow-pop sm:px-8 sm:pb-7 sm:pt-8"
+      className="theme-dark-island relative mb-6 overflow-hidden rounded-[1.75rem] border border-[color:var(--hero-edge)] bg-gradient-hero px-5 pb-5 pt-6 shadow-pop sm:px-8 sm:pb-7 sm:pt-8"
     >
       <div className="pointer-events-none absolute -right-10 -top-6 hidden h-[115%] opacity-90 sm:block lg:hidden" aria-hidden="true">
         <HeroArt />
       </div>
-      {/* Wide screens: the statistics sit to the right of the title, as in the « Glace liquide » mock-up. */}
+      {/* Wide screens: the statistics sit to the right of the title. */}
       <div className="relative lg:flex lg:items-center lg:justify-between lg:gap-8">
       <div className="relative">
         <p className="text-sm font-semibold text-primary">{greetingFor(new Date().getHours())}</p>
@@ -116,7 +115,7 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
         </h1>
         <p className="mt-2 text-sm text-muted">{capitalizeFirst(formatLongDate(today))}</p>
       </div>
-      <div className="relative mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:max-w-2xl sm:gap-3 lg:mt-0 lg:w-[36rem] lg:max-w-none lg:shrink-0">
+      <div className="relative mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:mt-8 sm:max-w-2xl sm:gap-3 lg:mt-0 lg:w-[36rem] lg:max-w-none lg:shrink-0">
         <StatTile
           label="Révisées"
           value={stats.reviewedToday}
@@ -128,7 +127,7 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
           value={stats.nextDeadlineDays}
           detail={next ? next.title : 'aucune à venir'}
         />
-        <StatTile label="À revoir" value={stats.fichesToReview} unit={stats.fichesToReview > 1 ? 'fiches' : 'fiche'} detail={`sur ${totalFiches}`} />
+        <StatTile className="col-span-2 sm:col-span-1" label="À revoir" value={stats.fichesToReview} unit={stats.fichesToReview > 1 ? 'fiches' : 'fiche'} detail={`sur ${totalFiches}`} />
       </div>
       </div>
     </motion.section>
@@ -254,7 +253,6 @@ export function HomePage() {
         <Card flush aria-labelledby="upcoming-title">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-5">
             <h2 id="upcoming-title" className="flex items-center gap-2 text-heading text-brand">
-              <ArtIcon name="calendrier" size={26} />
               Prochaines échéances
             </h2>
             <Link to="/echeances" className="fx-icon inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
