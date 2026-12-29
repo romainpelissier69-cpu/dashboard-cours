@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { GraduationCap, MoreHorizontal } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
 import { SyncIndicator } from '../features/account/SyncIndicator';
+import { SearchHost } from '../features/search/SearchHost';
+import { SearchButton, SidebarSearch } from '../features/search/SearchTriggers';
 import { TimerBar } from '../features/study/TimerBar';
 import { PracticeRatingHost } from '../features/mastery/PracticeRatingDialog';
 import { Stagger } from '../ui/Stagger';
@@ -65,7 +67,8 @@ function Sidebar({ pathname, items }: { pathname: string; items: NavItem[] }) {
           );
         })}
       </nav>
-      <div className="mt-auto flex flex-col gap-1 border-t border-border pt-4">
+      <SidebarSearch className="mb-2 mt-auto shrink-0" />
+      <div className="flex flex-col gap-1 border-t border-border pt-4">
         <SyncIndicator className="self-start" />
         <AppearanceButton withLabel className="w-full px-3 py-2.5" />
       </div>
@@ -191,13 +194,14 @@ export function Layout() {
       <Sidebar pathname={pathname} items={items} />
       <main id={MAIN_ID} tabIndex={-1} className="pb-bottom-nav px-safe min-w-0 flex-1 pt-[max(1.25rem,env(safe-area-inset-top))] focus:outline-none md:pb-12 md:pt-10">
         <div className="mx-auto w-full">
-          <div className="mb-5 flex items-center justify-between md:hidden">
-            <Link to="/" className="flex items-center gap-2.5 rounded-control">
+          <div className="mb-5 flex items-center justify-between gap-2 md:hidden">
+            <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-control">
               <LogoMark size="h-8 w-8" />
-              <span className="text-[0.95rem] font-bold tracking-tight text-brand">Dashboard Cours</span>
+              <span className="min-w-0 truncate text-[0.95rem] font-bold tracking-tight text-brand">Dashboard Cours</span>
             </Link>
-            <div className="flex items-center gap-1">
-              <SyncIndicator />
+            <div className="flex shrink-0 items-center">
+              <SyncIndicator compact />
+              <SearchButton />
               <AppearanceButton className="h-11 w-11 justify-center" />
             </div>
           </div>
@@ -213,6 +217,7 @@ export function Layout() {
       </main>
       <BottomBar pathname={pathname} items={items} />
       <AppearancePanelHost />
+      <SearchHost />
       <Toaster />
     </div>
   );

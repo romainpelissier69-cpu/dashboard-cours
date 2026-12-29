@@ -2,9 +2,9 @@
 
 Chaque prompt se colle dans une conversation de ton **Projet Claude** (voir [`01-consigne-projet-claude.md`](01-consigne-projet-claude.md)).
 Remplace ce qui est entre `[CROCHETS]`.
-Commence toujours par coller le **contexte** : App → **Importer** → **Copier le contexte**.
+Commence toujours par coller le **contexte** : App → **Paramètres → Restaurer ou importer** → **Copier le contexte**.
 
-Ensuite : copie la réponse de Claude → App → **Importer** → colle → vérifie l'aperçu → **Appliquer l'import**. Les fiches s'affichent dans **Aujourd'hui** et **Planning** selon le programme de tes DS (pense à choisir ce programme dans Échéances).
+Ensuite : copie la réponse de Claude → App → **Paramètres → Restaurer ou importer** → colle → vérifie l'aperçu → **Appliquer l'import**. Les fiches s'affichent dans **Aujourd'hui** et **Planning** selon le programme de tes DS (rempli tout seul depuis la V3.1 ; tu peux le corriger dans Échéances).
 
 ---
 
@@ -118,7 +118,7 @@ Réponds uniquement avec le bloc json.
 
 ## 8. Demander conseil (V2.1)
 
-Dans l'app, sur **Aujourd'hui** ou **Importer**, carte **« Demander conseil à Claude »** : choisis *Que réviser ce soir ?*,
+Dans l'app, sur **Aujourd'hui** (carte repliée, un appui l'ouvre) ou dans **Paramètres → Restaurer ou importer**, carte **« Demander conseil à Claude »** : choisis *Que réviser ce soir ?*,
 *Bilan de la semaine* ou *Préparer la prochaine échéance*. L'app copie tout ce dont Claude a besoin : les identifiants,
 les fiches et chapitres que tu as cochés ces 14 derniers jours, le programme de tes 2 prochains DS, les chapitres pas revus depuis longtemps, la préparation de tes
 échéances et tes derniers bilans du soir, suivis de la question (aucun horaire : tu coches tes fiches). Colle le tout dans

@@ -1,6 +1,8 @@
 // Text to paste in the Claude chat so it reuses the ids that already exist in the app. Pure.
+import type { Deadline } from '../../lib/schemas';
 import type { AppData } from '../../store/data';
 import { DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
+import { autoProgramRule, deadlineProgram, hasAutoProgram } from '../deadlines/program';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { chapterLevelPhrase, KIND_LABELS } from '../mastery/mastery';
@@ -14,6 +16,13 @@ export const CONTEXT_ANALYSIS_CHARS = 300;
 function oneLine(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
+/** « programme automatique (chapitres depuis le DS du 7 décembre) : ch3, ch4 »: computed by the app, not to be written back. */
+function autoScope(deadline: Deadline, data: AppData, today: string): string {
+  const program = deadlineProgram(deadline, data, today);
+  const ids = [...program.chapters, ...program.fiches].map((item) => item.id);
+  return `programme automatique (${autoProgramRule(program, today)}) : ${ids.length > 0 ? ids.join(', ') : 'rien de nouveau pour l’instant'}`;
 }
 
 /** Most recent fiches listed in the context (older ones are summarized by a count). */
@@ -46,7 +55,7 @@ export function buildChatContext(data: AppData, today: string): string {
     for (const c of sortChapters(data.chapters)) {
       const count = data.fiches.filter((f) => f.chapterId === c.id).length;
       lines.push(
-        `- ${c.id} : ${chapterLabel(c)} (${c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ${chapterLevelPhrase(c, data)}, ` +
+        `- ${c.id} : ${chapterLabel(c)} (${c.subjectId}, ${chapterLevelPhrase(c, data)}, ` +
           `${c.contentMd.trim() ? 'cours rédigé' : 'cours à rédiger'}, ${count} fiche${count > 1 ? 's' : ''})`,
       );
     }
@@ -99,7 +108,9 @@ export function buildChatContext(data: AppData, today: string): string {
         ? `chapitres : ${d.chapterIds.join(', ')}`
         : d.ficheIds.length > 0
           ? `fiches : ${d.ficheIds.join(', ')}`
-          : 'toutes les fiches de la matière';
+          : hasAutoProgram(d.type)
+            ? autoScope(d, data, today)
+            : 'toutes les fiches de la matière';
     // The type tells Claude a small evaluation (P2-M20) from a DS.
     lines.push(`- ${d.id} : ${d.title} (${DEADLINE_TYPE_LABELS[d.type]}, ${d.subjectId}, ${d.date}, ${scope})`);
   }

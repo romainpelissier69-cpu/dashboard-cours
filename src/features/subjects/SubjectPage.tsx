@@ -18,7 +18,7 @@ import { NewFicheForm } from '../fiches/NewFicheForm';
 import { NewChapterForm } from '../chapters/NewChapterForm';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { sortFiches, STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
-import { effectiveLevel, levelBadge } from '../mastery/mastery';
+import { effectiveLevel, levelBadgeOf } from '../mastery/mastery';
 import { StatusRing } from '../fiches/StatusChart';
 import { formatDuration, totalMinutes } from '../study/study';
 import { SubjectForm } from './SubjectForm';
@@ -160,10 +160,7 @@ export function SubjectPage() {
                             {chapter.contentMd.trim() ? 'Cours rédigé' : 'Cours à rédiger'} · {count} fiche{count > 1 ? 's' : ''}
                           </span>
                         </span>
-                        <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
-                          {level !== undefined && <Badge tone="primary">{levelBadge(level)}</Badge>}
-                          <Badge tone={STATUS_TONES[chapter.status]}>{STATUS_LABELS[chapter.status]}</Badge>
-                        </span>
+                        <Badge tone={level === undefined ? 'neutral' : 'primary'}>{levelBadgeOf(level)}</Badge>
                         <ChevronRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                       </Link>
                       {chapter.contentMd.trim() && (

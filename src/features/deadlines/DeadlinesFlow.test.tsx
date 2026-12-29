@@ -39,7 +39,8 @@ describe('deadlines screen', () => {
     fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'DS Asie' } });
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: addDays(today, 5) } });
     fireEvent.change(screen.getByLabelText('Importance'), { target: { value: '3' } });
-    fireEvent.click(screen.getByLabelText('Choisir les fiches'));
+    fireEvent.click(screen.getByLabelText('Je choisis'));
+    for (const box of screen.getAllByRole('checkbox', { checked: true })) fireEvent.click(box);
     fireEvent.click(screen.getByRole('button', { name: "Ajouter l’échéance" }));
     expect(screen.getByRole('alert')).toHaveTextContent('Coche au moins une fiche');
 

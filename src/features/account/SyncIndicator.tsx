@@ -11,7 +11,7 @@ const toneClasses = {
 } as const;
 
 /** Small state of the synchronisation, outside Paramètres (hidden while this browser is not linked). */
-export function SyncIndicator({ className = '' }: { className?: string }) {
+export function SyncIndicator({ className = '', compact = false }: { className?: string; /** Phone header: the icon alone, except when something is to be looked at. */ compact?: boolean }) {
   const view = useSyncView();
   const shown = indicatorView(view);
   if (!shown) return null;
@@ -24,7 +24,9 @@ export function SyncIndicator({ className = '' }: { className?: string }) {
       aria-label={`Synchronisation : ${shown.label}`}
     >
       <Icon size={17} aria-hidden="true" className={shown.spinning ? 'motion-safe:animate-pulse' : undefined} />
-      <span aria-live="polite">{shown.label}</span>
+      <span aria-live="polite" className={compact && shown.tone !== 'warning' ? 'sr-only' : undefined}>
+        {shown.label}
+      </span>
     </Link>
   );
 }

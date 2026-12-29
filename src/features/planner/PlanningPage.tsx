@@ -14,6 +14,8 @@ import { formatLongDate, todayLocal } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { countdown, DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
+import { AutoProgramNote } from '../deadlines/AutoProgramNote';
+import { emptyAutoText, programFormPath } from '../deadlines/program';
 import { RevisionRow } from '../revisions/RevisionRow';
 import { COMPOSITION_LEAD_DAYS, EXAM_COUNT, planningPrograms } from '../revisions/revisions';
 
@@ -36,7 +38,7 @@ export function PlanningPage() {
     <>
       <PageHeader
         title="Planning"
-        subtitle={`Les ${EXAM_COUNT} prochains DS, et la semaine de composition dès ${COMPOSITION_LEAD_DAYS / 7} semaines avant, avec les fiches à réviser pour chacun. Coche une fiche quand tu l’as révisée.`}
+        subtitle={`Les ${EXAM_COUNT} prochains DS, et la semaine de composition dès ${COMPOSITION_LEAD_DAYS / 7} semaines avant, avec les chapitres et les fiches à réviser pour chacun. Coche ce que tu as révisé.`}
       />
 
       {exams.length === 0 ? (
@@ -44,7 +46,7 @@ export function PlanningPage() {
           icon={ListChecks}
           art={<FreeDayArt className="h-28 w-auto" />}
           title="Pas de DS à venir"
-          text="Ajoute un DS, une composition ou un bac blanc, puis choisis son programme : les fiches à réviser s’affichent ici."
+          text="Ajoute un DS, une composition ou un bac blanc, son programme se remplit tout seul avec les chapitres vus depuis le DS précédent."
           action={
             <Link to="/echeances" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
               <CalendarClock size={16} aria-hidden="true" /> Ajouter une échéance
@@ -53,7 +55,7 @@ export function PlanningPage() {
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {exams.map(({ deadline, unit, units, needsProgram }) => {
+          {exams.map(({ deadline, program, unit, units, needsProgram }) => {
             const subject = subjectById.get(deadline.subjectId);
             const remaining = countdown(deadline.date, today);
             const display = subjectDisplay(subject?.color, theme);
@@ -73,6 +75,9 @@ export function PlanningPage() {
                       <SubjectChip color={subject?.color}>{subject?.name ?? 'Matière inconnue'}</SubjectChip>
                       <span>{capitalizeFirst(formatLongDate(deadline.date))}</span>
                     </p>
+                    <div className="mt-1">
+                      <AutoProgramNote deadline={deadline} program={program} today={today} />
+                    </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge tone="neutral">{DEADLINE_TYPE_LABELS[deadline.type]}</Badge>
@@ -84,10 +89,12 @@ export function PlanningPage() {
                   <div className="flex flex-col items-start gap-2 px-4 py-4 text-sm text-muted sm:px-5">
                     <p className="font-semibold text-text">Programme à préciser</p>
                     <p>Choisis les chapitres ou les fiches de ce DS pour voir quoi réviser.</p>
-                    <Link to="/echeances" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+                    <Link to={programFormPath(deadline.id)} className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
                       <Pencil size={14} aria-hidden="true" /> Préciser le programme
                     </Link>
                   </div>
+                ) : program.empty ? (
+                  <p className="px-4 py-4 text-sm text-muted sm:px-5">{emptyAutoText(deadline, program)}</p>
                 ) : (
                   <>
                     <p className="border-b border-border px-4 py-2 text-caption tabular-nums text-muted sm:px-5">

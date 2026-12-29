@@ -36,7 +36,7 @@ Jamais en local ni sur un aperçu Vercel : leurs données sont séparées et ser
 ## Prompt à coller dans ton Projet Claude
 
 Commence une conversation dans ton Projet (la consigne de [`01-consigne-projet-claude.md`](01-consigne-projet-claude.md)
-doit être à jour), colle le contexte de l'app (Importer → **Copier le contexte**), puis :
+doit être à jour), colle le contexte de l'app (Paramètres → Restaurer ou importer → **Copier le contexte**), puis :
 
 ```text
 [COLLE ICI LE CONTEXTE COPIÉ DANS L'APP]
@@ -60,5 +60,5 @@ DS et compositions : [À COMPLÉTER]
 [AJOUTE LA PHOTO DE TON EMPLOI DU TEMPS]
 ```
 
-Ensuite : App → **Importer** → colle la réponse → vérifie l'aperçu → **Appliquer l'import**.
+Ensuite : App → **Paramètres → Restaurer ou importer** → colle la réponse → vérifie l'aperçu → **Appliquer l'import**.
 Pour les fiches existantes, utilise le prompt n° 7 de [`02-prompts-du-soir.md`](02-prompts-du-soir.md), une matière à la fois.

@@ -16,6 +16,8 @@ import { subjectArtKey, subjectIcon } from '../../lib/subjectIcon';
 import { hasPhotoArt, subjectArt } from '../../ui/subjectArt';
 import { useAppStore } from '../../store/useAppStore';
 import { countByStatus } from '../fiches/fiches';
+import { ChaptersToRate } from '../mastery/ChaptersToRate';
+import { SearchField } from '../search/SearchTriggers';
 import { StatusBar, StatusRing } from '../fiches/StatusChart';
 import { SubjectForm } from './SubjectForm';
 import { pickSubjectColor, sortSubjects } from './subjects';
@@ -38,6 +40,8 @@ export function SubjectsPage() {
     <>
       <PageHeader title="Matières" subtitle="Tes matières, leurs fiches et le profil de chaque prof." actions={!creating && addButton} />
 
+      {subjects.length > 0 && <SearchField label="Chercher dans mes cours" filter="cours" className="mb-6" />}
+
       {creating && (
         <Card className="mb-6" aria-label="Nouvelle matière">
           <SubjectForm
@@ -50,6 +54,8 @@ export function SubjectsPage() {
           />
         </Card>
       )}
+
+      <ChaptersToRate />
 
       {subjects.length > 0 && fiches.length > 0 && (
         <div className="mb-6 grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

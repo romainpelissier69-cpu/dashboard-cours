@@ -20,7 +20,7 @@ Pour vérifier : Paramètres → **Stockage** → « Protection contre l'effacem
 ## Étape 1 : exporter sur le PC
 
 1. Sur le PC, ouvre le Dashboard Cours dans le **même navigateur que d'habitude** (celui où sont tes DS et tes compos).
-2. Va dans **Paramètres** → carte **Sauvegarde** → **Exporter (JSON)**.
+2. Va dans **Paramètres** → carte **Sauvegarde et import** → **Exporter (JSON)**.
 3. Un fichier `dashboard-AAAA-MM-JJ.json` arrive dans ton dossier **Téléchargements**.
 
 Ce fichier contient tout : matières, fiches, DS et compos, emploi du temps, agenda, devoirs, bilans du soir, réglages.
@@ -38,7 +38,7 @@ Ce fichier contient tes données personnelles : ne l'envoie à personne d'autre.
 ## Étape 3 : importer sur le téléphone
 
 1. Ouvre l'**app installée** sur le téléphone.
-2. Menu → **Importer** (ou Paramètres → **Restaurer ou importer…**).
+2. **Paramètres** → carte **Sauvegarde et import** → **Restaurer ou importer…**
 3. **Charger un fichier** → choisis `dashboard-AAAA-MM-JJ.json`.
 4. Lis l'**aperçu** : tu dois voir tes matières, échéances, créneaux… en « ajout ».
 5. **Appliquer l'import**.

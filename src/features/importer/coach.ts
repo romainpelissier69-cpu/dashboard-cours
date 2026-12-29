@@ -3,14 +3,15 @@
 // program of the next DS, with no planned session or time of day. Since P2-M18 it also sums the time measured by the
 // timer (durations only). Pure: the text is copied by the user and pasted in the Claude project (no network).
 import { addDays, daysBetween, startOfWeek } from '../../lib/dates';
-import type { Chapter, Deadline, Fiche } from '../../lib/schemas';
+import type { Deadline } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
 import type { AppData } from '../../store/data';
-import { chapterLabel, scopeChapters, sortChapters } from '../chapters/chapters';
-import { DEADLINE_TYPE_LABELS, scopeFiches, splitDeadlines } from '../deadlines/deadlines';
+import { chapterLabel, sortChapters } from '../chapters/chapters';
+import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
+import { autoProgramRule, emptyAutoText, isManualProgram, preparationProgram } from '../deadlines/program';
 import { STATUS_LABELS } from '../fiches/fiches';
-import { chapterLevelPhrase, kindOfSubject, levelText } from '../mastery/mastery';
-import { countLabel, isReviewedOn, planningExams, reviewCount, reviewDays } from '../revisions/revisions';
+import { chapterLevelPhrase, kindOfSubject, levelText, READY_LEVEL } from '../mastery/mastery';
+import { countLabel, isReviewedOn, planningExams, reviewCount, reviewDays, type RevisionUnit } from '../revisions/revisions';
 import { formatDuration, minutesBySubject, minutesByType, sessionTargetLabel, STUDY_TYPE_LABELS, totalMinutes } from '../study/study';
 import { buildChatContext } from './chatContext';
 
@@ -28,6 +29,8 @@ export const JOURNAL_ENTRIES = 3;
 export const JOURNAL_CHARS = 500;
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 function whenLabel(deadline: Deadline, today: string): string {
   const days = daysBetween(today, deadline.date);
@@ -77,15 +80,15 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   const exams = planningExams(data, today);
   if (exams.length > 0) {
     lines.push('', 'Programme des prochains DS :');
-    for (const { deadline, units: program, needsProgram } of exams) {
+    for (const { deadline, program: source, units: program, needsProgram } of exams) {
       const header = `- ${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subjectName.get(deadline.subjectId) ?? deadline.subjectId}), ${whenLabel(deadline, today)} :`;
       if (needsProgram) lines.push(`${header} programme à préciser`);
+      else if (source.empty) lines.push(`${header} ${lowerFirst(emptyAutoText(deadline, source))}`);
       else {
         lines.push(header);
         for (const unit of program) {
           const last = unit.lastReviewedAt ? `, dernière révision le ${unit.lastReviewedAt}` : '';
-          const level = unit.kind === 'chapter' ? `, ${levelOfUnit(unit.id, data)}` : '';
-          lines.push(`  - ${unit.id} : ${unit.title} (${STATUS_LABELS[unit.status].toLowerCase()}${level}, ${countLabel(unit.count, unit.kind === 'fiche')}${last})`);
+          lines.push(`  - ${unit.id} : ${unit.title} (${unitState(unit, data)}, ${countLabel(unit.count, unit.kind === 'fiche')}${last})`);
         }
       }
     }
@@ -98,7 +101,7 @@ export function buildActivityReport(data: AppData, today: string): string[] {
     for (const c of stale) {
       const when = c.lastReviewedAt ? `dernière révision le ${c.lastReviewedAt}` : 'jamais révisé';
       lines.push(
-        `- ${c.id} : ${chapterLabel(c)} (${subjectName.get(c.subjectId) ?? c.subjectId}, ${STATUS_LABELS[c.status].toLowerCase()}, ${chapterLevelPhrase(c, data)}, ${when})`,
+        `- ${c.id} : ${chapterLabel(c)} (${subjectName.get(c.subjectId) ?? c.subjectId}, ${chapterLevelPhrase(c, data)}, ${when})`,
       );
     }
   }
@@ -122,8 +125,10 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   return lines;
 }
 
-function levelOfUnit(chapterId: string, data: AppData): string {
-  const chapter = data.chapters.find((c) => c.id === chapterId);
+/** Where the user stands on a unit: the status of a fiche (« à revoir »), the level alone for a chapter (P2-M27). */
+export function unitState(unit: RevisionUnit, data: AppData): string {
+  if (unit.kind === 'fiche') return STATUS_LABELS[unit.status ?? 'a_revoir'].toLowerCase();
+  const chapter = data.chapters.find((c) => c.id === unit.id);
   return chapter ? chapterLevelPhrase(chapter, data) : 'niveau non évalué';
 }
 
@@ -177,24 +182,30 @@ export function timedReport(data: AppData, today: string): string[] {
   return lines;
 }
 
-/** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres maîtrisés ; 2/2 chapitres révisés au moins une fois ». */
+/** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres au niveau 3 ou plus ; 2/2 chapitres révisés au moins une fois ». */
 export function describePreparation(deadline: Deadline, data: AppData, today: string): string {
   const subject = data.subjects.find((s) => s.id === deadline.subjectId)?.name ?? deadline.subjectId;
-  const readiness = deadlineReadiness(deadline, data.fiches, data.chapters);
+  const start = `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${whenLabel(deadline, today)} : `;
+  const scope = preparationProgram(deadline, data, today);
+  if (scope.source === 'auto' && scope.empty) return `${start}programme automatique (${autoProgramRule(scope, today)}) : ${lowerFirst(emptyAutoText(deadline, scope))}`;
+  const readiness = deadlineReadiness(deadline, data, today);
+  const items = scope.unit === 'chapitre' ? scope.chapters : scope.fiches;
+  const list = scope.unit === 'chapitre' ? scope.chapters.map((c) => chapterLabel(c)).join(', ') : plural(scope.fiches.length, 'fiche');
   const program =
-    readiness.unit === 'chapitre'
-      ? `programme ${scopeChapters(deadline, data.chapters).map((c) => chapterLabel(c)).join(', ')}`
-      : deadline.ficheIds.length > 0
-        ? `${deadline.ficheIds.length} fiche${deadline.ficheIds.length > 1 ? 's' : ''} au programme`
-        : 'toutes les fiches de la matière';
-  const items: (Fiche | Chapter)[] = readiness.unit === 'chapitre' ? scopeChapters(deadline, data.chapters) : scopeFiches(deadline, data.fiches);
+    scope.source === 'auto'
+      ? `programme automatique (${autoProgramRule(scope, today)}) : ${list}`
+      : scope.unit === 'chapitre'
+        ? `programme ${list}`
+        : isManualProgram(deadline)
+          ? `${list} au programme`
+          : 'toutes les fiches de la matière';
   const revised = items.filter((item) => reviewCount(item) > 0).length;
   const feminine = readiness.unit === 'fiche';
   const agree = (word: string) => `${word}${feminine ? 'e' : ''}${readiness.total > 1 ? 's' : ''}`;
   return (
-    `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${whenLabel(deadline, today)} : ${program} ; ` +
-    // Agreement on the total: « 1/2 chapitres maîtrisés », « 0/6 fiches révisées au moins une fois ».
-    `${readiness.mastered}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${agree('maîtrisé')} ; ` +
+    `${start}${program} ; ` +
+    // Agreement on the total: « 1/2 fiches maîtrisées », « 0/6 fiches révisées au moins une fois ».
+    `${readiness.ready}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${feminine ? agree('maîtrisé') : `au niveau ${READY_LEVEL} ou plus`} ; ` +
     `${revised}/${readiness.total} ${readiness.unit}${readiness.total > 1 ? 's' : ''} ${agree('révisé')} au moins une fois`
   );
 }
@@ -214,21 +225,21 @@ function question(kind: CoachQuestion, data: AppData, today: string): string {
       return [
         'Avec ce contexte, dis-moi quelles fiches ou quels chapitres cocher ce soir et dans quel ordre, sans horaires,',
         'en tenant compte du programme de mes prochains DS et de ce que j’ai déjà révisé. Donne-moi 3 questions ou exercices courts pour vérifier.',
-        'Si un statut de chapitre ou de fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc.',
+        'Si le statut d’une fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc. Le niveau d’un chapitre, c’est moi qui le règle dans l’app.',
       ].join('\n');
     case 'semaine':
       return [
         'Fais le bilan de ma semaine de révision : ce qui va, ce qui coince (fiches pas cochées, chapitres jamais revus avant',
         'une échéance, matières délaissées, temps chronométré mal réparti) et 3 conseils concrets pour la semaine prochaine.',
-        'Termine par un bloc json d’import seulement si des changements sont utiles (statuts, programme d’une échéance).',
+        'Termine par un bloc json d’import seulement si des changements sont utiles (statut d’une fiche, programme d’une échéance).',
       ].join('\n');
     case 'prochain-ds':
       return [
         next
-          ? `Aide-moi à préparer « ${next.title} » (${next.date}) : priorités selon mes statuts, points du cours à revoir,`
+          ? `Aide-moi à préparer « ${next.title} » (${next.date}) : priorités selon mes niveaux et mes statuts de fiches, points du cours à revoir,`
           : 'Je n’ai pas d’échéance à venir : aide-moi à organiser mes révisions des prochaines semaines :',
         'exercices types corrigés, et l’ordre dans lequel cocher mes fiches jusqu’à l’échéance (sans horaires fixes).',
-        'Si le programme ou un statut doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
+        'Si le programme ou le statut d’une fiche doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
       ].join('\n');
   }
 }

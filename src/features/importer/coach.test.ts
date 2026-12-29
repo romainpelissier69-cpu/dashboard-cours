@@ -54,14 +54,14 @@ describe('mastery levels in the report for Claude (P2-M19)', () => {
     ],
   });
 
-  it('words the level next to the status of each chapter of the program, with the derived level 1 marked automatic', () => {
+  it('words the level alone (P2-M27: no status) of each chapter of the program, with the derived level 1 marked automatic', () => {
     const lines = buildActivityReport(rated, TODAY);
     const start = lines.indexOf('Programme des prochains DS :');
     expect(lines.slice(start, start + 4)).toEqual([
       'Programme des prochains DS :',
       '- DS « DS 2 » (Maths), J-5 (2026-11-30) :',
-      '  - ch3 : Ch3 – Limites (moyen, niveau 3 – Approfondissement, révisé 1 fois, dernière révision le 2026-11-24)',
-      '  - ch4 : Ch4 – Dérivation (à revoir, niveau 1 – Cours appris (automatique), révisé 1 fois, dernière révision le 2026-11-24)',
+      '  - ch3 : Ch3 – Limites (niveau 3 – Approfondissement, révisé 1 fois, dernière révision le 2026-11-24)',
+      '  - ch4 : Ch4 – Dérivation (niveau 1 – Cours appris (automatique), révisé 1 fois, dernière révision le 2026-11-24)',
     ]);
   });
 
@@ -110,15 +110,15 @@ describe('activity report for Claude', () => {
       '',
       'Programme des prochains DS :',
       '- DS « DS 2 » (Maths), J-5 (2026-11-30) :',
-      '  - ch3 : Ch3 – Limites (maîtrisée, niveau non évalué, révisé 2 fois, dernière révision le 2026-11-24)',
-      '  - ch4 : Ch4 – Dérivation (à revoir, niveau non évalué, jamais révisé)',
+      '  - ch3 : Ch3 – Limites (niveau non évalué, révisé 2 fois, dernière révision le 2026-11-24)',
+      '  - ch4 : Ch4 – Dérivation (niveau non évalué, jamais révisé)',
       '',
       'Chapitres jamais révisés ou pas depuis 14 jours :',
-      '- ch2 : Ch2 – Vecteurs (Maths, à revoir, niveau non évalué, dernière révision le 2026-10-01)',
-      '- ch4 : Ch4 – Dérivation (Maths, à revoir, niveau non évalué, jamais révisé)',
+      '- ch2 : Ch2 – Vecteurs (Maths, niveau non évalué, dernière révision le 2026-10-01)',
+      '- ch4 : Ch4 – Dérivation (Maths, niveau non évalué, jamais révisé)',
       '',
       'Préparation des prochaines échéances :',
-      '- DS « DS 2 » (Maths), J-5 (2026-11-30) : programme Ch3 – Limites, Ch4 – Dérivation ; 1/2 chapitres maîtrisés ; 1/2 chapitres révisés au moins une fois',
+      '- DS « DS 2 » (Maths), J-5 (2026-11-30) : programme Ch3 – Limites, Ch4 – Dérivation ; 0/2 chapitres au niveau 3 ou plus ; 1/2 chapitres révisés au moins une fois',
       '',
       'Mes derniers bilans du soir :',
       '- 2026-11-24 : Cours sur les limites, pas tout compris.',
@@ -172,7 +172,7 @@ describe('activity report for Claude', () => {
     ]);
   });
 
-  it('says « programme à préciser » for a DS without program, and leaves small evaluations out of the program', () => {
+  it('says what the automatic program of a DS holds or that nothing is new, and leaves small evaluations out of the program', () => {
     const lines = buildActivityReport(
       makeData({
         subjects: [makeSubject()],
@@ -185,13 +185,13 @@ describe('activity report for Claude', () => {
     );
     const start = lines.indexOf('Programme des prochains DS :');
     const section = lines.slice(start, lines.indexOf('', start));
-    expect(section).toEqual(['Programme des prochains DS :', '- DS « DS libre » (Histoire), J-2 (2026-11-27) : programme à préciser']);
+    expect(section).toEqual(['Programme des prochains DS :', '- DS « DS libre » (Histoire), J-2 (2026-11-27) : pas encore de fiche pour ce DS. Il se remplira tout seul.']);
   });
 
   it('describes the preparation of a deadline planned with fiches', () => {
-    const plain = makeData({ subjects: [makeSubject()], deadlines: [makeDeadline({ date: '2026-11-26' })] });
+    const plain = makeData({ subjects: [makeSubject()], deadlines: [makeDeadline({ type: 'evaluation', date: '2026-11-26' })] });
     expect(describePreparation(plain.deadlines[0], plain, TODAY)).toBe(
-      'DS « DS n°2 » (Histoire), demain (2026-11-26) : toutes les fiches de la matière ; 0/0 fiche maîtrisée ; 0/0 fiche révisée au moins une fois',
+      'Évaluation « DS n°2 » (Histoire), demain (2026-11-26) : toutes les fiches de la matière ; 0/0 fiche maîtrisée ; 0/0 fiche révisée au moins une fois',
     );
     const listed = makeData({
       subjects: [makeSubject()],
@@ -203,13 +203,31 @@ describe('activity report for Claude', () => {
     );
   });
 
+  it('describes the preparation of an automatic program with its rule', () => {
+    const auto = makeData({
+      subjects: [makeSubject({ id: 'maths', name: 'Maths' })],
+      chapters: [chapter(2, { startDate: '2026-10-01' }), chapter(3, { startDate: '2026-11-20', status: 'maitrise' })],
+      deadlines: [
+        makeDeadline({ id: 'old', subjectId: 'maths', date: '2026-11-10' }),
+        makeDeadline({ id: 'ds', subjectId: 'maths', date: '2026-11-30' }),
+        makeDeadline({ id: 'later', subjectId: 'maths', date: '2026-12-20' }),
+      ],
+    });
+    expect(describePreparation(auto.deadlines[1], auto, TODAY)).toBe(
+      'DS « DS n°2 » (Maths), J-5 (2026-11-30) : programme automatique (chapitres depuis le DS du 10 novembre) : Ch3 – Limites ; 0/1 chapitre au niveau 3 ou plus ; 0/1 chapitre révisé au moins une fois',
+    );
+    expect(describePreparation(auto.deadlines[2], auto, TODAY)).toBe(
+      'DS « DS n°2 » (Maths), J-25 (2026-12-20) : programme automatique (chapitres depuis le DS du 30 novembre) : pas encore de nouveau chapitre pour ce DS. Il se remplira tout seul.',
+    );
+  });
+
   it('builds the whole request: ids, activity, then the question', () => {
     const request = buildCoachRequest('prochain-ds', data, TODAY);
     expect(request.startsWith('Contexte de mon Dashboard Cours')).toBe(true);
     expect(request).toContain('Chapitres (chapterId), dans l’ordre de l’année :');
     expect(request).toContain('Programme des prochains DS :');
     expect(request.trimEnd().split('\n').slice(-3)[0]).toBe(
-      'Aide-moi à préparer « DS 2 » (2026-11-30) : priorités selon mes statuts, points du cours à revoir,',
+      'Aide-moi à préparer « DS 2 » (2026-11-30) : priorités selon mes niveaux et mes statuts de fiches, points du cours à revoir,',
     );
     expect(buildCoachRequest('ce-soir', data, TODAY)).toContain('dis-moi quelles fiches ou quels chapitres cocher ce soir');
   });
@@ -219,17 +237,17 @@ describe('activity report for Claude', () => {
     expect(lastLines('ce-soir')).toEqual([
       'Avec ce contexte, dis-moi quelles fiches ou quels chapitres cocher ce soir et dans quel ordre, sans horaires,',
       'en tenant compte du programme de mes prochains DS et de ce que j’ai déjà révisé. Donne-moi 3 questions ou exercices courts pour vérifier.',
-      'Si un statut de chapitre ou de fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc.',
+      'Si le statut d’une fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc. Le niveau d’un chapitre, c’est moi qui le règle dans l’app.',
     ]);
     expect(lastLines('semaine')).toEqual([
       'Fais le bilan de ma semaine de révision : ce qui va, ce qui coince (fiches pas cochées, chapitres jamais revus avant',
       'une échéance, matières délaissées, temps chronométré mal réparti) et 3 conseils concrets pour la semaine prochaine.',
-      'Termine par un bloc json d’import seulement si des changements sont utiles (statuts, programme d’une échéance).',
+      'Termine par un bloc json d’import seulement si des changements sont utiles (statut d’une fiche, programme d’une échéance).',
     ]);
     expect(lastLines('prochain-ds')).toEqual([
-      'Aide-moi à préparer « DS 2 » (2026-11-30) : priorités selon mes statuts, points du cours à revoir,',
+      'Aide-moi à préparer « DS 2 » (2026-11-30) : priorités selon mes niveaux et mes statuts de fiches, points du cours à revoir,',
       'exercices types corrigés, et l’ordre dans lequel cocher mes fiches jusqu’à l’échéance (sans horaires fixes).',
-      'Si le programme ou un statut doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
+      'Si le programme ou le statut d’une fiche doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
     ]);
     for (const kind of Object.keys(COACH_QUESTIONS) as CoachQuestion[]) {
       const report = [...buildActivityReport(data, TODAY), ...lastLines(kind)].join('\n');

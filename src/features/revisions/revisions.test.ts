@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { makeChapter, makeDeadline, makeFiche } from '../../test/fixtures';
 import {
+  chapterUnit,
   examProgram,
   isReviewedOn,
+  masteryRank,
   nextExams,
   planningDeadlines,
   planningExams,
@@ -95,7 +97,7 @@ describe('program of a DS', () => {
   const chapters = [makeChapter({ id: 'c2', number: 2, title: 'Guerre froide' }), makeChapter({ id: 'c1', number: 1, title: 'Asie' })];
 
   it('uses the chapters of the program, in the year’s order', () => {
-    const program = examProgram(makeDeadline({ chapterIds: ['c2', 'c1'], ficheIds: ['f1'] }), { fiches, chapters }, TODAY);
+    const program = examProgram(makeDeadline({ chapterIds: ['c2', 'c1'], ficheIds: ['f1'] }), { deadlines: [], fiches, chapters, subjects: [] }, TODAY);
     expect(program).toMatchObject({ unit: 'chapitre', needsProgram: false });
     expect(program.units.map((u) => [u.kind, u.id])).toEqual([
       ['chapter', 'c1'],
@@ -104,30 +106,32 @@ describe('program of a DS', () => {
   });
 
   it('else uses the fiches listed on the deadline, by course date', () => {
-    const program = examProgram(makeDeadline({ ficheIds: ['f2', 'f1'] }), { fiches, chapters }, TODAY);
+    const program = examProgram(makeDeadline({ ficheIds: ['f2', 'f1'] }), { deadlines: [], fiches, chapters, subjects: [] }, TODAY);
     expect(program).toMatchObject({ unit: 'fiche', needsProgram: false });
     expect(program.units.map((u) => u.id)).toEqual(['f1', 'f2']);
   });
 
-  it('asks for a program when none was chosen, instead of taking the whole subject', () => {
-    const program = examProgram(makeDeadline(), { fiches, chapters }, TODAY);
-    expect(program).toMatchObject({ units: [], needsProgram: true });
-    expect(examProgram(makeDeadline({ chapterIds: [] }), { fiches, chapters }, TODAY).needsProgram).toBe(true);
+  it('computes the program of a DS when none was chosen, and says when it has nothing new', () => {
+    const program = examProgram(makeDeadline(), { deadlines: [], fiches, chapters, subjects: [] }, TODAY);
+    expect(program).toMatchObject({ unit: 'chapitre', needsProgram: false, program: { source: 'auto' } });
+    expect(program.units.map((u) => u.id)).toEqual(['c1', 'c2']);
+    const empty = examProgram(makeDeadline({ subjectId: 'maths' }), { deadlines: [], fiches, chapters, subjects: [] }, TODAY);
+    expect(empty).toMatchObject({ units: [], needsProgram: false, program: { empty: 'rien_de_nouveau' } });
   });
 
   it('asks for a program when the chapters of the program were all deleted', () => {
-    expect(examProgram(makeDeadline({ chapterIds: ['gone'] }), { fiches, chapters }, TODAY).needsProgram).toBe(true);
+    expect(examProgram(makeDeadline({ chapterIds: ['gone'] }), { deadlines: [], fiches, chapters, subjects: [] }, TODAY).needsProgram).toBe(true);
   });
 
   it('tells what was checked today and how many times', () => {
-    const data = { fiches: [makeFiche({ id: 'f1', lastReviewedAt: TODAY, reviewedOn: ['2026-11-20', TODAY] })], chapters: [] };
+    const data = { deadlines: [], fiches: [makeFiche({ id: 'f1', lastReviewedAt: TODAY, reviewedOn: ['2026-11-20', TODAY] })], chapters: [], subjects: [] };
     const [unit] = examProgram(makeDeadline({ ficheIds: ['f1'] }), data, TODAY).units;
     expect(unit).toMatchObject({ count: 2, reviewedToday: true, lastReviewedAt: TODAY, href: '/fiches/f1' });
   });
 
   it('gives the program of the two next DS only', () => {
     const deadlines = [makeDeadline({ id: 'a', date: '2026-12-01' }), makeDeadline({ id: 'b', date: '2026-12-02' }), makeDeadline({ id: 'c', date: '2026-12-03' })];
-    expect(planningExams({ deadlines, fiches, chapters }, TODAY).map((p) => p.deadline.id)).toEqual(['a', 'b']);
+    expect(planningExams({ deadlines, fiches, chapters, subjects: [] }, TODAY).map((p) => p.deadline.id)).toEqual(['a', 'b']);
   });
 });
 
@@ -147,7 +151,7 @@ describe('« Révisions du jour »', () => {
     makeFiche({ id: 'f-third', title: 'F' }),
     makeFiche({ id: 'f-qcm', title: 'G' }),
   ];
-  const data = { deadlines, fiches, chapters: [] };
+  const data = { deadlines, fiches, chapters: [], subjects: [] };
 
   it('puts the least mastered first, then the closest DS, and keeps a shared fiche once', () => {
     const list = todayRevisions(data, TODAY);
@@ -172,7 +176,7 @@ describe('« Révisions du jour »', () => {
 
   it('shows at most `limit` units to do, and a checked one makes room for the next', () => {
     const many = Array.from({ length: 14 }, (_, i) => makeFiche({ id: `m${String(i).padStart(2, '0')}`, title: `Fiche ${String(i).padStart(2, '0')}` }));
-    const big = { deadlines: [makeDeadline({ id: 'big', date: '2026-12-01', ficheIds: many.map((f) => f.id) })], fiches: many, chapters: [] };
+    const big = { deadlines: [makeDeadline({ id: 'big', date: '2026-12-01', ficheIds: many.map((f) => f.id) })], fiches: many, chapters: [], subjects: [] };
     const first = todayRevisions(big, TODAY);
     expect(first.items).toHaveLength(10);
     expect(first).toMatchObject({ todo: 14, done: 0 });
@@ -186,14 +190,56 @@ describe('« Révisions du jour »', () => {
     const withChapters = {
       deadlines: [makeDeadline({ id: 'a', date: '2026-12-01', chapterIds: ['c1'] }), makeDeadline({ id: 'b', date: '2026-12-02', ficheIds: ['f1'] })],
       fiches: [makeFiche({ id: 'f1', status: 'moyen' })],
-      chapters: [makeChapter({ id: 'c1', status: 'moyen' })],
+      chapters: [makeChapter({ id: 'c1', status: 'maitrise' })],
+      subjects: [],
     };
     expect(todayRevisions(withChapters, TODAY).items.map((i) => `${i.unit.kind}:${i.unit.id}`)).toEqual(['chapter:c1', 'fiche:f1']);
   });
 
+  it('sorts chapters and fiches on one scale: not rated or 0, then 1 to 4; the old status of a chapter counts for nothing', () => {
+    const level = (id: string, n: number, value?: 0 | 1 | 2 | 3 | 4) => makeChapter({ id, number: n, status: 'maitrise', ...(value === undefined ? {} : { level: value }) });
+    const mixed = {
+      subjects: [],
+      deadlines: [
+        makeDeadline({ id: 'a', date: '2026-12-01', chapterIds: ['l4', 'l3', 'l2', 'l1', 'l0', 'none'] }),
+        makeDeadline({ id: 'b', date: '2026-12-02', ficheIds: ['ok', 'moy', 'rev'] }),
+      ],
+      chapters: [level('l4', 1, 4), level('l3', 2, 3), level('l2', 3, 2), level('l1', 4, 1), level('l0', 5, 0), level('none', 6)],
+      fiches: [
+        makeFiche({ id: 'ok', title: 'A', status: 'maitrise' }),
+        makeFiche({ id: 'moy', title: 'B', status: 'moyen' }),
+        makeFiche({ id: 'rev', title: 'C', status: 'a_revoir' }),
+      ],
+    };
+    expect(todayRevisions(mixed, TODAY).items.map((i) => i.unit.id)).toEqual(['l0', 'none', 'l1', 'rev', 'l2', 'moy', 'l3', 'l4', 'ok']);
+  });
+
+  it('uses the automatic level 1 of a scientific chapter', () => {
+    const chapter = makeChapter({ id: 'c1' });
+    const own = [makeFiche({ id: 'f1', chapterId: 'c1', status: 'maitrise' })];
+    const unitOf = (subjects: { id: string; kind?: 'scientifique' | 'litteraire' }[]) => chapterUnit(chapter, TODAY, { subjects, fiches: own });
+    expect(unitOf([{ id: 'histoire', kind: 'scientifique' }]).level).toBe(1);
+    expect(unitOf([{ id: 'histoire', kind: 'litteraire' }]).level).toBeUndefined();
+    expect(unitOf([])).not.toHaveProperty('status');
+    expect(masteryRank(unitOf([]))).toBe(0);
+  });
+
   it('is empty without a DS or without a program', () => {
-    expect(todayRevisions({ deadlines: [], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
-    expect(todayRevisions({ deadlines: [makeDeadline()], fiches, chapters: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+    expect(todayRevisions({ deadlines: [], fiches, chapters: [], subjects: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+    expect(todayRevisions({ deadlines: [makeDeadline({ type: 'oral' })], fiches, chapters: [], subjects: [] }, TODAY)).toEqual({ items: [], todo: 0, done: 0 });
+  });
+
+  it('takes automatic programs like chosen ones; a DS with nothing new does not hide the other', () => {
+    const list = todayRevisions(
+      {
+        deadlines: [makeDeadline({ id: 'vide', subjectId: 'maths', date: '2026-12-01' }), makeDeadline({ id: 'auto', date: '2026-12-02' })],
+        fiches: [],
+        chapters: [makeChapter({ id: 'c1' })],
+        subjects: [],
+      },
+      TODAY,
+    );
+    expect(list.items.map((i) => [i.unit.id, i.deadline.id])).toEqual([['c1', 'auto']]);
   });
 });
 
@@ -231,7 +277,7 @@ describe('week of compositions in the Planning', () => {
   });
 
   it('only changes the Planning: « Aujourd’hui » still follows the next two DS', () => {
-    const data = { deadlines: [ds('ds-a', '2026-12-07'), comp('c-lun', '2027-01-04')], fiches: [], chapters: [] };
+    const data = { deadlines: [ds('ds-a', '2026-12-07'), comp('c-lun', '2027-01-04')], fiches: [], chapters: [], subjects: [] };
     expect(planningExams(data, today).map((p) => p.deadline.id)).toEqual(['ds-a', 'c-lun']);
   });
 });

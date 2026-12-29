@@ -8,9 +8,12 @@ import { ProgressBar } from '../../ui/ProgressBar';
 import { SubjectChip } from '../../ui/SubjectChip';
 import { subjectWash, useSubjectDisplay } from '../../ui/subjectStyle';
 import { formatLongDate } from '../../lib/dates';
-import type { Chapter, Deadline, Fiche, Subject } from '../../lib/schemas';
-import { deadlineReadiness } from '../../lib/stats';
-import { countdown, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
+import type { Deadline, Subject } from '../../lib/schemas';
+import { deadlineReadiness, readinessText } from '../../lib/stats';
+import type { RevisionData } from '../revisions/revisions';
+import { AutoProgramNote } from './AutoProgramNote';
+import { countdown, deadlineCardId, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
+import { deadlineProgram, describeProgram, emptyAutoText } from './program';
 
 const countdownStyles = {
   neutral: 'bg-surface-sunken text-muted',
@@ -23,10 +26,12 @@ const countdownStyles = {
 type Props = {
   deadline: Deadline;
   subject?: Subject;
-  fiches: Fiche[];
-  chapters?: Chapter[];
+  /** Where the program and the preparation are read. */
+  data: RevisionData;
   today: string;
   onEdit: () => void;
+  /** Opens the form on the program (« Corriger »). */
+  onEditProgram: () => void;
   onDelete: () => void;
 };
 
@@ -54,16 +59,20 @@ function CountdownTile({ date, today }: { date: string; today: string }) {
   );
 }
 
-export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, onEdit, onDelete }: Props) {
+export function DeadlineCard({ deadline, subject, data, today, onEdit, onEditProgram, onDelete }: Props) {
   const remaining = countdown(deadline.date, today);
   const timing = formatTimeAndDuration(deadline);
   const past = remaining.days < 0;
-  const readiness = deadlineReadiness(deadline, fiches, chapters);
+  const readiness = deadlineReadiness(deadline, data, today);
+  const program = deadlineProgram(deadline, data, today);
+  const auto = program.source === 'auto';
   const byChapters = readiness.unit === 'chapitre';
   const display = useSubjectDisplay(subject?.color);
 
   return (
     <article
+      id={deadlineCardId(deadline.id)}
+      tabIndex={-1}
       className={`surface-card fx-spotlight fx-lift flex gap-4 rounded-card border p-4 sm:p-5 ${
         deadline.type === 'composition'
           ? 'border-accent-strong/30 bg-accent/60 hover:border-accent-strong/50'
@@ -91,22 +100,22 @@ export function DeadlineCard({ deadline, subject, fiches, chapters = [], today, 
           {timing && ` · ${timing}`}
         </p>
         <p className="mt-1 text-caption text-muted">
-          {byChapters ? 'Programme' : 'Périmètre'} : {describeScope(deadline, fiches, chapters)}
+          {auto && program.empty
+            ? emptyAutoText(deadline, program)
+            : `${byChapters || auto ? 'Programme' : 'Périmètre'} : ${auto ? describeProgram(program) : describeScope(deadline, data.fiches, data.chapters)}`}
         </p>
+        <AutoProgramNote deadline={deadline} program={program} today={today} onCorrect={onEditProgram} />
         {readiness.total > 0 && (
-          <div className="mt-3 flex max-w-sm items-center gap-3">
+          <div className="mt-3 flex max-w-sm flex-col gap-1.5">
             <ProgressBar
-              className="h-1.5 flex-1"
+              className="h-1.5 w-full"
               value={readiness.ratio}
               tone={readiness.ratio === 1 ? 'success' : 'primary'}
               color={readiness.ratio === 1 ? undefined : display.color}
               label={`Préparation de ${deadline.title}`}
               delay={0.3}
             />
-            <span className="shrink-0 text-caption font-semibold tabular-nums text-muted">
-              {readiness.mastered}/{readiness.total} {byChapters ? 'maîtrisé' : 'maîtrisée'}
-              {readiness.mastered > 1 ? 's' : ''}
-            </span>
+            <p className="text-caption font-semibold tabular-nums text-muted">{readinessText(readiness)}</p>
           </div>
         )}
       </div>
