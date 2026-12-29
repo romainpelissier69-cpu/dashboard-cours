@@ -787,7 +787,7 @@ Deux réglages : **une couleur** (12 pastilles rondes) et un **bouton clair / so
 - **Couleurs fonctionnelles** : même sens partout (danger rougeâtre, avertissement ambre, succès vert, testés par teinte) ; le succès reste distinct de la couleur d'action, et les badges portent toujours leur mot.
 - **Matières** : `subjectDisplay(hex, palette)` utilise la surface et le schéma de la palette ; contraste minimal 3 en sombre, 1,35 en Indigo clair, 1,5 dans les autres palettes claires. `SubjectChip` et `useSubjectWash` marquent la matière.
 - **Survol** (V3.1.1, demande de Romain : aucun trait ni point parasite) : seules la couleur du fond ou du filet changent ; plus de reflet qui suit la souris, de soulèvement ni de lueur. Surfaces opaques, sans flou sur la navigation.
-- **Changement d'apparence** : instantané (transitions coupées pendant deux images, sinon les contours clignotent) ; seul le rond clair / sombre est animé.
+- **Changement d'apparence** (V3.1.2) : tout l'écran se fond d'un coup (View Transitions, 0,4 s), transitions des éléments coupées pendant ce temps (sinon les contours clignotent) ; le rond clair / sombre reste animé à part. Instantané avec « réduire les animations » ou un navigateur sans cette fonction.
 - **Bouton « Retour »** : lien retour de `PageHeader` (`back-slot`, libellé de la destination conservé) et bouton de `FullScreenReader` (`back-button`) : pilule flèche + libellé, survol (pointeur précis) coloré, appui plus foncé à 0,98, 44 px sur téléphone.
 
 ---
@@ -1250,3 +1250,4 @@ Règles de choix (décision du 2026-11-29, jugement de Claude, **consommation no
 | 2026-12-21 | Cadrage de P2-M27 (V3.1, nettoyage) et P2-M28 (V3.2, révisions) dans le chat avec Romain ; prompts [`30`](prompts-et-consignes/30-prompt-m27-nettoyage-v3-1.md) et [`31`](prompts-et-consignes/31-prompt-m28-revisions-v3-2.md) ; missions lancées par leur numéro (§8.6, `CLAUDE.md`) ; §12, §12.1, §13, §14 (Q22) ; aucun code modifié | Claude |
 | 2026-12-28 | P2-M27 (V3.1, version 3.1.0, PR n° 27) : programme automatique des DS, une seule échelle 0 à 4 pour les chapitres, recherche générale, « Importer » dans Paramètres, réglages du planificateur retirés de l'écran (`PlannerSettingsForm.tsx` et `plannerPreferences.ts` supprimés, données gardées) ; aucun changement de schéma ; §3.2, §3.3, §4.2, §5.1, §6.3, §6.6, §9.6, §11, §12, §13 ; guide [`32`](prompts-et-consignes/32-v3-1-nettoyage.md) | Claude |
 | 2026-12-29 | V3.1.1 : palettes unies, styles Verre et Papier retirés, défilement des fiches dans un chapitre, retouches d'affichage sur téléphone ; §9.7, §12, §13. |
+| 2026-12-29 | V3.1.2 : fondu de l'écran entier entre les palettes (clair / sombre) ; règle « petites retouches mises en ligne directement » (§8, `CLAUDE.md`). |

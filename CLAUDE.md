@@ -52,5 +52,6 @@ Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent d
   - Travaille sur la branche de la session, jamais directement sur `main`. À la fin de chaque jalon, commit, pousse cette branche
     et ouvre (ou mets à jour) une pull request vers `main` : c'est l'exception à « ne pousse que si je le demande ».
     Ne merge pas : Romain merge depuis GitHub, et Vercel déploie `main` en production (https://dashboard-cours.vercel.app).
+    Exception (Romain, 2026-12-29) : une **petite retouche** (affichage, animation, petit correctif, sans toucher au store, aux schémas, à `persist` ni à la synchronisation) se merge directement, dès que lint, tests, build et aperçu Vercel passent. Au moindre doute sur la taille ou sur les données, demande.
   - Jamais de données de test sur le site de production.
 - Guide côté Romain : `docs/prompts-et-consignes/04-coder-depuis-le-telephone.md`.
