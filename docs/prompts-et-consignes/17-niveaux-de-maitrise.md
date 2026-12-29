@@ -1,6 +1,6 @@
 # Les niveaux de maîtrise (V2.4, P2-M19)
 
-Chaque chapitre a un **niveau de maîtrise de 0 à 4**, en plus de son statut (À revoir, Moyen, Maîtrisée). Les deux sont indépendants : le statut sert toujours à trier tes révisions du jour et le Planning, le niveau te dit où tu en es vraiment.
+Chaque chapitre a un **niveau de maîtrise de 0 à 4**. Depuis la V3.1, c'est la seule échelle d'un chapitre : le statut (À revoir, Moyen, Maîtrisée) ne concerne plus que les **fiches**. Depuis la V3.2, une fiche qui a des **flashcards** calcule son statut toute seule (guide [`33`](33-flashcards.md)).
 
 ## L'échelle
 Les mots changent selon le **type de matière**.
@@ -25,14 +25,14 @@ Sur les boutons, les mots sont raccourcis (le niveau 3 scientifique s'appelle «
 1. Ouvre un chapitre (Matières → ta matière → le chapitre).
 2. Dans la carte **« Niveau de maîtrise »**, touche un des cinq boutons. C'est enregistré tout de suite.
 3. **« Retirer le niveau »** revient à « Pas encore évalué ». Sans niveau, rien n'est inventé : tes anciens chapitres n'ont pas de niveau tant que tu n'en choisis pas.
-4. Le niveau s'affiche aussi en petit badge « Niv. 2 » à côté du statut, dans la liste des chapitres d'une matière et dans le Planning.
+4. Le niveau s'affiche aussi en petit badge « Niv. 2 », dans la liste des chapitres d'une matière et dans le Planning.
 
 ## Le niveau 1 automatique (matières scientifiques)
-Quand **toutes les fiches** d'un chapitre sont « Maîtrisées » (et qu'il y en a au moins une), le chapitre passe tout seul au niveau 1 « Cours appris » : pas de double saisie. Il redescend si une fiche n'est plus maîtrisée. Le bouton 0 est alors grisé. Un niveau plus haut que tu as réglé à la main (2, 3 ou 4) n'est jamais baissé.
+Quand **toutes les fiches** d'un chapitre sont « Maîtrisées » (et qu'il y en a au moins une), le chapitre passe tout seul au niveau 1 « Cours appris » : pas de double saisie. C'est la seule chose que tes flashcards changent au niveau d'un chapitre. Il redescend si une fiche n'est plus maîtrisée. Le bouton 0 est alors grisé. Un niveau plus haut que tu as réglé à la main (2, 3 ou 4) n'est jamais baissé.
 
 ## Noter un entraînement (matières littéraires)
 Un sujet d'entraînement (dissertation, commentaire…) reçoit son **niveau (0 à 4)** et une **note libre** (la forme, le contenu).
-- **Avec le chronomètre** : lance-le avec le type « Entraînement » sur un chapitre. À l'arrêt, une fenêtre **« Noter cet entraînement »** s'ouvre. « Plus tard » la ferme : la session est déjà enregistrée.
+- **Avec le chronomètre** : « Je bosse », puis « Préciser » → « Entraînement » et le chapitre. À l'arrêt, une fenêtre **« Noter cet entraînement »** s'ouvre. « Plus tard » la ferme : la session est déjà enregistrée.
 - **À la main** : page du chapitre → carte **« Entraînements »** → « Ajouter » (ou touche un entraînement pour le corriger). Le niveau et la note sont dans le même formulaire que la saisie de temps.
 - La carte liste tes entraînements du chapitre : date, durée, niveau, note. Aucune heure n'est affichée.
 - Après un entraînement noté, l'app te propose **« Mettre le chapitre au niveau N »**. Ce n'est jamais automatique : à toi de toucher.
@@ -45,7 +45,7 @@ Un sujet d'entraînement (dissertation, commentaire…) reçoit son **niveau (0 
 ## À vérifier sur ton iPhone
 1. Le **type de chacune de tes vraies matières** (Matières → Modifier) : les suggestions sont-elles justes ?
 2. **Régler un niveau d'une seule main** sur un chapitre : les cinq boutons sont-ils faciles à toucher, les mots lisibles sans se couper ?
-3. Une matière scientifique : mets toutes les fiches d'un chapitre en « Maîtrisée » → le niveau 1 apparaît tout seul ; remets-en une en « Moyen » → il disparaît.
+3. Une matière scientifique, un chapitre dont les fiches n'ont pas de cartes : mets-les toutes en « Maîtrisée » → le niveau 1 apparaît tout seul ; remets-en une en « Moyen » → il disparaît.
 4. Chronomètre « Entraînement » sur un chapitre de philosophie ou d'histoire-géo : à l'arrêt, la fenêtre de notation s'ouvre, tu peux noter et écrire dans la note, le clavier ne cache pas « Enregistrer ».
 5. Le badge « Niv. N » dans Planning et dans la liste des chapitres, en thème clair et sombre.
 6. Le chronomètre de P2-M18 (écran verrouillé, app fermée), pas encore essayé sur iPhone : voir le guide `15-chronometre.md`.

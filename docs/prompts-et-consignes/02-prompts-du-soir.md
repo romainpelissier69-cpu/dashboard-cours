@@ -37,6 +37,7 @@ Fais-en une fiche de révision courte pour mon Dashboard Cours, rangée dans son
 - l'essentiel à retenir (définitions, formules en LaTeX, méthodes) ;
 - les pièges ou erreurs fréquentes s'il y en a ;
 - 3 à 5 questions d'auto-évaluation à la fin.
+Écris aussi ses cartes ("cards"), en suivant la partie FLASHCARDS de ta consigne.
 Si le cours de ce jour complète le chapitre, renvoie aussi le chapitre entier mis à jour.
 Réponds uniquement avec le bloc json.
 
@@ -150,4 +151,33 @@ l'iPhone du guide 25) :
 
 ```text
 Bilan du soir : suis la partie BILAN DU SOIR de ta consigne (commence par get_evening_review).
+```
+
+## 10. Les cartes d'une fiche (V3.2, P2-M28)
+
+Avec le connecteur « Dashboard Cours » : rien d'autre à coller, Claude lit la fiche et enregistre les cartes lui-même.
+Pour tes **nouvelles** fiches, tu n'as rien à demander : Claude écrit leurs cartes en même temps.
+
+```text
+Fais les cartes de cette fiche : [TITRE DE LA FICHE].
+
+1. Lis la fiche en entier (get_item) : ses cartes sont listées à la suite. N’en refais aucune et ne change jamais leur id.
+2. Écris 8 à 15 cartes dans la collection « cards », en suivant la partie FLASHCARDS de ta consigne : une seule idée par carte, une question précise, une réponse en une ou deux lignes, rien qui ne soit dans la fiche.
+3. Enregistre-les, puis dis-moi combien tu en as écrit et ce dont tu doutes.
+```
+
+## 11. Les cartes des chapitres du prochain DS (V3.2, P2-M28)
+
+C'est le texte du bouton **« Copier la demande »** de l'app (Aujourd'hui, tant que tu n'as aucune carte).
+**Premier remplissage** : une seule matière par conversation, en commençant par celle du prochain DS ; pour la suivante, ouvre
+une nouvelle conversation et écris la matière à la place du DS. Pas besoin de tout remplir le même jour : l'app te montre
+15 nouvelles cartes par jour au plus.
+
+```text
+Fais les cartes des chapitres du prochain DS.
+
+1. Lis mon contexte (get_context) : trouve le prochain DS, puis les chapitres et les fiches de son programme.
+2. Lis chaque fiche en entier (get_item) : ses cartes sont listées à la suite. N’en refais aucune et ne change jamais leur id.
+3. Écris 8 à 15 cartes par fiche dans la collection « cards », en suivant la partie FLASHCARDS de ta consigne : une seule idée par carte, une question précise, une réponse en une ou deux lignes, rien qui ne soit dans la fiche.
+4. Enregistre par paquets de 50 cartes au plus, puis dis-moi combien tu en as écrit et ce dont tu doutes.
 ```

@@ -7,6 +7,13 @@ export function countCards(count: number): string {
   return `${count} carte${count > 1 ? 's' : ''}`;
 }
 
+/** « , 12 cartes » after a fiche in the texts for Claude, the ones set aside included; nothing for a fiche without any. */
+export function cardCountSuffix(cards: readonly Pick<Flashcard, 'ficheId'>[]): (ficheId: string) => string {
+  const counts = new Map<string, number>();
+  for (const { ficheId } of cards) if (ficheId !== undefined) counts.set(ficheId, (counts.get(ficheId) ?? 0) + 1);
+  return (ficheId) => (counts.has(ficheId) ? `, ${countCards(counts.get(ficheId)!)}` : '');
+}
+
 /** « 34 cartes sues sur 60 »: where a DS, a fiche or a subject stands. */
 export function knownText({ known, total }: { known: number; total: number }): string {
   return `${known} carte${known > 1 ? 's' : ''} sue${known > 1 ? 's' : ''} sur ${total}`;
@@ -46,7 +53,7 @@ export function postponedText(postponed: number): string {
  */
 export const CARDS_REQUEST = `Fais les cartes des chapitres du prochain DS.
 
-1. Lis mon contexte avec le connecteur « Dashboard - Cours » : trouve le prochain DS, puis les chapitres et les fiches de son programme.
-2. Lis chaque fiche en entier, et les cartes qui existent déjà : n’en refais aucune et ne change jamais leur id.
+1. Lis mon contexte (get_context) : trouve le prochain DS, puis les chapitres et les fiches de son programme.
+2. Lis chaque fiche en entier (get_item) : ses cartes sont listées à la suite. N’en refais aucune et ne change jamais leur id.
 3. Écris 8 à 15 cartes par fiche dans la collection « cards », en suivant la partie FLASHCARDS de ta consigne : une seule idée par carte, une question précise, une réponse en une ou deux lignes, rien qui ne soit dans la fiche.
 4. Enregistre par paquets de 50 cartes au plus, puis dis-moi combien tu en as écrit et ce dont tu doutes.`;

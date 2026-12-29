@@ -3,7 +3,8 @@
 Tout ce qu'il faut pour utiliser le Dashboard Cours au quotidien avec le chat Claude, à copier-coller.
 Site : https://dashboard-cours.vercel.app
 
-**Lancer une mission** : nouvelle session Claude Code, puis écris `Mission M28 V3.2 : fais la mission 28 du dépôt`. Rien d'autre à coller.
+**Lancer une mission** : nouvelle session Claude Code, puis écris `Mission M<n> V<version> : fais la mission <n> du dépôt`. Rien d'autre à coller.
+Il faut que son prompt soit dans la liste ci-dessous ; sinon, demande-le d'abord à Claude dans le chat.
 
 | Fichier | Quand l'utiliser |
 |---|---|
@@ -21,7 +22,7 @@ Site : https://dashboard-cours.vercel.app
 | [`13-prompt-m17-revisions.md`](13-prompt-m17-revisions.md) | Archive : le prompt de la mission P2-M17 (révisions sans horaires : Aujourd'hui et Planning, fiches à cocher, V2.4) |
 | [`14-prompt-m18-chronometre.md`](14-prompt-m18-chronometre.md) | Archive : le prompt de la mission P2-M18 (chronomètre, temps de révision mesuré, V2.4) |
 | [`16-prompt-m19-maitrise.md`](16-prompt-m19-maitrise.md) | Archive : le prompt de la mission P2-M19 (niveaux de maîtrise 0 à 4 par chapitre, V2.4) |
-| [`15-chronometre.md`](15-chronometre.md) | Le chronomètre : démarrer, pause, oubli, saisie à la main, où voir ton temps, limites par appareil, ce qu'il faut vérifier sur l'iPhone |
+| [`15-chronometre.md`](15-chronometre.md) | Le temps de travail : ce qui se compte tout seul et comment le couper, « Je bosse » en un appui, oubli, saisie à la main, où voir ton temps, limites par appareil, ce qu'il faut vérifier sur l'iPhone |
 | [`17-niveaux-de-maitrise.md`](17-niveaux-de-maitrise.md) | Les niveaux de maîtrise : l'échelle 0 à 4 des deux types de matière, régler un niveau, le niveau 1 automatique, noter un entraînement, ce qu'il faut vérifier sur l'iPhone |
 | [`18-prompt-m20-m22.md`](18-prompt-m20-m22.md) | Archive : le prompt des missions P2-M20 à P2-M22 (type « évaluation », aperçu et plein écran, profil de prof : V2.5) |
 | [`19-evaluations-et-plein-ecran.md`](19-evaluations-et-plein-ecran.md) | Créer une évaluation (QCM, contrôle sur 10), passer un ancien QCM en « Évaluation », lire un cours en plein écran, le profil du prof (résumé et profil complet), ce qu'il faut vérifier sur l'iPhone |
@@ -34,13 +35,16 @@ Site : https://dashboard-cours.vercel.app
 | [`29-palettes-et-styles.md`](29-palettes-et-styles.md) | **V3.0** : choisir une palette et un style (Standard, Verre, Papier), quoi regarder sur l'aperçu et l'iPhone, demander une retouche (`Mission M26 V3.0.1`) |
 | [`30-prompt-m27-nettoyage-v3-1.md`](30-prompt-m27-nettoyage-v3-1.md) | Archive : le prompt de la mission P2-M27 (nettoyage, V3.1) |
 | [`32-v3-1-nettoyage.md`](32-v3-1-nettoyage.md) | **V3.1** : le programme des DS rempli tout seul et comment le corriger, évaluer ses chapitres, chercher, où est passé Importer, quoi vérifier sur l'iPhone |
-| [`31-prompt-m28-revisions-v3-2.md`](31-prompt-m28-revisions-v3-2.md) | **Prochaine à lancer**, une fois la M27 en ligne : `Mission M28 V3.2` (flashcards, révisions espacées, chronomètre automatique) |
+| [`33-flashcards.md`](33-flashcards.md) | **V3.2** : demander tes cartes à Claude, les 10 minutes du jour, réviser un DS, ce que veulent dire « Su », « Moyen » et « Pas su », le temps compté tout seul, quoi vérifier sur l'iPhone |
+| [`31-prompt-m28-revisions-v3-2.md`](31-prompt-m28-revisions-v3-2.md) | Archive : le prompt de la mission P2-M28 (flashcards, révisions espacées, chronomètre automatique, V3.2) |
 | [`25-bilan-du-soir.md`](25-bilan-du-soir.md) | **Une seule fois (5 min)** : recoller la consigne, créer la tâche planifiée de 19 h (bilan du soir par Claude), répondre le premier soir et vérifier dans l'app, le rappel de l'iPhone en secours |
 | [`23-claude-connecte.md`](23-claude-connecte.md) | **Une seule fois (5 min)** : ajouter le connecteur « Dashboard Cours » dans Claude, le brancher au Projet, premier essai, déconnecter Claude, la clé Supabase à supprimer fin décembre |
 | [`21-profil-eleve-et-copies.md`](21-profil-eleve-et-copies.md) | Préparer Supabase pour les photos et PDF (script `002`, projet dev puis production), « Mon profil », ajouter une copie depuis l'iPhone, une copie de référence anonymisée, supprimer, limites de taille, ce qu'il faut vérifier sur l'iPhone |
 | [`12-telephone.md`](12-telephone.md) | L'app sur ton iPhone : installer sur l'écran d'accueil, exporter l'agenda vers Calendrier (.ics), se connecter par code, les gestes, ce qu'il faut vérifier |
 
 Astuce : ce dossier est aussi sur GitHub. Sur ton téléphone, ouvre le fichier sur GitHub et copie le prompt directement.
+
+**Chaque jour, 10 minutes** : Aujourd'hui → **« Commencer »** (tes flashcards, guide [`33`](33-flashcards.md)).
 
 ## La routine du soir en 6 étapes
 

@@ -6,7 +6,7 @@ import { callTool, TOOLS, type ConnectorStore } from './connectorTools';
 /** Protocol versions this server speaks, newest first (it answers with the client's when it knows it). */
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] as const;
 
-export const SERVER_INFO = { name: 'dashboard-cours', title: 'Dashboard Cours', version: '2.6.0' };
+export const SERVER_INFO = { name: 'dashboard-cours', title: 'Dashboard Cours', version: '3.2.0' };
 
 const INSTRUCTIONS =
   'Données de cours de Romain (élève de Terminale) : lis d’abord get_context. Lecture libre ; pour écrire, annonce à Romain ce que tu vas ' +

@@ -2,10 +2,11 @@
 // `AppData`, shared with the app: the connector reuses the app's own context, report, import rules and
 // checks instead of copies of them. Nothing here talks to the network (see connectorTools.ts).
 import type { z } from 'zod';
-import type { CalendarEvent, Chapter, Copy, Fiche } from '../../lib/schemas';
+import { MAX_CARD_STEP, type CalendarEvent, type Chapter, type Copy, type Fiche, type Flashcard } from '../../lib/schemas';
 import { COLLECTION_KEYS, TRACKING_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { journalId } from '../../store/operations';
-import { withStatuses } from '../cards/ficheStatus';
+import { cardCountSuffix, countCards } from '../cards/cardsText';
+import { ficheStatus, statusSource, withStatuses } from '../cards/ficheStatus';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, EXAM_TYPES, splitDeadlines } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
@@ -44,6 +45,7 @@ export const READABLE_COLLECTIONS = [
   'studentProfiles',
   'chapters',
   'fiches',
+  'cards',
   'deadlines',
   'copies',
   'events',
@@ -70,11 +72,24 @@ function cut(text: string, max: number): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
+/** Where a flashcard stands (P2-M28), in words for Claude. */
+function cardState({ suspended, review }: Flashcard): string {
+  if (suspended) return 'mise de côté';
+  if (!review) return 'jamais vue';
+  return `étape ${review.step} sur ${MAX_CARD_STEP}${review.lapses > 0 ? `, ratée ${review.lapses} fois` : ''}`;
+}
+
+const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id, 'fr', { numeric: true });
+
+/** « - carte-japon-01 : Capitale du Japon ? → Tokyo. (jamais vue) » */
+const cardLine = (card: Flashcard, origin = '') => `- ${card.id} : ${cut(card.front, 120)} → ${cut(card.back, 120)} (${origin}${cardState(card)})`;
+
 /** One line per item of a collection (id first, as Claude must reuse it), optionally for one subject. */
 export function listItems(raw: AppData, collection: ReadableCollection, subjectId?: string): string[] {
   const data = withStatuses(raw);
   const subject = subjectNameOf(data);
   const ofSubject = <T extends { subjectId?: string }>(items: readonly T[]) => (subjectId ? items.filter((i) => i.subjectId === subjectId) : [...items]);
+  const cardCount = cardCountSuffix(data.cards);
   let lines: string[];
   switch (collection) {
     case 'subjects':
@@ -96,8 +111,19 @@ export function listItems(raw: AppData, collection: ReadableCollection, subjectI
     case 'fiches':
       lines = ofSubject(data.fiches)
         .sort((a, b) => b.courseDate.localeCompare(a.courseDate) || a.id.localeCompare(b.id))
-        .map((f) => `- ${f.id} : ${f.title} (${subject(f.subjectId)}, cours du ${f.courseDate}, ${STATUS_LABELS[f.status].toLowerCase()}${f.chapterId ? `, chapitre ${f.chapterId}` : ''})`);
+        .map(
+          (f) =>
+            `- ${f.id} : ${f.title} (${subject(f.subjectId)}, cours du ${f.courseDate}, ${STATUS_LABELS[f.status].toLowerCase()}` +
+            `${f.chapterId ? `, chapitre ${f.chapterId}` : ''}${cardCount(f.id)})`,
+        );
       break;
+    case 'cards': {
+      const origin = (c: Flashcard) => (c.ficheId !== undefined ? `fiche ${c.ficheId}` : `chapitre ${c.chapterId}`);
+      lines = ofSubject(data.cards)
+        .sort((a, b) => origin(a).localeCompare(origin(b)) || byId(a, b))
+        .map((c) => cardLine(c, `${subject(c.subjectId)}, ${origin(c)}, `));
+      break;
+    }
     case 'deadlines':
       lines = ofSubject(data.deadlines)
         .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
@@ -128,7 +154,10 @@ export function listItems(raw: AppData, collection: ReadableCollection, subjectI
       break;
   }
   if (lines.length === 0) return ['(aucun élément)'];
-  if (lines.length > LIST_LIMIT) return [...lines.slice(0, LIST_LIMIT), `… et ${lines.length - LIST_LIMIT} autres : précise une matière (subject_id).`];
+  if (lines.length > LIST_LIMIT) {
+    const how = collection === 'cards' ? 'précise une matière (subject_id), ou lis une fiche avec get_item : ses cartes y sont toutes' : 'précise une matière (subject_id)';
+    return [...lines.slice(0, LIST_LIMIT), `… et ${lines.length - LIST_LIMIT} autres : ${how}.`];
+  }
   return lines;
 }
 
@@ -142,9 +171,24 @@ export function copyForClaude(copy: Copy): { item: Omit<Copy, 'files' | 'anonymi
   };
 }
 
+/** The flashcards of a fiche, or of a chapter alone, after its content: Claude adds to them without writing one twice. */
+function ownCards(data: AppData, collection: ReadableCollection, id: string): string {
+  if (collection !== 'fiches' && collection !== 'chapters') return '';
+  const cards = data.cards.filter((card) => (collection === 'fiches' ? card.ficheId : card.chapterId) === id).sort(byId);
+  if (cards.length === 0) return '';
+  const title = collection === 'fiches' ? 'Cartes de cette fiche' : 'Cartes de ce chapitre, sans fiche';
+  const lines = [`${title} (${cards.length}), à ne pas réécrire en double ni renuméroter :`, ...cards.map((card) => cardLine(card))];
+  const fiche = collection === 'fiches' ? data.fiches.find((f) => f.id === id) : undefined;
+  if (fiche && statusSource(id, data.cards) !== 'manual') {
+    lines.push('', `Statut dans l’app : ${STATUS_LABELS[ficheStatus(fiche, data.cards)].toLowerCase()}. Il suit les cartes : le champ "status" ne se change plus.`);
+  }
+  return `\n\n${lines.join('\n')}`;
+}
+
 /**
  * The full content of one item, as JSON in the import format (so Claude can change it and write it back),
- * or null when there is no such item. A copy comes without its files (listed apart).
+ * or null when there is no such item. A copy comes without its files (listed apart), a flashcard without its
+ * progress, and a fiche is followed by its flashcards.
  */
 export function getItem(data: AppData, collection: ReadableCollection, id: string): string | null {
   const item = (data[collection] as readonly { id: string }[]).find((i) => i.id === id);
@@ -156,7 +200,19 @@ export function getItem(data: AppData, collection: ReadableCollection, id: strin
       : '\n\nAucun fichier (photo ou PDF) pour cette copie.';
     return `${JSON.stringify({ copies: [copy] }, null, 2)}${filesText}`;
   }
-  return JSON.stringify({ [collection]: [item] }, null, 2);
+  if (collection === 'cards') {
+    const card = item as Flashcard;
+    return `${JSON.stringify({ cards: [withoutCardState(card)] }, null, 2)}\n\nAvancement (il ne change que dans l’app) : ${cardState(card)}.`;
+  }
+  return `${JSON.stringify({ [collection]: [item] }, null, 2)}${ownCards(data, collection, id)}`;
+}
+
+/** What Claude reads and writes of a flashcard: never its progress, nor whether Romain set it aside. */
+function withoutCardState<T extends object>(card: T): Omit<T, 'review' | 'suspended'> {
+  const { review: _review, suspended: _suspended, ...rest } = card as T & { review?: unknown; suspended?: unknown };
+  void _review;
+  void _suspended;
+  return rest;
 }
 
 /** Upcoming deadlines (and those of the last `pastDays` days), with their program and preparation. */
@@ -400,6 +456,8 @@ export type WritePlan =
       summary: string;
       /** One line per changed item, e.g. « fiche mise à jour : japon-1 « Japon » ». */
       details: string[];
+      /** What was sent but not applied: only Romain changes it, in the app. */
+      warnings: string[];
       data: AppData;
     }
   | { ok: false; errors: string[] };
@@ -414,11 +472,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * `progress` (P2-M25, evening review): the status sent for an existing fiche replaces Romain's (the status of a
- * chapter is technical since P2-M27 and stays as it is), and the days a fiche or a chapter was checked as revised are ADDED to the days already there (never removed: unchecking stays in the app).
- * The level entered by hand is kept, as always.
+ * chapter is technical since P2-M27 and stays as it is; the one of a fiche with flashcards follows them since P2-M28),
+ * and the days a fiche or a chapter was checked as revised are ADDED to the days already there (never removed: unchecking
+ * stays in the app). The level entered by hand is kept, as always.
  */
 function withSentProgress(data: AppData, next: AppData, payload: ImportPayload): AppData {
-  const merge = <T extends Fiche | Chapter>(current: T[], before: readonly T[], sent: readonly T[] | undefined, withStatus: boolean): T[] => {
+  const merge = <T extends Fiche | Chapter>(current: T[], before: readonly T[], sent: readonly T[] | undefined, withStatus: (id: string) => boolean): T[] => {
     if (!sent?.length) return current;
     const sentById = new Map(sent.map((item) => [item.id, item]));
     const existed = new Set(before.map((item) => item.id));
@@ -429,20 +488,30 @@ function withSentProgress(data: AppData, next: AppData, payload: ImportPayload):
       const { lastReviewedAt: _last, reviewedOn: _on, ...rest } = item;
       void _last;
       void _on;
-      return { ...rest, status: withStatus ? incoming.status : item.status, ...(days.length ? { lastReviewedAt: days[days.length - 1], reviewedOn: days } : {}) } as T;
+      return { ...rest, status: withStatus(item.id) ? incoming.status : item.status, ...(days.length ? { lastReviewedAt: days[days.length - 1], reviewedOn: days } : {}) } as T;
     });
   };
   return {
     ...next,
-    fiches: merge(next.fiches, data.fiches, payload.fiches as Fiche[] | undefined, true),
-    chapters: merge(next.chapters, data.chapters, payload.chapters as Chapter[] | undefined, false),
+    fiches: merge(next.fiches, data.fiches, payload.fiches as Fiche[] | undefined, (id) => statusSource(id, data.cards) === 'manual'),
+    chapters: merge(next.chapters, data.chapters, payload.chapters as Chapter[] | undefined, () => false),
   };
+}
+
+/** Statuses sent with `progress` that change nothing: the cards of these fiches decide. */
+function ignoredStatuses(data: AppData, payload: ImportPayload): string[] {
+  return (payload.fiches ?? []).flatMap((sent) => {
+    const fiche = data.fiches.find((f) => f.id === sent.id);
+    if (!fiche || fiche.status === sent.status || statusSource(fiche.id, data.cards) === 'manual') return [];
+    return [`statut de la fiche « ${cut(fiche.title, 60)} » ignoré : il est calculé par ses cartes.`];
+  });
 }
 
 /**
  * Applies a block written by Claude (format `dashboard-import` v1) to the account's data, with the rules of the
  * import screen: strict schema, creation or update by id, progress kept (`keepProgress`), files of a copy kept,
- * links checked. Never deletes anything. Settings and the files of a copy are changed in the app only.
+ * links checked. Never deletes anything. Settings and the files of a copy are changed in the app only. So is the
+ * progress of a flashcard (P2-M28): left out of what is written, even for a new one, with a warning.
  * With `progress`, the status and checked days sent are applied too (see {@link withSentProgress}).
  */
 export function planWrite(data: AppData, input: unknown, { progress = false }: { progress?: boolean } = {}): WritePlan {
@@ -474,13 +543,25 @@ export function planWrite(data: AppData, input: unknown, { progress = false }: {
   }
   if (rules.length) return refused(...rules);
 
+  const warnings: string[] = [];
+  if (Array.isArray(json.cards)) {
+    const stateful = json.cards.filter((card) => isRecord(card) && ('review' in card || 'suspended' in card)).length;
+    if (stateful > 0) {
+      json.cards = json.cards.map((card: unknown) => (isRecord(card) ? withoutCardState(card) : card));
+      warnings.push(`avancement ignoré pour ${countCards(stateful)} (« review », « suspended ») : il ne change que dans l’app, quand Romain répond.`);
+    }
+  }
+
   const parsed = importPayloadSchema.safeParse(json);
   if (!parsed.success) return refused(...formatImportIssues(parsed.error as z.ZodError, json));
   const payload: ImportPayload = parsed.data;
 
   const options = { keepProgress: true };
   let next = applyImport(data, payload, options);
-  if (progress) next = withSentProgress(data, next, payload);
+  if (progress) {
+    next = withSentProgress(data, next, payload);
+    warnings.push(...ignoredStatuses(data, payload));
+  }
   // Links: only problems this block would bring are refused (an old one already in the data does not block Claude).
   const before = new Set(checkReferences(data));
   const broken = checkReferences(next).filter((error) => !before.has(error));
@@ -517,5 +598,5 @@ export function planWrite(data: AppData, input: unknown, { progress = false }: {
     for (const i of updated) details.push(`${singular} mis${feminine ? 'e' : ''} à jour : ${i.id} « ${cut(i.label, 60)} »`);
   }
   const changed = stableStringify(next) !== stableStringify(data);
-  return { ok: true, changed, summary: changed && parts.length ? parts.join(', ') : 'rien ne change', details, data: next };
+  return { ok: true, changed, summary: changed && parts.length ? parts.join(', ') : 'rien ne change', details, warnings, data: next };
 }

@@ -5,8 +5,8 @@
 3. Fais tous tes échanges du soir dans des conversations de ce Projet.
 
 Si l'application change de format d'import, ce bloc sera mis à jour ici : recolle-le alors dans le Projet.
-Dernière mise à jour : **2026-12-28 (P2-M27, V3.1 : programme des DS automatique, un chapitre n'a plus qu'un niveau) : à recoller**
-(avant : P2-M25, bilan du soir ; P2-M24, connecteur « Dashboard Cours »). Avec le connecteur activé dans le
+Dernière mise à jour : **2026-12-30 (P2-M28, V3.2 : flashcards écrites par Claude) : à recoller**
+(avant : P2-M27, programme des DS automatique ; P2-M25, bilan du soir ; P2-M24, connecteur « Dashboard Cours »). Avec le connecteur activé dans le
 Projet (guide [`23-claude-connecte.md`](23-claude-connecte.md)), Claude lit et écrit directement dans tes cours ; le bloc JSON
 et la carte « Demander conseil à Claude » restent en secours (connecteur absent, sur un autre compte Claude…).
 
@@ -14,8 +14,8 @@ et la carte « Demander conseil à Claude » restent en secours (connecteur abse
 CONNECTEUR « Dashboard Cours » (quand ses outils sont disponibles dans la conversation) :
 - Au début de chaque conversation sur mes cours, appelle get_context (identifiants, statuts, niveaux, échéances, copies).
   Pour un bilan ou un conseil : get_activity_report ; échéances détaillées : get_deadlines ; temps révisé : get_study_time.
-- Pour lire un élément en entier (cours d'un chapitre, fiche, profil de prof, Mon profil, analyse d'une copie) : get_item ;
-  pour une liste (par matière) : list_items. Ne me demande plus de copier le contexte ni de coller un bloc.
+- Pour lire un élément en entier (cours d'un chapitre, fiche avec la liste de ses cartes, profil de prof, Mon profil, analyse
+  d'une copie) : get_item ; pour une liste (par matière) : list_items. Ne me demande plus de copier le contexte ni de coller un bloc.
 - Pour écrire : annonce-moi d'abord, en une ou deux phrases, ce que tu vas ajouter ou modifier, puis appelle write_items avec
   "data" = le bloc au format ci-dessous (seulement les listes utiles) et "note" = pourquoi, en une phrase. Si ma demande
   est claire, écris sans attendre ; en cas de doute (id, date, programme d'un DS), demande-moi avant.
@@ -45,7 +45,8 @@ BILAN DU SOIR (la tâche planifiée de 19 h, ou quand je t'écris « bilan du so
    - devoir fait → relis-le avec get_item et renvoie-le complet avec "done": true ;
    - fiche ou chapitre révisé aujourd'hui → relis-le avec get_item, ajoute la date du jour à "reviewedOn", mets "lastReviewedAt"
      à cette date et appelle write_items avec "progress": true ; de même pour un statut de FICHE que je te
-     donne ("a_revoir" | "moyen" | "maitrise" ; un chapitre n'a pas de statut, seulement un niveau). Ne retire jamais un jour (décocher se fait dans l'app) ;
+     donne ("a_revoir" | "moyen" | "maitrise" ; une fiche qui a des cartes calcule le sien, un chapitre n'a pas de statut, seulement
+     un niveau). Ne retire jamais un jour (décocher se fait dans l'app) ;
    - ce qu'on a vu en cours → seulement si je le demande : compléter une fiche ou en créer une (règles des fiches ci-dessous) ;
    - temps révisé sans chronomètre → SEULEMENT si je te le demande : "studySessions" ("start": "12:00" si je ne donne pas
      l'heure, elle n'est jamais affichée).
@@ -54,6 +55,29 @@ BILAN DU SOIR (la tâche planifiée de 19 h, ou quand je t'écris « bilan du so
    (« À supprimer dans l'app : … ») et laisse-le tel quel.
 6. N'invente jamais : aucun devoir, aucune note, aucun niveau, aucune date ni aucun temps que je n'ai pas donnés. Si une réponse
    est floue (quelle matière ? pour quand ?), pose UNE question courte avant d'écrire. Un point sans réponse : n'y touche pas.
+
+FLASHCARDS ("cards") : des cartes question → réponse, que l'application me fait réviser 10 minutes par jour. C'est toi qui les écris.
+- Matières concernées : maths, physique-chimie, histoire-géo, philosophie, anglais, espagnol. PAS de cartes en EMC, en
+  enseignement scientifique ni en maths expertes, sauf si je te le demande.
+- À chaque NOUVELLE fiche du soir dans ces matières, écris aussi ses cartes, dans le même envoi. Fiche complétée plus tard :
+  ajoute seulement les cartes des nouveaux points.
+- AVANT d'écrire, lis la fiche en entier et les cartes qui existent : get_item sur la fiche donne les deux (le contexte dit combien
+  chaque fiche en a ; rien d'écrit = aucune). Jamais deux cartes pour la même chose.
+- Une carte = { "id": "carte-<ficheId>-<nn>", "subjectId", "ficheId", "front": question, "back": réponse }. L'id ne change jamais :
+  une carte corrigée garde le sien, une nouvelle prend le numéro suivant, on ne renumérote pas. Un chapitre sans fiche :
+  "chapterId" à la place de "ficheId", jamais les deux.
+- Ne produis JAMAIS "review" ni "suspended" : c'est mon avancement, l'application le garde même quand tu corriges le texte d'une carte.
+- 8 à 15 cartes par fiche, les plus utiles. UNE seule idée par carte, une question précise qui n'a qu'une bonne réponse, une
+  réponse en une ou deux lignes que je peux vérifier d'un coup d'œil. Jamais « explique tout le chapitre », jamais une liste de
+  plus de 4 éléments : découpe-la en plusieurs cartes.
+- Maths et physique-chimie : une formule avec ses conditions, une définition, « quelle méthode pour… », un piège classique, une
+  unité. Pas de long calcul.
+- Histoire-géo et philosophie : date ↔ événement, notion → définition, auteur → thèse, citation → auteur et sens (citation
+  EXACTE de la fiche seulement).
+- Anglais et espagnol : DEUX cartes par mot, une dans chaque sens, avec une courte phrase d'exemple dans la réponse.
+- Rien qui ne soit dans la fiche ou dans le cours. Un doute (date, formule, citation) : ne l'écris pas, signale-le-moi.
+- 50 cartes au plus par write_items. Formules en LaTeX, antislashs doublés dans le JSON, comme pour les fiches.
+- Le statut d'une fiche qui a des cartes est calculé par l'application : ne le propose pas, ne le change pas.
 
 SANS CONNECTEUR (secours) : quand je te demande des données pour mon Dashboard Cours, réponds avec UN SEUL bloc ```json
 contenant un objet au format suivant, sans aucun autre champ (les champs inconnus sont refusés). Avec le connecteur, c'est
@@ -67,6 +91,7 @@ le même format, envoyé dans "data" de write_items :
   "teachers":  [ { "id", "name", "subjectId", "expectations": [texte], "pitfalls": [texte], "methodNotes": markdown, "updatedAt": "AAAA-MM-JJ" } ],
   "chapters":  [ { "id", "subjectId", "number"?: nombre, "title", "startDate"?: "AAAA-MM-JJ", "contentMd": markdown, "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ", "level"?: 0 à 4 } ],
   "fiches":    [ { "id", "subjectId", "title", "courseDate": "AAAA-MM-JJ", "contentMd": markdown, "tags": [texte], "status": "a_revoir" | "moyen" | "maitrise", "lastReviewedAt"?: "AAAA-MM-JJ", "chapterId"? } ],
+  "cards":     [ { "id", "subjectId", "ficheId"? ou "chapterId"? (un seul des deux), "front": markdown (600 caractères au plus), "back": markdown (1 500 au plus) } ],
   "deadlines": [ { "id", "subjectId", "title", "type": "DS" | "composition" | "bac_blanc" | "evaluation" | "oral" | "autre", "date": "AAAA-MM-JJ", "startTime"?: "HH:mm", "durationMin"?: nombre, "weight": 1 | 2 | 3, "ficheIds": [id de fiche], "chapterIds"?: [id de chapitre] } ],
   "events":    [ { "id", "title", "date": "AAAA-MM-JJ", "start"?: "HH:mm", "end"?: "HH:mm", "category": "perso" | "rdv" | "sortie" | "anniversaire" | "devoir" | "autre", "recurrence"?: { "freq": "weekly" | "monthly" | "yearly", "until"?: "AAAA-MM-JJ" }, "blocksRevision": true | false, "subjectId"?, "done"?: true | false, "notes"? } ],
   "holidays":  [ { "id", "label", "start": "AAAA-MM-JJ", "end": "AAAA-MM-JJ" } ],
@@ -115,8 +140,8 @@ Règles :
 - Ne produis JAMAIS "grades", "sleepLogs" ni "screenTimeLogs" (notes, sommeil et temps d'écran du module privé « Cycle et suivi ») :
   je les saisis seulement dans l'application, et le connecteur ne les lit ni ne les écrit.
 - Ne produis jamais "reviewedOn" (les jours où je coche une fiche ou un chapitre dans l'application) et ne modifie pas "lastReviewedAt" : ce sont mes coches. Si tu renvoies une fiche existante, je garde mes coches.
-- Temps de révision ("studySessions") : c'est le chronomètre de l'application qui le mesure. N'en produis JAMAIS, sauf si
-  je te le demande explicitement (temps oublié à rattraper) : alors
+- Temps de révision ("studySessions") : c'est l'application qui le mesure (chronomètre, ou toute seule pour les cartes et la
+  lecture). N'en produis JAMAIS, sauf si je te le demande explicitement (temps oublié à rattraper) : alors
   { "id": "session-<AAAA-MM-JJ>-<matière>-<n>", "date": "AAAA-MM-JJ", "start": "HH:mm", "durationMin": nombre entier de minutes,
     "subjectId", "ficheId"? ou "chapterId"? (jamais les deux), "type": "cours" | "exercices" | "fiche" | "entrainement" }.
 - Niveaux de maîtrise (0 à 4) : ils sont réglés dans l'application. Ne produis JAMAIS "level" d'un chapitre (ni "level" ni "note" d'une
@@ -140,6 +165,6 @@ Règles :
 ```
 
 Le format accepte aussi les autres listes de la sauvegarde (`manualBlocks`, `slotExceptions`, `revisionTasks`, `journal`,
-`studySessions` (temps chronométré, P2-M18 ; seulement sur demande, voir la règle ci-dessus), `grades`, `sleepLogs` et `screenTimeLogs` (module privé « Cycle et suivi », P2-M10 : jamais par le chat), `settings`), le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17) et, dans une copie (P2-M23), `files` (chemin, nom, type et taille des photos et PDF envoyés depuis l'app) et `anonymized` (copie de référence dont le nom a été masqué) :
+`studySessions` (temps chronométré, P2-M18 ; seulement sur demande, voir la règle ci-dessus ; `"auto": true` = compté tout seul par l'app, P2-M28), `grades`, `sleepLogs` et `screenTimeLogs` (module privé « Cycle et suivi », P2-M10 : jamais par le chat), `settings`), le champ facultatif `reviewedOn` des fiches et des chapitres (liste de dates `AAAA-MM-JJ`, les jours cochés, P2-M17), l'avancement `review` et la mise de côté `suspended` des cartes (P2-M28 ; ignorés par le connecteur) et, dans une copie (P2-M23), `files` (chemin, nom, type et taille des photos et PDF envoyés depuis l'app) et `anonymized` (copie de référence dont le nom a été masqué) :
 le chat n'a pas à les produire.
 Des fichiers d'exemple sont dans [`../examples`](../examples/README.md).

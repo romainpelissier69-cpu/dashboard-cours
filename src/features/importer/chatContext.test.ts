@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeStudentProfile, makeSubject, makeTeacher } from '../../test/fixtures';
+import { makeCard, makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeStudentProfile, makeSubject, makeTeacher } from '../../test/fixtures';
 import { buildChatContext, CONTEXT_FICHE_LIMIT } from './chatContext';
 
 describe('buildChatContext — mastery levels (P2-M19)', () => {
@@ -63,6 +63,29 @@ describe('buildChatContext', () => {
       '- ds-1 : DS n°2 (DS, histoire, 2026-12-05, fiches : fiche-1)',
       '- compo : Compo (Évaluation, maths, 2027-02-01, toutes les fiches de la matière)',
     ]);
+  });
+
+  it('gives how many flashcards each fiche has, never the cards themselves (P2-M28)', () => {
+    const cards = [
+      ...Array.from({ length: 12 }, (_, i) => makeCard({ id: `c${i}`, ficheId: 'japon', front: 'Question secrète', suspended: i === 0 })),
+      makeCard({ id: 'seule', ficheId: 'chine' }),
+      makeCard({ id: 'du-chapitre', ficheId: undefined, chapterId: 'ch1' }),
+    ];
+    const data = makeData({
+      subjects: [makeSubject()],
+      chapters: [makeChapter({ id: 'ch1' })],
+      fiches: [makeFiche({ id: 'japon', title: 'Japon', chapterId: 'ch1' }), makeFiche({ id: 'chine', title: 'Chine' }), makeFiche({ id: 'inde', title: 'Inde' })],
+      cards,
+    });
+    const context = buildChatContext(data, '2026-11-18');
+    expect(context.split('\n').filter((line) => /^- (japon|chine|inde) :/.test(line))).toEqual([
+      '- chine : Chine (histoire, cours du 2026-11-17, à revoir, 1 carte)',
+      '- inde : Inde (histoire, cours du 2026-11-17, à revoir)',
+      '- japon : Japon (histoire, cours du 2026-11-17, à revoir, chapitre : ch1, 12 cartes)',
+    ]);
+    expect(context).not.toContain('Question secrète');
+    // Short whatever their number: 14 cards take a few words.
+    expect(context.length - buildChatContext({ ...data, cards: [] }, '2026-11-18').length).toBeLessThan(30);
   });
 
   it('says when there is nothing yet and limits the number of fiches', () => {

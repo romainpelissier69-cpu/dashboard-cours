@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { nextCardsText, postponedText, withFixedSpaces } from './cardsText';
+import { CARDS_REQUEST, nextCardsText, postponedText, withFixedSpaces } from './cardsText';
+
+const guides = import.meta.glob<string>('/docs/prompts-et-consignes/02-*.md', { query: '?raw', import: 'default', eager: true });
 
 describe('texts of the flashcards', () => {
+  it('copies the very request of the guide', () => {
+    const guide = Object.values(guides).join('').replace(/\r\n/g, '\n');
+    expect(guide).toContain(`\`\`\`text\n${CARDS_REQUEST}\n\`\`\``);
+  });
+
   it('says when the next cards come', () => {
     expect(nextCardsText('2026-12-30', '2026-12-29')).toBe('Prochaines cartes demain.');
     expect(nextCardsText('2027-01-01', '2026-12-29')).toBe('Prochaines cartes vendredi 1er janvier.');

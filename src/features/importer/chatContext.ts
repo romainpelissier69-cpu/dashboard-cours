@@ -1,6 +1,7 @@
 // Text to paste in the Claude chat so it reuses the ids that already exist in the app. Pure.
 import type { Deadline } from '../../lib/schemas';
 import type { AppData } from '../../store/data';
+import { cardCountSuffix } from '../cards/cardsText';
 import { withStatuses } from '../cards/ficheStatus';
 import { DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 import { autoProgramRule, deadlineProgram, hasAutoProgram } from '../deadlines/program';
@@ -66,10 +67,12 @@ export function buildChatContext(raw: AppData, today: string): string {
   lines.push('', 'Fiches (les plus récentes d’abord) :');
   const fiches = [...data.fiches].sort((a, b) => b.courseDate.localeCompare(a.courseDate) || a.id.localeCompare(b.id));
   if (fiches.length === 0) lines.push('- (aucune)');
+  // P2-M28: how many flashcards a fiche has, never the cards themselves (the context must stay short).
+  const cardCount = cardCountSuffix(data.cards);
   for (const f of fiches.slice(0, CONTEXT_FICHE_LIMIT)) {
     lines.push(
       `- ${f.id} : ${f.title} (${f.subjectId}, cours du ${f.courseDate}, ${STATUS_LABELS[f.status].toLowerCase()}` +
-        `${f.chapterId ? `, chapitre : ${f.chapterId}` : ''})`,
+        `${f.chapterId ? `, chapitre : ${f.chapterId}` : ''}${cardCount(f.id)})`,
     );
   }
   if (fiches.length > CONTEXT_FICHE_LIMIT) lines.push(`- … et ${fiches.length - CONTEXT_FICHE_LIMIT} fiches plus anciennes`);
