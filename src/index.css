@@ -168,6 +168,11 @@
     }
   }
 
+  /* Session of flashcards (P2-M28): the toast stays above the answers, on every screen. */
+  .card-session .toast-offset {
+    bottom: calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 6rem);
+  }
+
   /* Page side margins; in landscape on an iPhone they stay clear of the notch. */
   .px-safe {
     padding-left: max(1rem, env(safe-area-inset-left));

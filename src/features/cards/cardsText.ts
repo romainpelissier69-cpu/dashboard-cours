@@ -1,0 +1,38 @@
+// Short sentences shared by the home screen, the session and the pages with flashcards (P2-M28). Pure.
+import { addDays, formatLongDate } from '../../lib/dates';
+
+export function countCards(count: number): string {
+  return `${count} carte${count > 1 ? 's' : ''}`;
+}
+
+/** « Prochaines cartes demain. », « Prochaines cartes vendredi 2 janvier. »; empty when nothing is planned. */
+export function nextCardsText(nextOn: string | undefined, today: string): string {
+  if (!nextOn) return '';
+  const day = nextOn <= addDays(today, 1) ? 'demain' : formatLongDate(nextOn).replace(/ \d{4}$/, '');
+  return `Prochaines cartes ${day}.`;
+}
+
+/** Text of a card ready to be laid out: « ? », « : » or « » » never start a line. Formulas stay as they are. */
+export function withFixedSpaces(text: string): string {
+  const fixed = (part: string) => part.replace(/ (?=[?!:;»])/g, '\u202f').replace(/« /g, '«\u202f');
+  return text
+    .split('$')
+    .map((part, index) => (index % 2 === 0 ? fixed(part) : part))
+    .join('$');
+}
+
+/** The only line about what waits: grey, without a word of reproach. */
+export function postponedText(postponed: number): string {
+  return postponed === 1 ? '1 autre attendra demain.' : `${postponed} autres attendront demain.`;
+}
+
+/**
+ * The request to paste in the Claude project to get flashcards: Claude writes them, the app never does. Same text as
+ * the ready-made prompt of `docs/prompts-et-consignes/02-prompts-du-soir.md`.
+ */
+export const CARDS_REQUEST = `Fais les cartes des chapitres du prochain DS.
+
+1. Lis mon contexte avec le connecteur « Dashboard - Cours » : trouve le prochain DS, puis les chapitres et les fiches de son programme.
+2. Lis chaque fiche en entier, et les cartes qui existent déjà : n’en refais aucune et ne change jamais leur id.
+3. Écris 8 à 15 cartes par fiche dans la collection « cards », en suivant la partie FLASHCARDS de ta consigne : une seule idée par carte, une question précise, une réponse en une ou deux lignes, rien qui ne soit dans la fiche.
+4. Enregistre par paquets de 50 cartes au plus, puis dis-moi combien tu en as écrit et ce dont tu doutes.`;

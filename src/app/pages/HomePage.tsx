@@ -18,6 +18,7 @@ import { formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
 import { greetingFor, homeStats, type HomeStats } from '../../lib/stats';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
+import { CardsTodayCard } from '../../features/cards/CardsTodayCard';
 import { withStatuses } from '../../features/cards/ficheStatus';
 import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../../features/deadlines/deadlines';
 import { emptyAutoText, programFormPath } from '../../features/deadlines/program';
@@ -160,6 +161,8 @@ export function HomePage() {
       <Hero today={today} stats={stats} totalFiches={data.fiches.length} />
 
       {data.subjects.length === 0 && <FirstSteps />}
+
+      {data.subjects.length > 0 && <CardsTodayCard className="mb-6" today={today} />}
 
       {/* Wide screens: chronomètre and devoirs side by side (the homework card hides itself when empty). */}
       <div className="mb-6 grid items-stretch gap-6 empty:hidden lg:grid-cols-[3fr_2fr] [&>*]:!mb-0 lg:[&>:only-child]:col-span-2">

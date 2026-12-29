@@ -1,0 +1,408 @@
+// `/cartes` (P2-M28, conception §6.6): one card at a time, full screen, made for the thumb. Loaded on demand. Each
+// answer is saved at once, so leaving at any time loses nothing.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { motion } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
+import { BookOpen, MoreHorizontal, PauseCircle, Pencil, Undo2, X } from 'lucide-react';
+import { Button } from '../../ui/Button';
+import { ContextMenu, type MenuItem } from '../../ui/ContextMenu';
+import type { Point } from '../../ui/FloatingPanel';
+import { preloadMath } from '../../ui/katexLoader';
+import { Markdown } from '../../ui/Markdown';
+import { APP_NAME } from '../../ui/PageHeader';
+import { ProgressBar } from '../../ui/ProgressBar';
+import type { ReaderState } from '../../ui/readerReturn';
+import { SubjectChip } from '../../ui/SubjectChip';
+import { Toaster } from '../../ui/Toaster';
+import { motionTokens } from '../../ui/tokens';
+import { todayLocal } from '../../lib/dates';
+import type { Flashcard } from '../../lib/schemas';
+import { useAppStore } from '../../store/useAppStore';
+import { chapterLabel } from '../chapters/chapters';
+import { announceRevised, answerCard, markRevised, restoreReview, suspendCard } from './cardActions';
+import { CardForm } from './CardForm';
+import {
+  addCards,
+  answeredIds,
+  cardsLeft,
+  giveAnswer,
+  MAX_CARD_MS,
+  revisedFiches,
+  sessionProgress,
+  sessionSummary,
+  startSession,
+  undoAnswer,
+  type SessionEntry,
+  type SessionState,
+} from './cardSession';
+import { CardsRequest } from './CardsRequest';
+import { countCards, nextCardsText, withFixedSpaces } from './cardsText';
+import { recordPace } from './pace';
+import { SessionEnd } from './SessionEnd';
+import { SourceDialog } from './SourceDialog';
+import { ANSWER_LABELS, ANSWERS, dailyPlan, delayLabel, extraCards, nextReview, type Answer } from './spacing';
+
+/** A second tap this soon was meant for the button that was there before, not for the one that took its place. */
+const TAP_GUARD_MS = 250;
+/** Formulas are waited for before the first card, but not for ever (first use offline). */
+const MATH_TIMEOUT_MS = 2500;
+
+const answerClasses: Record<Answer, string> = {
+  pas_su: 'border-danger/40 bg-danger-soft text-danger hover:border-danger',
+  moyen: 'border-warning/40 bg-warning-soft text-warning hover:border-warning',
+  su: 'border-success/40 bg-success-soft text-success hover:border-success',
+};
+/** The menu opens under its button, aligned on the right. */
+const MENU_WIDTH = 214;
+
+/** Short texts are centered, like on a paper card; lists, tables and long answers read from the left. */
+function isShort(text: string): boolean {
+  return text.length <= 160 && !/^\s*(?:(?:[-*+]|\d+[.)])\s|\||>|```)/m.test(text);
+}
+
+const iconButtonClass =
+  'fx-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-sunken hover:text-text disabled:opacity-35';
+
+/** Time the card has been on the screen, in milliseconds, without the moments the page was hidden (phone locked). */
+function useCardClock(card: unknown): () => number {
+  const clock = useRef({ since: 0, spent: 0 });
+  useEffect(() => {
+    const hidden = () => document.visibilityState === 'hidden';
+    clock.current = { since: hidden() ? 0 : Date.now(), spent: 0 };
+    const onVisibility = () => {
+      const { since, spent } = clock.current;
+      if (hidden()) clock.current = { since: 0, spent: spent + (since ? Date.now() - since : 0) };
+      else if (!since) clock.current = { since: Date.now(), spent };
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [card]);
+  return useCallback(() => clock.current.spent + (clock.current.since ? Date.now() - clock.current.since : 0), []);
+}
+
+/** Waits for KaTeX and its fonts when a card has a formula, so nothing jumps once the card shows. */
+function useMathReady(cards: readonly Flashcard[], session: SessionState): boolean {
+  const [ready, setReady] = useState(() => {
+    const ids = new Set(session.queue.map((entry) => entry.cardId));
+    return !cards.some((card) => ids.has(card.id) && (card.front.includes('$') || card.back.includes('$')));
+  });
+  useEffect(() => {
+    if (ready) return;
+    const timeout = window.setTimeout(() => setReady(true), MATH_TIMEOUT_MS);
+    void preloadMath().then(() => setReady(true));
+    return () => window.clearTimeout(timeout);
+  }, [ready]);
+  return ready;
+}
+
+/**
+ * « Plus rien à cocher »: checks the fiches this session revised, when it ends, when leaving and when the page is hidden.
+ * One message (« 4 fiches marquées révisées »), whose « Annuler » is respected until the end of the session.
+ */
+function useRevisedMarks(session: SessionState, over: boolean): void {
+  const latest = useRef(session);
+  latest.current = session;
+  const marks = useRef({ unannounced: [] as string[], refused: new Set<string>() });
+
+  const mark = useCallback((announce: boolean) => {
+    const { fiches, cards } = useAppStore.getState();
+    const { refused, unannounced } = marks.current;
+    const fresh = revisedFiches(fiches, cards, answeredIds(latest.current), todayLocal()).filter((id) => !refused.has(id));
+    markRevised(fresh, true);
+    unannounced.push(...fresh);
+    if (!announce || unannounced.length === 0) return;
+    marks.current.unannounced = [];
+    announceRevised(unannounced, () => unannounced.forEach((id) => refused.add(id)));
+  }, []);
+
+  useEffect(() => {
+    if (over) mark(true);
+  }, [over, mark]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') mark(false);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      mark(true);
+    };
+  }, [mark]);
+}
+
+export function CardSessionPage() {
+  const navigate = useNavigate();
+  const origin = useLocation().state as (ReaderState & { extra?: boolean }) | null;
+  const data = useAppStore(
+    useShallow((s) => ({ cards: s.cards, fiches: s.fiches, chapters: s.chapters, deadlines: s.deadlines, subjects: s.subjects })),
+  );
+  const upsertCard = useAppStore((s) => s.upsertCard);
+  const byId = useMemo(() => new Map(data.cards.map((card) => [card.id, card])), [data.cards]);
+
+  const [session, setSession] = useState(() => {
+    const { queue } = dailyPlan(data, todayLocal());
+    return startSession(queue.length === 0 && origin?.extra ? extraCards(data, todayLocal()) : queue);
+  });
+  const left = useMemo(() => cardsLeft(session, byId), [session, byId]);
+  const entry = left[0];
+  const card = entry && byId.get(entry.cardId);
+
+  /** The card whose answer is on the screen: another card always starts on its question. */
+  const [shownFor, setShownFor] = useState<SessionEntry | null>(null);
+  const shown = entry !== undefined && shownFor === entry;
+  const [overlay, setOverlay] = useState<'fiche' | 'form' | null>(null);
+  const [menu, setMenu] = useState<Point | null>(null);
+
+  const ready = useMathReady(data.cards, session);
+  const clock = useCardClock(entry);
+  useRevisedMarks(session, entry === undefined);
+
+  /** When the buttons at the bottom last changed. */
+  const changedAt = useRef(0);
+  useEffect(() => {
+    changedAt.current = Date.now();
+  }, [entry, shown]);
+  const guarded = (action: () => void) => () => {
+    if (Date.now() - changedAt.current >= TAP_GUARD_MS) action();
+  };
+
+  const cardRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Screen readers read the question, then the answer; the keyboard no longer acts on the previous button.
+    if (ready) cardRef.current?.focus({ preventScroll: true });
+  }, [entry, shown, ready]);
+
+  useEffect(() => {
+    document.title = `Flashcards · ${APP_NAME}`;
+  }, []);
+
+  const quit = () => {
+    if (origin?.from) navigate(-1);
+    else navigate('/');
+  };
+
+  const answer = (value: Answer) => {
+    if (!entry || !card || !shown) return;
+    const spentMs = Math.min(clock(), MAX_CARD_MS);
+    recordPace(spentMs / 1000, entry.repeat > 0);
+    setSession(giveAnswer(session, entry, value, card.review, spentMs));
+    answerCard(card.id, value, false);
+  };
+
+  const undo = () => {
+    const back = undoAnswer(session);
+    if (!back) return;
+    setSession(back.state);
+    // Straight to its answer: another button is all that is needed.
+    setShownFor(back.state.queue[0] ?? null);
+    restoreReview(back.undone.cardId, back.undone.before);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || overlay || menu) return;
+      if (event.key === 'Escape') return quit();
+      if (event.repeat || !entry) return;
+      if (event.key === ' ') {
+        // A focused button keeps its own Space.
+        if (event.target instanceof Element && event.target.closest('button, a')) return;
+        event.preventDefault();
+        if (!shown) setShownFor(entry);
+        return;
+      }
+      // By place as well as by character: on a French keyboard the key « 1 » types « & ».
+      const digit = /^Digit([123])$/.exec(event.code)?.[1] ?? /^[123]$/.exec(event.key)?.[0];
+      if (digit && shown) answer(ANSWERS[Number(digit) - 1]!);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const today = todayLocal();
+  const progress = sessionProgress(session, left);
+  const subject = data.subjects.find((s) => s.id === card?.subjectId);
+  const fiche = data.fiches.find((f) => f.id === card?.ficheId);
+  const chapter = data.chapters.find((c) => c.id === card?.chapterId);
+  const source = fiche ? { title: fiche.title, contentMd: fiche.contentMd } : chapter ? { title: chapterLabel(chapter), contentMd: chapter.contentMd } : undefined;
+
+  const menuItems: MenuItem[] = card
+    ? [
+        ...(source ? [{ label: fiche ? 'Voir la fiche' : 'Voir le cours', icon: BookOpen, onSelect: () => setOverlay('fiche') }] : []),
+        { label: 'Modifier la carte', icon: Pencil, onSelect: () => setOverlay('form') },
+        { label: 'Mettre de côté', icon: PauseCircle, onSelect: () => suspendCard(card.id) },
+      ]
+    : [];
+
+  let body: ReactNode;
+  let actions: ReactNode;
+  if (entry && card) {
+    body = !ready ? (
+      <p className="m-auto text-sm text-muted" role="status">
+        Chargement…
+      </p>
+    ) : (
+      <motion.section
+        key={`${session.answers.length}:${card.id}:${shown ? 'verso' : 'recto'}`}
+        ref={cardRef}
+        tabIndex={-1}
+        aria-label={shown ? 'Réponse' : 'Question'}
+        className="surface-card glass-blur min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-card border border-border bg-surface px-5 py-6 focus:outline-none sm:px-8"
+        initial={shown ? { opacity: 0, rotateY: -75 } : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, rotateY: 0, y: 0 }}
+        transition={{ duration: shown ? motionTokens.enter : 0.2, ease: motionTokens.easeOut }}
+      >
+        <div className="flex min-h-full flex-col justify-center">
+          {shown && (
+            <div className={`mb-4 border-b border-border pb-3 opacity-80 ${isShort(card.front) ? 'text-balance text-center' : ''}`}>
+              <Markdown source={withFixedSpaces(card.front)} />
+            </div>
+          )}
+          <div className={isShort(shown ? card.back : card.front) ? 'text-balance text-center' : ''}>
+            <Markdown source={withFixedSpaces(shown ? card.back : card.front)} size="card" />
+          </div>
+        </div>
+      </motion.section>
+    );
+    actions = shown ? (
+      ANSWERS.map((value, index) => (
+        <button
+          key={value}
+          type="button"
+          onClick={guarded(() => answer(value))}
+          className={`fx-press flex h-full touch-manipulation flex-col items-center justify-center rounded-control border-2 px-1 ${answerClasses[value]}`}
+        >
+          <span className="text-base font-bold sm:text-lg">
+            {ANSWER_LABELS[value]}
+            <kbd className="ml-2 hidden font-sans text-caption font-semibold opacity-70 md:inline" aria-hidden="true">
+              {index + 1}
+            </kbd>
+          </span>
+          <span className="text-caption font-medium">{delayLabel(nextReview(card.review, value, today).dueOn, today)}</span>
+        </button>
+      ))
+    ) : (
+      <Button className="col-span-3 h-full touch-manipulation text-[1.125rem]" onClick={guarded(() => setShownFor(entry))}>
+        Voir la réponse
+        <kbd className="ml-2 hidden font-sans text-caption font-semibold opacity-80 md:inline" aria-hidden="true">
+          Espace
+        </kbd>
+      </Button>
+    );
+  } else {
+    const plan = dailyPlan(data, today);
+    const last = byId.get(session.answers[session.answers.length - 1]?.cardId ?? '');
+    const extra = plan.queue.length > 0 ? [] : extraCards(data, today, last);
+    const more = plan.queue.length > 0 ? plan.queue : extra;
+    const played = session.answers.length > 0;
+    if (data.cards.length === 0) {
+      body = (
+        <SessionEnd title="Pas encore de carte">
+          <CardsRequest />
+        </SessionEnd>
+      );
+    } else {
+      body = (
+        <SessionEnd
+          title={played || plan.done > 0 ? 'C’est fait pour aujourd’hui' : 'Aucune carte à voir aujourd’hui'}
+          summary={played ? sessionSummary(session) : undefined}
+        >
+          {plan.nextOn && <p>{nextCardsText(plan.nextOn, today)}</p>}
+        </SessionEnd>
+      );
+    }
+    actions = (
+      <>
+        {more.length > 0 && (
+          <Button variant="secondary" className="h-full touch-manipulation text-[1rem]" onClick={guarded(() => setSession(addCards(session, more)))}>
+            {extra.length > 0 ? `Encore ${extra.length}` : `Continuer (${more.length})`}
+          </Button>
+        )}
+        <Button className={`h-full touch-manipulation text-[1.125rem] ${more.length > 0 ? 'col-span-2' : 'col-span-3'}`} onClick={guarded(quit)}>
+          Terminer
+        </Button>
+      </>
+    );
+  }
+
+  return (
+    <div className="card-session fixed inset-0 flex flex-col bg-background">
+      <header className="shrink-0 pt-[env(safe-area-inset-top)]">
+        <div className="px-safe mx-auto flex w-full max-w-3xl items-center gap-1 py-1.5">
+          <button type="button" onClick={quit} aria-label="Quitter la session" title="Quitter (Échap)" className={`${iconButtonClass} -ml-2`}>
+            <X size={22} aria-hidden="true" />
+          </button>
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            {entry ? (
+              <>
+                <p className="shrink-0 text-sm font-bold tabular-nums text-brand">
+                  {progress.repeats > 0 ? (
+                    `Encore ${countCards(progress.repeats)} à revoir`
+                  ) : (
+                    <>
+                      <span className="sr-only">Carte </span>
+                      {progress.position} / {progress.total}
+                    </>
+                  )}
+                </p>
+                {subject && <SubjectChip color={subject.color}>{subject.name}</SubjectChip>}
+              </>
+            ) : (
+              <p className="text-sm font-bold text-brand">Flashcards</p>
+            )}
+          </div>
+          <button type="button" onClick={undo} disabled={session.answers.length === 0} aria-label="Annuler la dernière réponse" title="Annuler la dernière réponse" className={iconButtonClass}>
+            <Undo2 size={20} aria-hidden="true" />
+          </button>
+          {menuItems.length > 0 && (
+            <button
+              type="button"
+              aria-label="Autres actions"
+              aria-haspopup="menu"
+              aria-expanded={menu !== null}
+              className={`${iconButtonClass} -mr-2`}
+              onClick={(event) => {
+                const { right, bottom } = event.currentTarget.getBoundingClientRect();
+                setMenu({ x: right - MENU_WIDTH, y: bottom + 4 });
+              }}
+            >
+              <MoreHorizontal size={22} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div className="px-safe mx-auto max-w-3xl">
+          <ProgressBar className="h-1" delay={0} label="Avancement de la session" value={progress.total > 0 ? answeredIds(session).size / progress.total : 1} />
+        </div>
+      </header>
+
+      {/* Pressing anywhere shows the answer; the buttons below never move. */}
+      <main
+        className="px-safe mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-y-auto pt-4 [perspective:1200px]"
+        onClick={(event) => {
+          if (entry && ready && !shown && !(event.target as Element).closest('a, button')) setShownFor(entry);
+        }}
+      >
+        {entry && <h1 className="sr-only">Flashcards</h1>}
+        {body}
+      </main>
+      <div className="px-safe mx-auto w-full max-w-3xl shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="grid h-[4.5rem] grid-cols-3 gap-2">{actions}</div>
+      </div>
+
+      {menu && <ContextMenu anchor={menu} label="Autres actions" items={menuItems} onClose={() => setMenu(null)} />}
+      {overlay === 'fiche' && source && <SourceDialog title={source.title} contentMd={source.contentMd} onClose={() => setOverlay(null)} />}
+      {overlay === 'form' && card && (
+        <CardForm
+          card={card}
+          onSave={(next) => {
+            upsertCard(next);
+            setOverlay(null);
+          }}
+          onClose={() => setOverlay(null)}
+        />
+      )}
+      <Toaster />
+    </div>
+  );
+}

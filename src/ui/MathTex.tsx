@@ -1,26 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { getLoadedKatex, loadKatex, type Katex } from './katexLoader';
 
-type Katex = typeof import('katex').default;
-
-let katexLoader: Promise<Katex> | null = null;
 const rendered = new Map<string, string>();
-
-/**
- * Loads KaTeX, its chemistry extension (\ce{…}) and its stylesheet once, on the first formula shown:
- * they are a separate chunk, never part of the initial page.
- */
-function loadKatex(): Promise<Katex> {
-  katexLoader ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')])
-    .then(async ([module]) => {
-      await import('katex/contrib/mhchem');
-      return module.default;
-    })
-    .catch((error: unknown) => {
-      katexLoader = null;
-      throw error;
-    });
-  return katexLoader;
-}
 
 function render(katex: Katex, tex: string, display: boolean): string {
   const key = `${display ? 'D' : 'I'}${tex}`;
@@ -44,13 +25,15 @@ type Props = { tex: string; display?: boolean };
 
 /** A LaTeX formula, laid out like in a textbook (fractions, roots, indices, vectors, chemistry). */
 export function MathTex({ tex, display = false }: Props) {
-  const [html, setHtml] = useState<string | null>(null);
+  const [katex, setKatex] = useState(getLoadedKatex);
 
   useEffect(() => {
+    if (katex) return;
     let active = true;
     loadKatex()
-      .then((katex) => {
-        if (active) setHtml(render(katex, tex, display));
+      .then((loaded) => {
+        // A function: React would call the value itself otherwise.
+        if (active) setKatex(() => loaded);
       })
       .catch(() => {
         // Offline before the first load, or an unexpected error: the TeX source stays visible.
@@ -58,7 +41,17 @@ export function MathTex({ tex, display = false }: Props) {
     return () => {
       active = false;
     };
-  }, [tex, display]);
+  }, [katex]);
+
+  const html = useMemo(() => {
+    if (!katex) return null;
+    try {
+      return render(katex, tex, display);
+    } catch {
+      // KaTeX shows its own message for a wrong formula; anything else must not take the page down.
+      return null;
+    }
+  }, [katex, tex, display]);
 
   if (html === null) {
     return display ? (
