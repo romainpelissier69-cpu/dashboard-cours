@@ -1,25 +1,12 @@
 import { Check, Palette } from 'lucide-react';
 import { create } from 'zustand';
-import { STYLE_IDS, STYLES_BY_SCHEME, type LookStyle, type Theme } from '../lib/theme';
+import type { Theme } from '../lib/theme';
 import { FloatingPanel, type Point } from './FloatingPanel';
 import { brandStops, PALETTE_IDS, paletteMeta, palettes } from './tokens';
 import { useThemeStore } from './useTheme';
 
-// Appearance (P2-M26): a palette (colors) and a style (surfaces), chosen by hand, kept per device outside the
-// data store. The quick panel opens from the navigation and from the full-screen reader; Paramètres shows a
-// larger version with previews.
-
-const STYLE_TEXT: Record<LookStyle, { label: string; description: string }> = {
-  standard: { label: 'Standard', description: 'Cartes pleines avec un reflet léger : le rendu de toujours.' },
-  verre: { label: 'Verre', description: 'Surfaces translucides sur un fond de couleur flou, façon iPhone.' },
-  papier: { label: 'Papier', description: 'Feuilles sur papier crème, surligneur et coches au stylo.' },
-};
-
-/** Why a style cannot be chosen with the current palette (« Papier » on a dark palette). */
-const PAPER_NEEDS_LIGHT = 'Seulement avec une palette claire.';
-
-/** Palettes drawn for the « Verre » style (image 3 of the mock-ups). */
-const GLASS_FIRST: readonly Theme[] = ['glace', 'glace-nuit'];
+// Appearance: a palette chosen by hand, kept per device outside the data store. The quick panel opens from the
+// navigation and from the full-screen reader; Paramètres shows a larger version with previews.
 
 const GROUPS: { title: string; scheme: 'dark' | 'light' }[] = [
   { title: 'Sombres', scheme: 'dark' },
@@ -59,13 +46,6 @@ export function PalettePreview({ id, compact = false }: { id: Theme; compact?: b
 function PaletteGrid({ compact = false }: { compact?: boolean }) {
   const theme = useThemeStore((s) => s.theme);
   const setTheme = useThemeStore((s) => s.setTheme);
-  const style = useThemeStore((s) => s.style);
-  const setStyle = useThemeStore((s) => s.setStyle);
-  const choose = (id: Theme) => {
-    setTheme(id);
-    // « Glace liquide » palettes are made for the glass: picking one from « Standard » turns « Verre » on.
-    if (GLASS_FIRST.includes(id) && style === 'standard') setStyle('verre');
-  };
   return (
     <div className="flex flex-col gap-3">
       {GROUPS.map((group) => (
@@ -79,7 +59,7 @@ function PaletteGrid({ compact = false }: { compact?: boolean }) {
                   key={id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => choose(id)}
+                  onClick={() => setTheme(id)}
                   className={`fx-press group flex min-h-[44px] flex-col gap-1.5 rounded-control border p-1.5 text-left ${
                     active ? 'border-primary bg-primary-soft ring-2 ring-primary/40' : 'border-border hover:border-border-strong/60 hover:bg-surface-sunken'
                   }`}
@@ -99,58 +79,9 @@ function PaletteGrid({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function StyleChoice({ compact = false }: { compact?: boolean }) {
-  const theme = useThemeStore((s) => s.theme);
-  const style = useThemeStore((s) => s.style);
-  const setStyle = useThemeStore((s) => s.setStyle);
-  const offered = STYLES_BY_SCHEME[paletteMeta[theme].scheme];
-  return (
-    <div role="group" aria-label="Style des surfaces">
-      <p className="mb-1.5 text-overline uppercase text-muted">Style</p>
-      <div className={`grid gap-2 ${compact ? 'grid-cols-3' : 'sm:grid-cols-3'}`}>
-        {STYLE_IDS.map((id) => {
-          const available = offered.includes(id);
-          const active = style === id;
-          const { label, description } = STYLE_TEXT[id];
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={active}
-              disabled={!available}
-              aria-describedby={compact ? undefined : `style-${id}-text`}
-              title={available ? description : `${label} : ${PAPER_NEEDS_LIGHT.toLowerCase()}`}
-              onClick={() => setStyle(id)}
-              className={`fx-press flex min-h-[44px] flex-col rounded-control border text-left disabled:cursor-not-allowed disabled:opacity-50 ${compact ? 'items-center justify-center px-1 py-2' : 'gap-1 p-3'} ${
-                active ? 'border-primary bg-primary-soft text-primary ring-2 ring-primary/40' : 'border-border text-text enabled:hover:border-border-strong/60 enabled:hover:bg-surface-sunken'
-              }`}
-            >
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
-                {active && <Check size={14} strokeWidth={3} aria-hidden="true" />}
-                {label}
-              </span>
-              {!compact && (
-                <span id={`style-${id}-text`} className="text-caption font-normal text-muted">
-                  {available ? description : `${description} ${PAPER_NEEDS_LIGHT}`}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {compact && !offered.includes('papier') && <p className="mt-1.5 text-caption text-muted">Papier : {PAPER_NEEDS_LIGHT.toLowerCase()}</p>}
-    </div>
-  );
-}
-
-/** Palette grid and style choice of Paramètres → Apparence: every change shows at once on the whole app. */
+/** Palette grid of Paramètres → Apparence: every change shows at once on the whole app. */
 export function AppearanceSettings() {
-  return (
-    <div className="flex flex-col gap-5">
-      <PaletteGrid />
-      <StyleChoice />
-    </div>
-  );
+  return <PaletteGrid />;
 }
 
 // The quick panel lives in its own tiny store, so it survives the phone's « Plus » sheet that opened it.
@@ -172,17 +103,14 @@ function openAppearancePanel(element: HTMLElement): void {
   useAppearancePanel.getState().open({ x: rect.left, y: rect.bottom + 6 });
 }
 
-/** Quick panel: palettes and styles, rendered once by the shell (Layout) and the full-screen reader. */
+/** Quick panel: the palettes, rendered once by the shell (Layout) and the full-screen reader. */
 export function AppearancePanelHost() {
   const anchor = useAppearancePanel((s) => s.anchor);
   const close = useAppearancePanel((s) => s.close);
   if (!anchor) return null;
   return (
     <FloatingPanel anchor={anchor} title="Apparence" onClose={close} width={340}>
-      <div className="flex flex-col gap-4">
-        <PaletteGrid compact />
-        <StyleChoice compact />
-      </div>
+      <PaletteGrid compact />
     </FloatingPanel>
   );
 }
@@ -202,7 +130,7 @@ export function AppearanceButton({ className = '', withLabel = false, onOpen }: 
       aria-haspopup="dialog"
       aria-expanded={opened}
       aria-label={withLabel ? undefined : 'Apparence'}
-      title="Apparence : palette et style"
+      title="Apparence : palette de couleurs"
       className={`fx-press inline-flex items-center gap-2.5 rounded-control text-sm font-medium text-muted hover:bg-surface-sunken hover:text-text ${className}`}
     >
       <Palette size={18} aria-hidden="true" />

@@ -9,7 +9,7 @@ import { FreeDayArt } from '../../ui/illustrations';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
 import { SubjectChip } from '../../ui/SubjectChip';
-import { subjectWash } from '../../ui/subjectStyle';
+import { useSubjectWash } from '../../ui/subjectStyle';
 import { formatLongDate, todayLocal } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
@@ -30,6 +30,7 @@ export function PlanningPage() {
   const data = useAppStore(useShallow(pickData));
   const setReviewed = useAppStore((s) => s.setReviewed);
   const theme = useTheme();
+  const subjectWash = useSubjectWash();
   const today = todayLocal();
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const exams = planningPrograms(data, today);

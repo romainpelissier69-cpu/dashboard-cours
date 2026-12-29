@@ -29,7 +29,7 @@ function LogoMark({ size = 'h-9 w-9' }: { size?: string }) {
 
 function Sidebar({ pathname, items }: { pathname: string; items: NavItem[] }) {
   return (
-    <aside className="shell-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 md:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface px-3 py-5 md:flex">
       <Link to="/" className="mb-7 flex items-center gap-3 rounded-control px-2 py-1">
         <LogoMark />
         <span className="leading-tight">
@@ -124,21 +124,21 @@ function BottomBar({ pathname, items }: { pathname: string; items: NavItem[] }) 
     <>
       <nav
         aria-label="Navigation rapide"
-        className="shell-bottombar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <ul className="mx-auto grid max-w-lg grid-cols-6 px-1">
+        <ul className="mx-auto flex max-w-lg px-1">
           {items
             .filter((item) => item.inBottomBar)
             .map((item) => {
               const active = isNavActive(item, pathname);
               const Icon = item.icon;
               return (
-                <li key={item.to}>
+                <li key={item.to} className="flex-auto">
                   <Link
                     to={item.to}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[0.65rem] font-semibold ${
+                    className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[0.625rem] min-[360px]:text-[0.6875rem] font-semibold ${
                       active ? 'text-primary' : 'text-muted'
                     }`}
                   >
@@ -153,13 +153,13 @@ function BottomBar({ pathname, items }: { pathname: string; items: NavItem[] }) 
                 </li>
               );
             })}
-          <li>
+          <li className="flex-auto">
             <button
               type="button"
               aria-expanded={moreOpen}
               aria-controls="nav-plus"
               onClick={() => setMoreOpen((open) => !open)}
-              className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 text-[0.65rem] font-semibold ${
+              className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 text-[0.625rem] min-[360px]:text-[0.6875rem] font-semibold ${
                 moreActive || moreOpen ? 'text-primary' : 'text-muted'
               }`}
             >

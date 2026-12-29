@@ -1,26 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { GLASS_PHOTO_COLUMNS, glassPhotoSamples } from './glassPhotoSamples';
-import { compositeOver, contrastRatio, luminance } from '../lib/color';
+import { contrastRatio, luminance } from '../lib/color';
 import {
   brandStops,
   chromeColors,
   darkColors,
   effects,
-  glassBackdrop,
-  glassBackdropCss,
   hero,
   hexToChannels,
   islands,
   lightColors,
   PALETTE_IDS,
+  PLAIN_IDS,
   paletteMeta,
   palettes,
-  paperStyle,
-  styleVariables,
   tailwindColors,
   themeVariables,
   type ColorName,
-  type ThemeName,
 } from './tokens';
 
 // Every text color used on each background in the UI (WCAG AA for normal text: 4.5:1), in every palette.
@@ -75,36 +70,6 @@ function hue(hex: string): number {
   if (d === 0) return 0;
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return (h * 60 + 360) % 360;
-}
-
-/**
- * Colors of the « Verre » backdrop as the browser paints it, sampled on a 41 × 41 grid of the page: each spot is
- * an elliptic radial gradient (alpha falling linearly from its center to its edge), the first spot on top. The
- * ellipse is given in % of the page width and height, so the sampling does not depend on the screen size.
- */
-function backdropSamples(theme: ThemeName): string[] {
-  const spec = glassBackdrop[theme];
-  const percent = (pair: string) => pair.split(' ').map((v) => Number.parseFloat(v) / 100);
-  const samples = new Set<string>();
-  for (let i = 0; i <= 40; i++) {
-    for (let j = 0; j <= 40; j++) {
-      const [x, y] = [i / 40, j / 40];
-      let color = spec.base;
-      for (const spot of [...spec.spots].reverse()) {
-        const [cx, cy] = percent(spot.at);
-        const [rx, ry] = percent(spot.size);
-        const distance = Math.hypot((x - cx) / rx, (y - cy) / ry);
-        if (distance < 1) color = compositeOver(spot.color, spot.alpha * (1 - distance), color);
-      }
-      samples.add(color);
-    }
-  }
-  return [...samples];
-}
-
-/** Rows of `#RRGGBB` cells of a « Glace liquide » background photo (glassPhotoSamples.ts). */
-function photoCells(theme: 'glace' | 'glace-nuit'): string[][] {
-  return glassPhotoSamples[theme].map((row) => Array.from({ length: GLASS_PHOTO_COLUMNS }, (_, i) => `#${row.slice(i * 6, i * 6 + 6)}`));
 }
 
 function hueDistance(a: string, b: string): number {
@@ -180,59 +145,6 @@ describe.each(PALETTE_IDS)('%s palette', (theme) => {
     });
   });
 
-  describe('« Verre » style: readable on the worst spot of the backdrop', () => {
-    const glass = glassBackdrop[theme];
-    // Every color of the backdrop, each spot at its center included: the blur of the glass only averages them.
-    const spots = [glass.base, ...glass.spots.map((spot) => compositeOver(spot.color, spot.alpha, glass.base)), ...backdropSamples(theme)];
-    // « Glace liquide »: the background photo too, every cell under the cards, its top third under the page titles.
-    const photo = theme === 'glace' || theme === 'glace-nuit' ? photoCells(theme) : [];
-    const grounds = [...spots, ...photo.flat()];
-    const titleGrounds = [...spots, ...photo.slice(0, 9).flat()];
-    const card = (ground: string) => compositeOver(palette.surface, glass.alpha, ground);
-
-    it.each(['text', 'muted', 'brand', 'primary', 'danger', 'warning', 'success', 'accent-strong'] as const)('%s on a glass card (>= 4.5)', (name) => {
-      for (const ground of grounds) expect(contrastRatio(palette[name], card(ground))).toBeGreaterThanOrEqual(4.5);
-    });
-
-    it('fields and interface elements stay visible on a glass card (>= 3)', () => {
-      for (const ground of grounds) expect(contrastRatio(palette['border-strong'], card(ground))).toBeGreaterThanOrEqual(3);
-    });
-
-    it.each([
-      ['danger', 'danger-soft'],
-      ['warning', 'warning-soft'],
-      ['success', 'success-soft'],
-      ['text', 'accent'],
-    ] as const)('%s on a tinted glass card (%s)', (foreground, tint) => {
-      for (const ground of grounds) {
-        expect(contrastRatio(palette[foreground], compositeOver(palette[tint], glass.toneAlpha, ground))).toBeGreaterThanOrEqual(4.5);
-      }
-    });
-
-    it('text right on the backdrop (page titles) stays readable', () => {
-      for (const ground of titleGrounds) {
-        expect(contrastRatio(palette.brand, ground)).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio(palette.muted, ground)).toBeGreaterThanOrEqual(4.5);
-      }
-    });
-
-    it('keeps the backdrop a static image of spots and is scheme-consistent', () => {
-      expect(glassBackdropCss(theme)).toContain('radial-gradient');
-      expect(Number(styleVariables(theme)['--glass-alpha'])).toBeGreaterThanOrEqual(glass.alpha);
-      expect(Number(styleVariables(theme)['--glass-strong-alpha'])).toBeGreaterThan(glass.alpha);
-      expect(luminance(glass.base) < 0.2).toBe(paletteMeta[theme].scheme === 'dark');
-    });
-  });
-
-  if (paletteMeta[theme].scheme === 'light') {
-    it('« Papier » style: titles and the active tab stay readable on the highlighter', () => {
-      const { color, alpha } = paperStyle.highlighter;
-      for (const ground of [palette.background, palette.surface]) {
-        const marked = compositeOver(color, alpha, ground);
-        for (const name of ['brand', 'primary', 'text'] as const) expect(contrastRatio(palette[name], marked)).toBeGreaterThanOrEqual(4.5);
-      }
-    });
-  }
 });
 
 describe('Indigo palettes are the V2 ones, unchanged', () => {
@@ -262,8 +174,18 @@ describe('design tokens', () => {
   });
 
   it('offers the palettes asked by Romain', () => {
-    const wanted: ThemeName[] = ['dark', 'light', 'bleu-nuit', 'creme-sauge', 'aurore', 'bleu-glacier', 'neon', 'emeraude', 'papier-clair', 'glace', 'glace-nuit'];
-    for (const id of wanted) expect(PALETTE_IDS).toContain(id);
+    const plain = ['glacier', 'acier', 'sauge', 'rose', 'graphite'].flatMap((id) => [id, `${id}-nuit`]);
+    expect([...PALETTE_IDS]).toEqual(['dark', 'light', 'bleu-nuit', ...plain]);
+    expect([...PLAIN_IDS]).toEqual(plain);
+  });
+
+  it.each(PLAIN_IDS)('%s is plain: no gradient between two colors, no halo, no glow', (id) => {
+    for (const name of ['gradient-brand', 'gradient-text', 'gradient-hero']) {
+      const [first, ...others] = effects[id][name].match(/#[0-9a-f]{6}/g)!;
+      expect(others.every((color) => color === first)).toBe(true);
+    }
+    expect(effects[id]['gradient-page']).toBe('none');
+    expect(effects[id]['shadow-glow']).toBe('none');
   });
 
   it('maps Tailwind colors to CSS variables with an alpha slot', () => {
@@ -274,19 +196,5 @@ describe('design tokens', () => {
   it('computes known contrast ratios', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrastRatio('#ffffff', '#ffffff')).toBe(1);
-  });
-
-  it('draws the paper grain inline (no file, no network)', () => {
-    expect(paperStyle.texture.startsWith('url("data:image/svg+xml,')).toBe(true);
-    expect(paperStyle.texture.length).toBeLessThan(700);
-  });
-});
-
-describe('« Glace liquide » background photos', () => {
-  it.each(['glace', 'glace-nuit'] as const)('%s: samples cover the whole photo', (theme) => {
-    const rows = photoCells(theme);
-    expect(rows).toHaveLength(27);
-    for (const row of rows) for (const cell of row) expect(cell).toMatch(/^#[0-9a-f]{6}$/);
-    expect(luminance(rows[13][24]) < 0.2).toBe(paletteMeta[theme].scheme === 'dark');
   });
 });
