@@ -189,7 +189,24 @@
 
 /* Palettes (tokens.ts, tailwind.config.ts): the palette sets `data-theme` on <html>. */
 
-/* No transition while the palette changes (useTheme.ts). The light/dark knob is animated by framer-motion. */
+/*
+ * Palette change (useTheme.ts): the whole screen cross-fades as one picture, so no element transitions on its own.
+ * The light/dark switch is left out of the fade while it is used: its knob is animated by framer-motion.
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.4s;
+  animation-timing-function: ease-in-out;
+}
+::view-transition-old(mode-switch) {
+  display: none;
+}
+::view-transition-new(mode-switch) {
+  animation: none;
+}
 :root.theme-switching *,
 :root.theme-switching *::before,
 :root.theme-switching *::after {

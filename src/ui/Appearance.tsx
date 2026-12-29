@@ -1,5 +1,6 @@
 import { Check, Moon, Palette, Sun } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useRef } from 'react';
 import { create } from 'zustand';
 import { FloatingPanel, type Point } from './FloatingPanel';
 import { brandStops, COLOR_FAMILIES, familyOf, paletteScheme, palettes } from './tokens';
@@ -15,17 +16,24 @@ function ModeSwitch() {
   const theme = useThemeStore((s) => s.theme);
   const setTheme = useThemeStore((s) => s.setTheme);
   const dark = paletteScheme(theme) === 'dark';
+  const track = useRef<HTMLSpanElement>(null);
+  const toggle = () => {
+    // Named only on the switch being used: two elements with one name would cancel the cross-fade.
+    for (const other of document.querySelectorAll<HTMLElement>('[data-mode-track]')) other.style.removeProperty('view-transition-name');
+    track.current?.style.setProperty('view-transition-name', 'mode-switch');
+    setTheme(familyOf(theme)[dark ? 'light' : 'dark']);
+  };
   return (
     <button
       type="button"
       role="switch"
       aria-checked={dark}
       aria-label="Mode sombre"
-      onClick={() => setTheme(familyOf(theme)[dark ? 'light' : 'dark'])}
+      onClick={toggle}
       className="fx-press flex min-h-[48px] w-full items-center justify-between gap-3 rounded-control bg-surface-sunken px-3 text-sm font-semibold text-text"
     >
       <span>{dark ? 'Mode sombre' : 'Mode clair'}</span>
-      <span aria-hidden="true" className="flex h-9 w-16 shrink-0 items-center rounded-full bg-primary/25 px-1">
+      <span ref={track} data-mode-track aria-hidden="true" className="flex h-9 w-16 shrink-0 items-center rounded-full bg-primary/25 px-1">
         <motion.span
           className="relative flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground"
           initial={false}
@@ -60,7 +68,10 @@ function ColorSwatches({ compact }: { compact: boolean }) {
             key={family.label}
             type="button"
             aria-pressed={active}
-            onClick={() => setTheme(id)}
+            onClick={() => {
+              for (const track of document.querySelectorAll<HTMLElement>('[data-mode-track]')) track.style.removeProperty('view-transition-name');
+              setTheme(id);
+            }}
             className="fx-press flex min-h-[72px] flex-col items-center gap-1 rounded-control px-0.5 py-1.5 hover:bg-surface-sunken"
           >
             {/* The ring and the gradient are on two elements: a gradient under a border leaves a seam. */}
