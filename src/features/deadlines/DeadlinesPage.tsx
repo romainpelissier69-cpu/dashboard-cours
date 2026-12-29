@@ -8,6 +8,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { DeadlinesArt } from '../../ui/illustrations';
 import { indexedItemVariants } from '../../ui/motion';
 import { PageHeader } from '../../ui/PageHeader';
+import { useRestoreReturn } from '../../ui/readerReturn';
 import { todayLocal } from '../../lib/dates';
 import type { Deadline, Level } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
@@ -22,6 +23,8 @@ export function DeadlinesPage() {
   const subjects = useAppStore((s) => s.subjects);
   const fiches = useFiches();
   const chapters = useAppStore((s) => s.chapters);
+  const cards = useAppStore((s) => s.cards);
+  useRestoreReturn();
   const update = useAppStore((s) => s.update);
   const deleteDeadline = useAppStore((s) => s.deleteDeadline);
   const [creating, setCreating] = useState(false);
@@ -126,6 +129,7 @@ export function DeadlinesPage() {
           deadline={deadline}
           subject={subjectById.get(deadline.subjectId)}
           data={{ deadlines, fiches, chapters, subjects }}
+          cards={cards}
           today={today}
           onEdit={() => edit(deadline.id, false)}
           onEditProgram={() => edit(deadline.id, true)}

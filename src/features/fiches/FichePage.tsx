@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, FileText, Maximize2, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
@@ -12,7 +12,11 @@ import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { formatLongDate } from '../../lib/dates';
 import type { Fiche } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { showToast } from '../../ui/toast';
+import { CardsSection } from '../cards/CardsSection';
+import { countCards } from '../cards/cardsText';
 import { ficheStatus, statusSource } from '../cards/ficheStatus';
+import { ReviseCards } from '../cards/ReviseCards';
 import { chapterLabel } from '../chapters/chapters';
 import { ReviewToggle } from '../revisions/ReviewToggle';
 import { FicheEditor } from './FicheEditor';
@@ -43,6 +47,8 @@ export function FichePage() {
   const chapter = useAppStore((s) => s.chapters.find((c) => c.id === fiche?.chapterId));
   const upsertFiche = useAppStore((s) => s.upsertFiche);
   const deleteFiche = useAppStore((s) => s.deleteFiche);
+  const allCards = useAppStore((s) => s.cards);
+  const cards = useMemo(() => allCards.filter((card) => card.ficheId === ficheId), [allCards, ficheId]);
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
   const openReader = useOpenReader();
   useRestoreReturn();
@@ -89,8 +95,10 @@ export function FichePage() {
   ) : null;
 
   function handleDelete() {
-    if (!fiche || !window.confirm(`Supprimer la fiche « ${fiche.title} » ? Cette action est définitive.`)) return;
+    const details = cards.length > 0 ? ` et ${cards.length > 1 ? `ses ${countCards(cards.length)}` : 'sa carte'}` : '';
+    if (!fiche || !window.confirm(`Supprimer la fiche « ${fiche.title} »${details} ? Tu pourras annuler juste après.`)) return;
     deleteFiche(fiche.id);
+    showToast('Fiche supprimée', { label: 'Annuler', run: () => useAppStore.getState().undo() });
     navigate(subject ? `/matieres/${subject.id}` : '/matieres');
   }
 
@@ -152,6 +160,10 @@ export function FichePage() {
           </div>
         )}
       </Card>
+
+      <CardsSection key={fiche.id} title="Cartes" cards={cards} owner={{ subjectId: fiche.subjectId, ficheId: fiche.id }} className="mb-6">
+        <ReviseCards scope={{ kind: 'fiche', id: fiche.id }} cards={cards} />
+      </CardsSection>
 
       <Card className="sm:p-8">
         {fiche.contentMd.trim() ? (

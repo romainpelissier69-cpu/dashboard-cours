@@ -24,6 +24,7 @@ import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../../features/
 import { emptyAutoText, programFormPath } from '../../features/deadlines/program';
 import { HomeworkCard } from '../../features/agenda/HomeworkCard';
 import { RevisionRow } from '../../features/revisions/RevisionRow';
+import { toRefresh } from '../../features/revisions/refresh';
 import { planningExams, todayRevisions } from '../../features/revisions/revisions';
 import { CoachCard } from '../../features/importer/CoachCard';
 import { StudyWeekCard } from '../../features/study/StudyWeekCard';
@@ -151,6 +152,7 @@ export function HomePage() {
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
   const exams = planningExams(data, today);
   const list = todayRevisions(data, today);
+  const refresh = toRefresh(data, today, new Set(exams.flatMap((exam) => exam.units.map((unit) => `${unit.kind}:${unit.id}`))));
   const total = list.todo + list.done;
   const ratio = total > 0 ? list.done / total : 0;
   const hidden = list.todo - list.items.filter((i) => !i.unit.reviewedToday).length;
@@ -171,6 +173,7 @@ export function HomePage() {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+        <div className="flex min-w-0 flex-col gap-6">
         <Card flush aria-labelledby="today-tasks-title">
           <div className="border-b border-border px-4 py-3.5 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -254,6 +257,29 @@ export function HomePage() {
             </div>
           )}
         </Card>
+
+        {refresh.length > 0 && (
+          <Card flush aria-labelledby="refresh-title">
+            <div className="border-b border-border px-4 py-3.5 sm:px-5">
+              <h2 id="refresh-title" className="text-heading text-brand">
+                À rafraîchir
+              </h2>
+              <p className="mt-1 text-caption text-muted">Tu le savais il y a un mois : relis vite, puis coche.</p>
+            </div>
+            <ul className="divide-y divide-border">
+              {refresh.map(({ unit, since, revised }) => (
+                <RevisionRow
+                  key={`${unit.kind}:${unit.id}`}
+                  unit={unit}
+                  subject={subjectById.get(unit.subjectId)}
+                  context={since && `${revised ? 'dernière révision le' : 'cours du'} ${formatLongDate(since)}`}
+                  onToggle={(reviewed) => setReviewed(unit.kind, unit.id, reviewed)}
+                />
+              ))}
+            </ul>
+          </Card>
+        )}
+        </div>
 
         <Card flush aria-labelledby="upcoming-title">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-5">

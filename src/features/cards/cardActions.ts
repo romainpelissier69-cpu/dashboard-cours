@@ -48,6 +48,24 @@ export function suspendCard(cardId: string): void {
   showToast('Carte mise de côté', { label: 'Annuler', run: () => setSuspended(cardId, false) });
 }
 
+/** « Supprimer »: « Annuler » puts the card back at its place with its progress, unless its fiche went meanwhile. */
+export function removeCard(cardId: string): void {
+  const { cards, update } = useAppStore.getState();
+  const index = cards.findIndex((c) => c.id === cardId);
+  const card = cards[index];
+  if (!card) return;
+  update((data) => ops.deleteCard(data, cardId));
+  showToast('Carte supprimée', {
+    label: 'Annuler',
+    run: () =>
+      update((data) => {
+        const attached = card.ficheId !== undefined ? data.fiches.some((f) => f.id === card.ficheId) : data.chapters.some((c) => c.id === card.chapterId);
+        if (!attached || data.cards.some((c) => c.id === cardId)) return data;
+        return { ...data, cards: [...data.cards.slice(0, index), card, ...data.cards.slice(index)] };
+      }),
+  });
+}
+
 /** Checks (or unchecks) several fiches as revised today, in one change. */
 export function markRevised(ficheIds: readonly string[], revised: boolean): void {
   if (ficheIds.length === 0) return;

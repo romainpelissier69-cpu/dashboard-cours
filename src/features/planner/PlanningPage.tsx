@@ -5,6 +5,7 @@ import { Badge } from '../../ui/Badge';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
 import { PageHeader } from '../../ui/PageHeader';
+import { useRestoreReturn } from '../../ui/readerReturn';
 import { FreeDayArt } from '../../ui/illustrations';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
@@ -13,10 +14,12 @@ import { subjectWash } from '../../ui/subjectStyle';
 import { formatLongDate, todayLocal } from '../../lib/dates';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
+import { countKnown, programCards } from '../cards/cardScope';
 import { withStatuses } from '../cards/ficheStatus';
+import { ReviseCards } from '../cards/ReviseCards';
 import { countdown, DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 import { AutoProgramNote } from '../deadlines/AutoProgramNote';
-import { emptyAutoText, programFormPath } from '../deadlines/program';
+import { emptyAutoText, programFormPath, thisExam } from '../deadlines/program';
 import { RevisionRow } from '../revisions/RevisionRow';
 import { COMPOSITION_LEAD_DAYS, EXAM_COUNT, planningPrograms } from '../revisions/revisions';
 
@@ -30,6 +33,7 @@ const countdownTones = { neutral: 'neutral', primary: 'primary', success: 'succe
 export function PlanningPage() {
   const data = withStatuses(useAppStore(useShallow(pickData)));
   const setReviewed = useAppStore((s) => s.setReviewed);
+  useRestoreReturn();
   const theme = useTheme();
   const today = todayLocal();
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));
@@ -61,6 +65,7 @@ export function PlanningPage() {
             const remaining = countdown(deadline.date, today);
             const display = subjectDisplay(subject?.color, theme);
             const done = units.filter((u) => u.reviewedToday).length;
+            const cards = programCards(program, data.cards, data.fiches);
             return (
               <Card key={deadline.id} flush tone={deadline.type === 'composition' ? 'accent' : 'default'} aria-labelledby={`exam-${deadline.id}`}>
                 <div
@@ -85,6 +90,12 @@ export function PlanningPage() {
                     <Badge tone={countdownTones[remaining.tone]}>{remaining.label}</Badge>
                   </div>
                 </div>
+
+                {countKnown(cards).total > 0 && (
+                  <div className="border-b border-border px-4 py-3 sm:px-5">
+                    <ReviseCards scope={{ kind: 'ds', id: deadline.id }} cards={cards} label={`Réviser ${thisExam(deadline.type)}`} name={deadline.title} />
+                  </div>
+                )}
 
                 {needsProgram ? (
                   <div className="flex flex-col items-start gap-2 px-4 py-4 text-sm text-muted sm:px-5">

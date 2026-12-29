@@ -18,10 +18,12 @@ import { Toaster } from '../../ui/Toaster';
 import { motionTokens } from '../../ui/tokens';
 import { todayLocal } from '../../lib/dates';
 import type { Flashcard } from '../../lib/schemas';
+import type { AppData } from '../../store/data';
 import { useAppStore } from '../../store/useAppStore';
 import { chapterLabel } from '../chapters/chapters';
 import { announceRevised, answerCard, markRevised, restoreReview, suspendCard } from './cardActions';
 import { CardForm } from './CardForm';
+import { countKnown, readScope, scopeCards, type CardScope } from './cardScope';
 import {
   addCards,
   answeredIds,
@@ -37,11 +39,11 @@ import {
   type SessionState,
 } from './cardSession';
 import { CardsRequest } from './CardsRequest';
-import { countCards, nextCardsText, withFixedSpaces } from './cardsText';
+import { countCards, knownText, nextCardsText, withFixedSpaces } from './cardsText';
 import { recordPace } from './pace';
 import { SessionEnd } from './SessionEnd';
 import { SourceDialog } from './SourceDialog';
-import { ANSWER_LABELS, ANSWERS, dailyPlan, delayLabel, extraCards, nextReview, type Answer } from './spacing';
+import { ANSWER_LABELS, ANSWERS, dailyPlan, delayLabel, extraCards, nextBatch, nextReview, type Answer } from './spacing';
 
 /** A second tap this soon was meant for the button that was there before, not for the one that took its place. */
 const TAP_GUARD_MS = 250;
@@ -59,6 +61,15 @@ const MENU_WIDTH = 214;
 /** Short texts are centered, like on a paper card; lists, tables and long answers read from the left. */
 function isShort(text: string): boolean {
   return text.length <= 160 && !/^\s*(?:(?:[-*+]|\d+[.)])\s|\||>|```)/m.test(text);
+}
+
+/** What the student chose to revise, in one line. */
+function titleOf({ kind, id }: CardScope, data: Pick<AppData, 'deadlines' | 'fiches' | 'chapters' | 'subjects'>): string | undefined {
+  if (kind === 'ds') return data.deadlines.find((d) => d.id === id)?.title;
+  if (kind === 'fiche') return data.fiches.find((f) => f.id === id)?.title;
+  if (kind === 'matiere') return data.subjects.find((s) => s.id === id)?.name;
+  const chapter = data.chapters.find((c) => c.id === id);
+  return chapter && chapterLabel(chapter);
 }
 
 const iconButtonClass =
@@ -132,7 +143,16 @@ function useRevisedMarks(session: SessionState, over: boolean): void {
   }, [mark]);
 }
 
+/** `/cartes`: the session of the day. `/cartes?ds=<id>` (or `fiche`, `chapitre`, `matiere`): the cards asked for. */
 export function CardSessionPage() {
+  const { search } = useLocation();
+  // Other cards are another session.
+  return <CardSession key={search} scope={readScope(search)} />;
+}
+
+/** `scope`: cards the student chose, by batches, outside the dose of the day; `null` for the session of the day. */
+function CardSession({ scope }: { scope: CardScope | null }) {
+  const free = scope !== null;
   const navigate = useNavigate();
   const origin = useLocation().state as (ReaderState & { extra?: boolean }) | null;
   const data = useAppStore(
@@ -142,6 +162,7 @@ export function CardSessionPage() {
   const byId = useMemo(() => new Map(data.cards.map((card) => [card.id, card])), [data.cards]);
 
   const [session, setSession] = useState(() => {
+    if (scope) return startSession(nextBatch(scopeCards(scope, data, todayLocal())));
     const { queue } = dailyPlan(data, todayLocal());
     return startSession(queue.length === 0 && origin?.extra ? extraCards(data, todayLocal()) : queue);
   });
@@ -188,7 +209,7 @@ export function CardSessionPage() {
     const spentMs = Math.min(clock(), MAX_CARD_MS);
     recordPace(spentMs / 1000, entry.repeat > 0);
     setSession(giveAnswer(session, entry, value, card.review, spentMs));
-    answerCard(card.id, value, false);
+    answerCard(card.id, value, free);
   };
 
   const undo = () => {
@@ -226,6 +247,7 @@ export function CardSessionPage() {
   const fiche = data.fiches.find((f) => f.id === card?.ficheId);
   const chapter = data.chapters.find((c) => c.id === card?.chapterId);
   const source = fiche ? { title: fiche.title, contentMd: fiche.contentMd } : chapter ? { title: chapterLabel(chapter), contentMd: chapter.contentMd } : undefined;
+  const scopeTitle = scope && titleOf(scope, data);
 
   const menuItems: MenuItem[] = card
     ? [
@@ -279,7 +301,7 @@ export function CardSessionPage() {
               {index + 1}
             </kbd>
           </span>
-          <span className="text-caption font-medium">{delayLabel(nextReview(card.review, value, today).dueOn, today)}</span>
+          <span className="text-caption font-medium">{delayLabel(nextReview(card.review, value, today, free).dueOn, today)}</span>
         </button>
       ))
     ) : (
@@ -291,18 +313,39 @@ export function CardSessionPage() {
       </Button>
     );
   } else {
-    const plan = dailyPlan(data, today);
     const last = byId.get(session.answers[session.answers.length - 1]?.cardId ?? '');
-    const extra = plan.queue.length > 0 ? [] : extraCards(data, today, last);
-    const more = plan.queue.length > 0 ? plan.queue : extra;
     const played = session.answers.length > 0;
-    if (data.cards.length === 0) {
+    let more: Flashcard[];
+    let moreLabel: string;
+    if (scope) {
+      const cards = scopeCards(scope, data, today);
+      more = nextBatch(cards, answeredIds(session), undefined, last);
+      moreLabel = more.length > 1 ? `${more.length} suivantes` : 'La suivante';
+      body = (
+        <SessionEnd
+          title={!played ? 'Aucune carte à réviser ici' : more.length > 0 ? 'Lot terminé' : 'Tu as vu toutes les cartes'}
+          summary={played ? sessionSummary(session) : undefined}
+        >
+          {played && (
+            <>
+              <p className="font-semibold text-text">{knownText(countKnown(cards))}</p>
+              {scopeTitle && <p className="break-words">{scopeTitle}</p>}
+            </>
+          )}
+        </SessionEnd>
+      );
+    } else if (data.cards.length === 0) {
+      more = [];
+      moreLabel = '';
       body = (
         <SessionEnd title="Pas encore de carte">
           <CardsRequest />
         </SessionEnd>
       );
     } else {
+      const plan = dailyPlan(data, today);
+      more = plan.queue.length > 0 ? plan.queue : extraCards(data, today, last);
+      moreLabel = plan.queue.length > 0 ? `Continuer (${more.length})` : `Encore ${more.length}`;
       body = (
         <SessionEnd
           title={played || plan.done > 0 ? 'C’est fait pour aujourd’hui' : 'Aucune carte à voir aujourd’hui'}
@@ -316,7 +359,7 @@ export function CardSessionPage() {
       <>
         {more.length > 0 && (
           <Button variant="secondary" className="h-full touch-manipulation text-[1rem]" onClick={guarded(() => setSession(addCards(session, more)))}>
-            {extra.length > 0 ? `Encore ${extra.length}` : `Continuer (${more.length})`}
+            {moreLabel}
           </Button>
         )}
         <Button className={`h-full touch-manipulation text-[1.125rem] ${more.length > 0 ? 'col-span-2' : 'col-span-3'}`} onClick={guarded(quit)}>

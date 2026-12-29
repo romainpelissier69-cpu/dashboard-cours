@@ -1,8 +1,22 @@
 // Short sentences shared by the home screen, the session and the pages with flashcards (P2-M28). Pure.
 import { addDays, formatLongDate } from '../../lib/dates';
+import { MAX_CARD_STEP, type Flashcard } from '../../lib/schemas';
+import { delayLabel, isDue, isNew } from './spacing';
 
 export function countCards(count: number): string {
   return `${count} carte${count > 1 ? 's' : ''}`;
+}
+
+/** « 34 cartes sues sur 60 »: where a DS, a fiche or a subject stands. */
+export function knownText({ known, total }: { known: number; total: number }): string {
+  return `${known} carte${known > 1 ? 's' : ''} sue${known > 1 ? 's' : ''} sur ${total}`;
+}
+
+/** Where a card stands: « jamais vue », « à revoir aujourd’hui », « revient dans 7 jours », « acquise, revient… ». */
+export function cardStateText(card: Pick<Flashcard, 'review'>, today: string): string {
+  if (isNew(card)) return 'jamais vue';
+  if (isDue(card, today)) return 'à revoir aujourd’hui';
+  return `${card.review!.step === MAX_CARD_STEP ? 'acquise, ' : ''}revient ${delayLabel(card.review!.dueOn, today)}`;
 }
 
 /** « Prochaines cartes demain. », « Prochaines cartes vendredi 2 janvier. »; empty when nothing is planned. */
