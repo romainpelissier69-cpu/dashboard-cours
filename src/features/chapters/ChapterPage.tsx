@@ -15,7 +15,6 @@ import { useAppStore } from '../../store/useAppStore';
 import { NewFicheForm } from '../fiches/NewFicheForm';
 import { ReviewToggle } from '../revisions/ReviewToggle';
 import { STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
-import { StatusPicker } from '../fiches/StatusPicker';
 import { ChapterMastery } from '../mastery/ChapterMastery';
 import { ChapterPractices } from '../mastery/ChapterPractices';
 import { ChapterEditor } from './ChapterEditor';
@@ -118,7 +117,6 @@ export function ChapterPage() {
       />
 
       <Card className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <StatusPicker label="Statut du chapitre" value={chapter.status} onChange={(status) => upsertChapter({ ...chapter, status })} />
         <ReviewToggle kind="chapter" item={chapter} />
       </Card>
 

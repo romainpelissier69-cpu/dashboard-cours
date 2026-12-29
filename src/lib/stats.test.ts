@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeDeadline, makeFiche } from '../test/fixtures';
-import { deadlineReadiness, greetingFor, homeStats, statusBreakdown } from './stats';
+import { deadlineReadiness, greetingFor, homeStats, readinessText, statusBreakdown } from './stats';
 
 describe('greetingFor', () => {
   it('follows the time of day', () => {
@@ -36,37 +36,50 @@ describe('homeStats', () => {
 });
 
 describe('deadlineReadiness', () => {
+  const today = '2026-11-24';
   const fiches = [
     makeFiche({ id: 'f1', subjectId: 's1', status: 'maitrise' }),
     makeFiche({ id: 'f2', subjectId: 's1', status: 'moyen' }),
     makeFiche({ id: 'f3', subjectId: 's1', status: 'maitrise' }),
     makeFiche({ id: 'f4', subjectId: 's2', status: 'maitrise' }),
   ];
+  const data = { deadlines: [], fiches, chapters: [], subjects: [{ id: 's1', kind: 'scientifique' as const }] };
 
   it('counts the mastered fiches of an explicit scope', () => {
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', ficheIds: ['f1', 'f2'] }), fiches)).toEqual({ mastered: 1, total: 2, ratio: 0.5, unit: 'fiche' });
+    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', ficheIds: ['f1', 'f2'] }), data, today)).toEqual({ ready: 1, total: 2, ratio: 0.5, unit: 'fiche' });
   });
 
-  it('uses every fiche of the subject when the scope is empty', () => {
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', ficheIds: [] }), fiches)).toMatchObject({ mastered: 2, total: 3 });
+  it('uses every fiche of the subject for an evaluation without program', () => {
+    expect(deadlineReadiness(makeDeadline({ type: 'evaluation', subjectId: 's1', ficheIds: [] }), data, today)).toMatchObject({ ready: 2, total: 3 });
   });
 
-  it('counts the mastered chapters of a program', () => {
+  it('counts the chapters of a program from level 3, whatever their old status', () => {
+    const base = { subjectId: 's1', contentMd: '', status: 'maitrise' as const };
     const chapters = [
-      { id: 'ch3', subjectId: 's1', title: 'Suites', contentMd: '', status: 'maitrise' as const },
-      { id: 'ch4', subjectId: 's1', title: 'Dérivation', contentMd: '', status: 'moyen' as const },
-      { id: 'ch5', subjectId: 's1', title: 'Hors programme', contentMd: '', status: 'maitrise' as const },
+      { ...base, id: 'ch1', title: 'Récurrence', level: 4 as const },
+      { ...base, id: 'ch2', title: 'Suites', level: 3 as const, status: 'a_revoir' as const },
+      { ...base, id: 'ch3', title: 'Limites', level: 2 as const },
+      { ...base, id: 'ch4', title: 'Dérivation' },
+      { ...base, id: 'ch5', title: 'Hors programme', level: 4 as const },
     ];
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's1', chapterIds: ['ch3', 'ch4'] }), fiches, chapters)).toEqual({
-      mastered: 1,
-      total: 2,
+    const readiness = deadlineReadiness(makeDeadline({ subjectId: 's1', chapterIds: ['ch1', 'ch2', 'ch3', 'ch4'] }), { ...data, chapters }, today);
+    expect(readinessText(readiness)).toBe('2 chapitres sur 4 au niveau 3 ou plus');
+    expect(readiness).toEqual({
+      ready: 2,
+      total: 4,
       ratio: 0.5,
       unit: 'chapitre',
     });
   });
 
+  it('words the preparation', () => {
+    expect(readinessText({ ready: 1, total: 7, ratio: 1 / 7, unit: 'chapitre' })).toBe('1 chapitre sur 7 au niveau 3 ou plus');
+    expect(readinessText({ ready: 0, total: 3, ratio: 0, unit: 'fiche' })).toBe('0 fiche sur 3 maîtrisée');
+    expect(readinessText({ ready: 2, total: 3, ratio: 2 / 3, unit: 'fiche' })).toBe('2 fiches sur 3 maîtrisées');
+  });
+
   it('is zero without any fiche', () => {
-    expect(deadlineReadiness(makeDeadline({ subjectId: 's9', ficheIds: [] }), fiches)).toEqual({ mastered: 0, total: 0, ratio: 0, unit: 'fiche' });
+    expect(deadlineReadiness(makeDeadline({ subjectId: 's9', ficheIds: [] }), data, today)).toEqual({ ready: 0, total: 0, ratio: 0, unit: 'fiche' });
   });
 });
 

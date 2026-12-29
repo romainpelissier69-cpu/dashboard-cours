@@ -9,6 +9,7 @@ import type {
   GradeEntry,
   Holiday,
   JournalEntry,
+  Level,
   ManualBlock,
   RevisionTask,
   ScreenTimeLog,
@@ -137,11 +138,11 @@ export function deleteChapter(data: AppData, chapterId: string): AppData {
   };
 }
 
-/** Sets the mastery of several chapters at once (e.g. while choosing the program of a test). */
-export function setChapterStatuses(data: AppData, statuses: Record<string, Chapter['status']>): AppData {
+/** Sets the level of several chapters at once (e.g. while choosing the program of a test). */
+export function setChapterLevels(data: AppData, levels: Record<string, Level>): AppData {
   return {
     ...data,
-    chapters: data.chapters.map((c) => (statuses[c.id] && statuses[c.id] !== c.status ? { ...c, status: statuses[c.id] } : c)),
+    chapters: data.chapters.map((c) => (levels[c.id] !== undefined && levels[c.id] !== c.level ? { ...c, level: levels[c.id] } : c)),
   };
 }
 

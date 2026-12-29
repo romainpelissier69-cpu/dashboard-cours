@@ -75,7 +75,7 @@ export const TOOLS: ToolDefinition[] = [
   readOnly(
     'get_context',
     'Lire le contexte',
-    'Contexte du Dashboard Cours de Romain (élève de Terminale) : matières, profils de profs, « Mon profil », chapitres avec statut et niveau, ' +
+    'Contexte du Dashboard Cours de Romain (élève de Terminale) : matières, profils de profs, « Mon profil », chapitres avec leur niveau (0 à 4), ' +
       'fiches récentes, échéances à venir, copies récentes, avec leurs identifiants (id). À lire en premier dans chaque conversation : ' +
       'réutilise exactement ces id pour lire ou modifier un élément.',
   ),
@@ -167,8 +167,8 @@ export const TOOLS: ToolDefinition[] = [
       'l’app les reçoit par la synchronisation. « data » est un bloc au format "dashboard-import" version 1 (mêmes champs que la consigne du Projet), ' +
       'par exemple { "fiches": [ { …fiche complète… } ] }. Chaque élément est complet (pas de champ partiel) : pour modifier, pars de get_item. ' +
       'Création ou mise à jour par id, statut et niveau existants gardés ; aucune suppression possible ; "settings" et les fichiers des copies sont refusés. ' +
-      '« progress » : true applique aussi le statut envoyé et AJOUTE les jours cochés envoyés (reviewedOn) d’une fiche ou d’un chapitre existant ' +
-      '(pour cocher « révisé aujourd’hui » ou changer un statut que Romain t’a donné ; aucun jour n’est jamais retiré, le niveau saisi est gardé). ' +
+      '« progress » : true applique aussi le statut envoyé d’une fiche existante et AJOUTE les jours cochés envoyés (reviewedOn) d’une fiche ou d’un chapitre existant ' +
+      '(pour cocher « révisé aujourd’hui » ou changer le statut d’une fiche que Romain t’a donné ; le « status » d’un chapitre est technique : a_revoir à la création, sans effet ensuite ; aucun jour n’est jamais retiré, le niveau saisi est gardé). ' +
       'Annonce à Romain ce que tu vas écrire avant d’écrire ; « dry_run » : true montre ce qui changerait sans rien enregistrer.',
     inputSchema: {
       type: 'object',
@@ -177,7 +177,7 @@ export const TOOLS: ToolDefinition[] = [
         note: { type: 'string', maxLength: 500, description: 'Pourquoi, en une phrase (gardé dans le journal visible dans l’app).' },
         progress: {
           type: 'boolean',
-          description: 'Facultatif : true = appliquer le statut envoyé et ajouter les jours cochés envoyés des fiches et chapitres existants (rien n’est retiré).',
+          description: 'Facultatif : true = appliquer le statut envoyé des fiches et ajouter les jours cochés envoyés des fiches et chapitres existants (rien n’est retiré).',
         },
         dry_run: { type: 'boolean', description: 'Facultatif : true = vérifier et résumer sans enregistrer.' },
       },

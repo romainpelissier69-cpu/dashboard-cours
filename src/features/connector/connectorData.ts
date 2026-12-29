@@ -6,13 +6,14 @@ import type { CalendarEvent, Chapter, Copy, Fiche } from '../../lib/schemas';
 import { COLLECTION_KEYS, TRACKING_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { journalId } from '../../store/operations';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
-import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
+import { DEADLINE_TYPE_LABELS, EXAM_TYPES, splitDeadlines } from '../deadlines/deadlines';
 import { STATUS_LABELS } from '../fiches/fiches';
 import { COPY_KIND_LABELS, formatGrade, sortCopies } from '../copies/copies';
+import { chapterLevelPhrase } from '../mastery/mastery';
 import { addDays, daysBetween, formatLongDate, weekdayOf, weekParity } from '../../lib/dates';
 import { homeworkDue } from '../agenda/homework';
-import { describePreparation, timedReport } from '../importer/coach';
-import { countLabel, EXAM_TYPES, examProgram, isReviewedOn, reviewDays, todayRevisions } from '../revisions/revisions';
+import { describePreparation, timedReport, unitState } from '../importer/coach';
+import { countLabel, examProgram, isReviewedOn, reviewDays, todayRevisions } from '../revisions/revisions';
 import { holidayOn, slotOccurrences, type OccurrenceContext } from '../schedule/schedule';
 import { formatDuration, sessionLine, sessionsOn, totalMinutes } from '../study/study';
 import {
@@ -87,7 +88,7 @@ export function listItems(data: AppData, collection: ReadableCollection, subject
       break;
     case 'chapters':
       lines = sortChapters(ofSubject(data.chapters)).map(
-        (c) => `- ${c.id} : ${chapterLabel(c)} (${subject(c.subjectId)}, ${STATUS_LABELS[c.status].toLowerCase()}${c.level !== undefined ? `, niveau ${c.level}` : ''})`,
+        (c) => `- ${c.id} : ${chapterLabel(c)} (${subject(c.subjectId)}, ${chapterLevelPhrase(c, data)})`,
       );
       break;
     case 'fiches':
@@ -287,7 +288,7 @@ export function eveningReview(data: AppData, today: string): string[] {
     if (program.needsProgram) lines.push('  - programme à préciser');
     for (const unit of program.units) {
       const last = unit.lastReviewedAt ? `, dernière révision le ${unit.lastReviewedAt}` : '';
-      lines.push(`  - ${unit.id} : ${unit.title} (${STATUS_LABELS[unit.status].toLowerCase()}, ${countLabel(unit.count, unit.kind === 'fiche')}${last}${unit.reviewedToday ? ', cochée aujourd’hui' : ''})`);
+      lines.push(`  - ${unit.id} : ${unit.title} (${unitState(unit, data)}, ${countLabel(unit.count, unit.kind === 'fiche')}${last}${unit.reviewedToday ? ', cochée aujourd’hui' : ''})`);
     }
   }
 
@@ -302,7 +303,7 @@ export function eveningReview(data: AppData, today: string): string[] {
   if (todo.length === 0) lines.push('- (aucune)');
   for (const { unit, deadline } of todo) {
     lines.push(
-      `- ${unit.kind === 'fiche' ? 'fiche' : 'chapitre'} ${unit.id} : ${unit.title} (${subject(unit.subjectId)}, ${STATUS_LABELS[unit.status].toLowerCase()}, ` +
+      `- ${unit.kind === 'fiche' ? 'fiche' : 'chapitre'} ${unit.id} : ${unit.title} (${subject(unit.subjectId)}, ${unitState(unit, data)}, ` +
         `${countLabel(unit.count, unit.kind === 'fiche')}) pour « ${deadline.title} » (${dayWord(deadline.date, today)})`,
     );
   }
@@ -408,12 +409,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * `progress` (P2-M25, evening review): the status sent for an existing fiche or chapter replaces Romain's, and the
- * days it was checked as revised are ADDED to the days already there (never removed: unchecking stays in the app).
+ * `progress` (P2-M25, evening review): the status sent for an existing fiche replaces Romain's (the status of a
+ * chapter is technical since P2-M27 and stays as it is), and the days a fiche or a chapter was checked as revised are ADDED to the days already there (never removed: unchecking stays in the app).
  * The level entered by hand is kept, as always.
  */
 function withSentProgress(data: AppData, next: AppData, payload: ImportPayload): AppData {
-  const merge = <T extends Fiche | Chapter>(current: T[], before: readonly T[], sent: readonly T[] | undefined): T[] => {
+  const merge = <T extends Fiche | Chapter>(current: T[], before: readonly T[], sent: readonly T[] | undefined, withStatus: boolean): T[] => {
     if (!sent?.length) return current;
     const sentById = new Map(sent.map((item) => [item.id, item]));
     const existed = new Set(before.map((item) => item.id));
@@ -424,13 +425,13 @@ function withSentProgress(data: AppData, next: AppData, payload: ImportPayload):
       const { lastReviewedAt: _last, reviewedOn: _on, ...rest } = item;
       void _last;
       void _on;
-      return { ...rest, status: incoming.status, ...(days.length ? { lastReviewedAt: days[days.length - 1], reviewedOn: days } : {}) } as T;
+      return { ...rest, status: withStatus ? incoming.status : item.status, ...(days.length ? { lastReviewedAt: days[days.length - 1], reviewedOn: days } : {}) } as T;
     });
   };
   return {
     ...next,
-    fiches: merge(next.fiches, data.fiches, payload.fiches as Fiche[] | undefined),
-    chapters: merge(next.chapters, data.chapters, payload.chapters as Chapter[] | undefined),
+    fiches: merge(next.fiches, data.fiches, payload.fiches as Fiche[] | undefined, true),
+    chapters: merge(next.chapters, data.chapters, payload.chapters as Chapter[] | undefined, false),
   };
 }
 

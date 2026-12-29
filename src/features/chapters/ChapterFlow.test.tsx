@@ -15,9 +15,9 @@ function renderAt(path: string) {
 }
 
 describe('chapters screens', () => {
-  beforeEach(() => resetStore({ subjects: [makeSubject({ id: 'maths', name: 'Maths' })] }));
+  beforeEach(() => resetStore({ subjects: [makeSubject({ id: 'maths', name: 'Maths', kind: 'scientifique' })] }));
 
-  it('creates a chapter, writes its course and sets its mastery', async () => {
+  it('creates a chapter, writes its course and sets its level, without any status', async () => {
     renderAt('/matieres/maths');
     fireEvent.click(screen.getByRole('button', { name: /Nouveau chapitre/ }));
     expect(screen.getByLabelText('N°')).toHaveValue(1);
@@ -32,8 +32,10 @@ describe('chapters screens', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Définition' })).toBeInTheDocument();
     await screen.findByText((_, element) => element?.tagName.toLowerCase() === 'mfrac');
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'Statut du chapitre' })).getByRole('button', { name: 'Maîtrisée' }));
-    expect(useAppStore.getState().chapters[0]).toMatchObject({ title: 'Dérivation', number: 1, status: 'maitrise' });
+    expect(screen.queryByRole('group', { name: 'Statut du chapitre' })).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Niveau de maîtrise du chapitre' })).getByRole('button', { name: /^Niveau 3/ }));
+    // The status stays in the data (the schema asks for it), as it was at the creation.
+    expect(useAppStore.getState().chapters[0]).toMatchObject({ title: 'Dérivation', number: 1, status: 'a_revoir', level: 3 });
   });
 
   it('adds a fiche inside a chapter and keeps the fiches when the chapter is deleted', () => {

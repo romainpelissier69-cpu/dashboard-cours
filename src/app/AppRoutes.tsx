@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { Layout } from './Layout';
 import { HomePage } from './pages/HomePage';
 import { DeadlinesPage } from '../features/deadlines/DeadlinesPage';
@@ -12,6 +12,7 @@ import { SubjectsPage } from '../features/subjects/SubjectsPage';
 import { AgendaPage } from '../features/agenda/AgendaPage';
 import { ChapterPage } from '../features/chapters/ChapterPage';
 import { ChapterReaderPage, FicheReaderPage, TeacherProfilePage } from '../features/reader/ReaderPages';
+import { openedItem, rememberOpened } from '../features/search/recent';
 import { useAppStore } from '../store/useAppStore';
 
 // Loaded on demand: only a browser linked to an account ever opens it (keeps the first load light).
@@ -33,6 +34,12 @@ function Loading({ children }: { children: ReactNode }) {
 export function AppRoutes() {
   // Turned off, « /suivi » does not exist: it goes back to the home screen like any unknown address.
   const cycleTracking = useAppStore((s) => s.settings.cycleTracking === true);
+  const { pathname } = useLocation();
+  // « Ouverts récemment » of the search (P2-M27), on this device only.
+  useEffect(() => {
+    const item = openedItem(pathname);
+    if (item) rememberOpened(item);
+  }, [pathname]);
   return (
     <Routes>
       <Route element={<Layout />}>

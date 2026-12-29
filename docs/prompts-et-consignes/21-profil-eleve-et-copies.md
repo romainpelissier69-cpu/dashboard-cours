@@ -38,7 +38,7 @@ un fichier sur place. Il peut être relancé sans risque.
 
 L'aperçu a une autre adresse que le vrai site : ses données sont vides au départ.
 1. Ouvre l'aperçu de la PR (lien « Visit Preview » de Vercel dans la PR) **sur ton iPhone**.
-2. Paramètres → **Importer** ta dernière sauvegarde JSON (ou ajoute juste une matière).
+2. **Paramètres → Restaurer ou importer** : charge ta dernière sauvegarde JSON (ou ajoute juste une matière).
 3. Paramètres → **Compte en ligne** → connecte-toi avec ton compte du projet **dev**.
 4. Fais les essais de la partie 4.
 

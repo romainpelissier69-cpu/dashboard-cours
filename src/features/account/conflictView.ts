@@ -112,6 +112,8 @@ export function scopeLabel(scope: MergeScope): string {
 export function fieldLabel(field: string, scope?: MergeScope): string {
   if (field === 'kind' && scope === 'subjects') return 'Type de matière';
   if (field === 'kind' && scope === 'copies') return 'Type de copie';
+  // Since P2-M27 a chapter only shows its level: its old status is kept in the data, without any effect.
+  if (field === 'status' && scope === 'chapters') return 'Ancien statut (sans effet)';
   if (field === 'note' && scope === 'studySessions') return 'Note sur l’entraînement';
   return FIELD_LABELS[field] ?? field;
 }
@@ -166,12 +168,14 @@ export function formatValue(field: string, value: unknown, context: ValueContext
 
 /** The fields to show side by side: those in conflict, or a summary of the item for a deletion. */
 export function fieldsToShow(conflict: Conflict): string[] {
-  const shown = conflict.scope === 'studySessions' ? conflict.fields.filter((f) => f !== 'start') : conflict.fields;
-  if (shown.length) return shown;
+  const useful = conflict.fields.filter((f) => !(conflict.scope === 'studySessions' && f === 'start') && !(conflict.scope === 'chapters' && f === 'status'));
+  if (useful.length) return useful;
+  // Only the old status of a chapter differs: shown all the same, so that the choice is clear.
+  if (conflict.scope === 'chapters' && conflict.fields.length) return conflict.fields;
   const item = conflict.local ?? conflict.remote ?? {};
   // A study session never shows its start time (P2-M17 rule: durations only).
   if (conflict.scope === 'studySessions') return SESSION_SUMMARY_FIELDS.filter((field) => field in item);
-  return SUMMARY_FIELDS.filter((field) => field in item);
+  return SUMMARY_FIELDS.filter((field) => field in item && !(conflict.scope === 'chapters' && field === 'status'));
 }
 
 export type ChoiceLabels = { local: string; remote: string };

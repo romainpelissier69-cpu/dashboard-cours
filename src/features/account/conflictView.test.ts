@@ -36,6 +36,17 @@ describe('conflict texts', () => {
     expect(fieldsToShow(both!)).toEqual(['durationMin']);
   });
 
+  it('puts the level of a chapter first and its old status aside (P2-M27)', () => {
+    const chapter = { id: 'c1', subjectId: 'histoire', title: 'Asie', contentMd: '', status: 'a_revoir' as const };
+    const before = ops.upsertChapter(base, chapter);
+    const conflictOf = (local: object, remote: object) =>
+      mergeData(before, ops.upsertChapter(before, { ...chapter, ...local }), ops.upsertChapter(before, { ...chapter, ...remote })).conflicts[0]!;
+    expect(fieldsToShow(conflictOf({ status: 'moyen', title: 'A' }, { status: 'maitrise', title: 'B' }))).toEqual(['title']);
+    expect(fieldsToShow(conflictOf({ status: 'moyen' }, { status: 'maitrise' }))).toEqual(['status']);
+    expect(fieldLabel('status', 'chapters')).toBe('Ancien statut (sans effet)');
+    expect(fieldLabel('status', 'fiches')).toBe('Maîtrise');
+  });
+
   it('names the settings', () => {
     const [conflict] = mergeData(base, ops.updateSettings(base, { dayStart: '08:00' }), ops.updateSettings(base, { dayStart: '06:30' })).conflicts;
     expect(conflictTitle(conflict!)).toBe('Réglages');

@@ -124,7 +124,7 @@ totalement séparé du tien.
 
 1. Ouvre le lien **Preview** de la PR → **Paramètres → Compte en ligne**.
 2. Saisis ton adresse → **Recevoir un code** → saisis le code de l'e-mail → **Se connecter**.
-3. **Importer** : charge ta sauvegarde de l'étape 0 (l'aperçu a son propre stockage, vide).
+3. **Paramètres → Restaurer ou importer** : charge ta sauvegarde de l'étape 0 (l'aperçu a son propre stockage, vide).
 4. **Paramètres → Compte en ligne → Envoyer mes données vers mon compte**. Attendu : « Données envoyées et vérifiées ».
 5. **Deuxième navigateur** (Edge si tu utilises Chrome, ou une fenêtre de navigation privée) : ouvre le même lien Preview,
    connecte-toi, **Récupérer depuis mon compte**. Attendu : tes matières, fiches et échéances apparaissent.

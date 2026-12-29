@@ -3,7 +3,7 @@
 Tout ce qu'il faut pour utiliser le Dashboard Cours au quotidien avec le chat Claude, à copier-coller.
 Site : https://dashboard-cours.vercel.app
 
-**Lancer une mission** : nouvelle session Claude Code, puis écris `Mission M27 V3.1 : fais la mission 27 du dépôt`. Rien d'autre à coller.
+**Lancer une mission** : nouvelle session Claude Code, puis écris `Mission M28 V3.2 : fais la mission 28 du dépôt`. Rien d'autre à coller.
 
 | Fichier | Quand l'utiliser |
 |---|---|
@@ -32,8 +32,9 @@ Site : https://dashboard-cours.vercel.app
 | [`27-cycle-et-suivi.md`](27-cycle-et-suivi.md) | **Après le merge de la V2.7** : redéployer le connecteur, recoller la consigne, activer l'onglet privé « Cycle et suivi » (Paramètres), saisir notes, nuits et temps d'écran, le cacher avant de montrer l'app, ce qu'il faut vérifier sur l'iPhone |
 | [`28-prompt-m26-refonte-v3.md`](28-prompt-m26-refonte-v3.md) | Archive : le prompt de la mission P2-M26 (refonte graphique avancée, V3.0) |
 | [`29-palettes-et-styles.md`](29-palettes-et-styles.md) | **V3.0** : choisir une palette et un style (Standard, Verre, Papier), quoi regarder sur l'aperçu et l'iPhone, demander une retouche (`Mission M26 V3.0.1`) |
-| [`30-prompt-m27-nettoyage-v3-1.md`](30-prompt-m27-nettoyage-v3-1.md) | **À lancer en premier** : `Mission M27 V3.1` (programme des DS automatique, recherche, une seule échelle de maîtrise) |
-| [`31-prompt-m28-revisions-v3-2.md`](31-prompt-m28-revisions-v3-2.md) | **À lancer ensuite**, une fois la M27 en ligne : `Mission M28 V3.2` (flashcards, révisions espacées, chronomètre automatique) |
+| [`30-prompt-m27-nettoyage-v3-1.md`](30-prompt-m27-nettoyage-v3-1.md) | Archive : le prompt de la mission P2-M27 (nettoyage, V3.1) |
+| [`32-v3-1-nettoyage.md`](32-v3-1-nettoyage.md) | **V3.1** : le programme des DS rempli tout seul et comment le corriger, évaluer ses chapitres, chercher, où est passé Importer, quoi vérifier sur l'iPhone |
+| [`31-prompt-m28-revisions-v3-2.md`](31-prompt-m28-revisions-v3-2.md) | **Prochaine à lancer**, une fois la M27 en ligne : `Mission M28 V3.2` (flashcards, révisions espacées, chronomètre automatique) |
 | [`25-bilan-du-soir.md`](25-bilan-du-soir.md) | **Une seule fois (5 min)** : recoller la consigne, créer la tâche planifiée de 19 h (bilan du soir par Claude), répondre le premier soir et vérifier dans l'app, le rappel de l'iPhone en secours |
 | [`23-claude-connecte.md`](23-claude-connecte.md) | **Une seule fois (5 min)** : ajouter le connecteur « Dashboard Cours » dans Claude, le brancher au Projet, premier essai, déconnecter Claude, la clé Supabase à supprimer fin décembre |
 | [`21-profil-eleve-et-copies.md`](21-profil-eleve-et-copies.md) | Préparer Supabase pour les photos et PDF (script `002`, projet dev puis production), « Mon profil », ajouter une copie depuis l'iPhone, une copie de référence anonymisée, supprimer, limites de taille, ce qu'il faut vérifier sur l'iPhone |
@@ -48,12 +49,12 @@ Claude dans ton Projet (« voici mon cours de ce matin, fais le chapitre et la f
 reçoit tout par la synchronisation. Et chaque soir de semaine à 19 h, Claude t'envoie le **bilan du soir** à compléter
 ([`25-bilan-du-soir.md`](25-bilan-du-soir.md)) : l'étape 6 se fait en lui répondant. La routine ci-dessous reste le secours.
 
-1. **App → Importer → Copier le contexte.** Ce texte donne à Claude les identifiants de tes matières, fiches et DS.
+1. **App → Paramètres → Restaurer ou importer → Copier le contexte.** Ce texte donne à Claude les identifiants de tes matières, fiches et DS.
 2. **Chat Claude** (dans ton Projet) : colle le contexte, puis un prompt de [`02-prompts-du-soir.md`](02-prompts-du-soir.md),
    puis tes notes ou les photos du cours.
 3. Claude répond avec **un bloc ```json**. Copie toute sa réponse (le bloc est repéré tout seul).
-4. **App → Importer** : colle la réponse dans la zone de texte et lis l'**aperçu** (ajouts, mises à jour, erreurs).
-5. Clique sur **Appliquer l'import**. Il n'y a plus de planning à générer : **Aujourd'hui** et **Planning** te montrent les fiches à cocher pour tes 2 prochains DS.
+4. **App → Paramètres → Restaurer ou importer** : colle la réponse dans la zone de texte et lis l'**aperçu** (ajouts, mises à jour, erreurs).
+5. Clique sur **Appliquer l'import**. Il n'y a plus de planning à générer : **Aujourd'hui** et **Planning** te montrent quoi réviser pour tes 2 prochains DS.
 6. **App → Agenda → vue Jour → Bilan du soir** : écris ta journée et tes devoirs (pas besoin de Claude pour les devoirs,
    l'app les comprend toute seule : « Maths : exercices 12 p. 84 pour jeudi »).
 

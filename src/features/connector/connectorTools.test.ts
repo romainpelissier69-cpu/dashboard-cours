@@ -199,7 +199,7 @@ describe('Claude connector tools (P2-M24)', () => {
     expect(review).toContain('Bilan du soir du mercredi 2 décembre 2026 (2026-12-02).');
     // The DS is 8 days away: not among the DS of the next 7 days, but its program is in the revisions of the day.
     expect(review).toContain('DS et évaluations des 7 prochains jours :\n- (aucun)');
-    expect(review).toContain('- chapitre ch-asie : Ch1 – Asie (Histoire, moyen, révisé 1 fois) pour « DS n°2 » (J-8)');
+    expect(review).toContain('- chapitre ch-asie : Ch1 – Asie (Histoire, niveau 2, révisé 1 fois) pour « DS n°2 » (J-8)');
     expect(review).toContain('pas encore écrit (id à utiliser : journal-2026-12-02)');
     expect(review).toContain('Questions à poser à Romain');
     expect(review).not.toContain('Secret de B');

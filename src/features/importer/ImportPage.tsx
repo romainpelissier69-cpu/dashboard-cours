@@ -1,7 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
-import { Check, CheckCircle2, Copy, FileUp } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Copy, FileUp } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
@@ -69,7 +69,12 @@ export function ImportPage() {
     <>
       <PageHeader
         title="Importer"
-        subtitle="Colle le bloc JSON préparé par Claude, ou charge un fichier (sauvegarde, export)."
+        back={
+          <Link to="/parametres" className="inline-flex items-center gap-1 font-medium text-muted hover:text-text">
+            <ArrowLeft size={14} aria-hidden="true" /> Paramètres
+          </Link>
+        }
+        subtitle="Restaure une sauvegarde (fichier), ou colle un bloc préparé par Claude."
       />
 
       {result && (

@@ -19,6 +19,7 @@ import { greetingFor, homeStats, type HomeStats } from '../../lib/stats';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
 import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../../features/deadlines/deadlines';
+import { emptyAutoText, programFormPath } from '../../features/deadlines/program';
 import { HomeworkCard } from '../../features/agenda/HomeworkCard';
 import { RevisionRow } from '../../features/revisions/RevisionRow';
 import { planningExams, todayRevisions } from '../../features/revisions/revisions';
@@ -38,10 +39,10 @@ const countdownColors = {
 } as const;
 
 const FIRST_STEPS: { to: string; label: string; text: string }[] = [
-  { to: '/import', label: 'Importer', text: 'Importe tes données (fichier ou bloc préparé avec Claude), ou crée tes matières.' },
+  { to: '/import', label: 'Sauvegarde et import', text: 'Reprends une sauvegarde, ou crée tes matières dans l’onglet Matières.' },
   { to: '/agenda?vue=semaine', label: 'Agenda', text: 'Renseigne ta semaine dans l’agenda : cours, sport, trajets.' },
   { to: '/echeances', label: 'Échéances', text: 'Ajoute tes DS, compositions et oraux.' },
-  { to: '/planning', label: 'Planning', text: 'Ajoute tes fiches et le programme de tes DS : le Planning te montre quoi réviser.' },
+  { to: '/planning', label: 'Planning', text: 'Ajoute tes chapitres et tes fiches : le Planning te montre quoi réviser pour chaque DS.' },
 ];
 
 function FirstSteps() {
@@ -228,11 +229,22 @@ export function HomePage() {
                 </>
               ) : (
                 <>
-                  <p className="font-semibold text-text">Programme à préciser.</p>
-                  <p>Choisis les chapitres ou les fiches de « {exams[0].deadline.title} » pour voir quoi réviser.</p>
-                  <Link to="/echeances" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
-                    <ListChecks size={15} aria-hidden="true" /> Préciser le programme
-                  </Link>
+                  {exams.map(({ deadline, program, needsProgram }) =>
+                    needsProgram ? (
+                      <div key={deadline.id} className="flex flex-col items-center gap-2">
+                        <p className="font-semibold text-text">Programme à préciser.</p>
+                        <p>Choisis les chapitres ou les fiches de « {deadline.title} » pour voir quoi réviser.</p>
+                        <Link
+                          to={programFormPath(deadline.id)}
+                          className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
+                        >
+                          <ListChecks size={15} aria-hidden="true" /> Préciser le programme
+                        </Link>
+                      </div>
+                    ) : (
+                      <p key={deadline.id}>{emptyAutoText(deadline, program, `« ${deadline.title} »`)}</p>
+                    ),
+                  )}
                 </>
               )}
             </div>
@@ -297,7 +309,7 @@ export function HomePage() {
 
       {data.subjects.length > 0 && <StudyWeekCard className="mt-6" today={today} />}
 
-      {data.subjects.length > 0 && <CoachCard className="mt-6" />}
+      {data.subjects.length > 0 && <CoachCard className="mt-6" foldable />}
     </>
   );
 }

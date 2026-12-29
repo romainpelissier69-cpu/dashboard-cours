@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, CalendarClock, ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -9,13 +9,12 @@ import { DeadlinesArt } from '../../ui/illustrations';
 import { indexedItemVariants } from '../../ui/motion';
 import { PageHeader } from '../../ui/PageHeader';
 import { todayLocal } from '../../lib/dates';
-import type { Deadline } from '../../lib/schemas';
+import type { Deadline, Level } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
-import { setChapterStatuses, upsertDeadline as upsertDeadlineOp } from '../../store/operations';
-import type { FicheStatus } from '../../lib/schemas';
+import { setChapterLevels, upsertDeadline as upsertDeadlineOp } from '../../store/operations';
 import { DeadlineCard } from './DeadlineCard';
 import { DeadlineForm } from './DeadlineForm';
-import { splitDeadlines } from './deadlines';
+import { deadlineCardId, splitDeadlines } from './deadlines';
 
 export function DeadlinesPage() {
   const deadlines = useAppStore((s) => s.deadlines);
@@ -27,8 +26,45 @@ export function DeadlinesPage() {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
+  /** The form opens on the program (« Corriger »), here or from the Planning (`?programme=<id>`). */
+  const [focusProgram, setFocusProgram] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('programme');
 
   const today = todayLocal();
+
+  function edit(id: string, onProgram: boolean) {
+    setFocusProgram(onProgram);
+    setEditingId(id);
+  }
+
+  useEffect(() => {
+    if (!requested) return;
+    const deadline = useAppStore.getState().deadlines.find((d) => d.id === requested);
+    if (deadline) {
+      setFocusProgram(true);
+      setEditingId(deadline.id);
+      if (deadline.date < todayLocal()) setShowPast(true);
+    }
+    // Used once: a reload or a « Retour » does not open the form again.
+    setParams({}, { replace: true });
+  }, [requested, setParams]);
+
+  // `?voir=<id>` (a result of the search): the list scrolls to that deadline.
+  const lookedFor = params.get('voir');
+  useEffect(() => {
+    if (!lookedFor) return;
+    const deadline = useAppStore.getState().deadlines.find((d) => d.id === lookedFor);
+    if (deadline && deadline.date < todayLocal() && !showPast) {
+      setShowPast(true);
+      return;
+    }
+    const card = document.getElementById(deadlineCardId(lookedFor));
+    card?.scrollIntoView?.({ block: 'center' });
+    card?.focus({ preventScroll: true });
+    setParams({}, { replace: true });
+  }, [lookedFor, showPast, setParams]);
+
   const { upcoming, past } = splitDeadlines(deadlines, today);
   const subjectById = new Map(subjects.map((s) => [s.id, s]));
 
@@ -53,9 +89,9 @@ export function DeadlinesPage() {
     );
   }
 
-  /** Saves the deadline and the mastery set while choosing its program, undone in one step. */
-  function save(deadline: Deadline, statuses: Record<string, FicheStatus>) {
-    update((d) => setChapterStatuses(upsertDeadlineOp(d, deadline), statuses));
+  /** Saves the deadline and the levels set while choosing its program, undone in one step. */
+  function save(deadline: Deadline, levels: Record<string, Level>) {
+    update((d) => setChapterLevels(upsertDeadlineOp(d, deadline), levels));
   }
 
   function handleDelete(deadline: Deadline) {
@@ -70,12 +106,13 @@ export function DeadlinesPage() {
         <Card aria-label={`Modifier ${deadline.title}`}>
           <DeadlineForm
             initial={deadline}
+            focusProgram={focusProgram}
             subjects={subjects}
             fiches={fiches}
             chapters={chapters}
             deadlines={deadlines}
-            onSubmit={(next, statuses) => {
-              save(next, statuses);
+            onSubmit={(next, levels) => {
+              save(next, levels);
               setEditingId(null);
             }}
             onCancel={() => setEditingId(null)}
@@ -87,10 +124,10 @@ export function DeadlinesPage() {
         <DeadlineCard
           deadline={deadline}
           subject={subjectById.get(deadline.subjectId)}
-          fiches={fiches}
-          chapters={chapters}
+          data={{ deadlines, fiches, chapters, subjects }}
           today={today}
-          onEdit={() => setEditingId(deadline.id)}
+          onEdit={() => edit(deadline.id, false)}
+          onEditProgram={() => edit(deadline.id, true)}
           onDelete={() => handleDelete(deadline)}
         />
       </motion.li>
