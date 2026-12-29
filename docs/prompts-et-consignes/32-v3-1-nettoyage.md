@@ -24,7 +24,7 @@ Tant qu'un chapitre n'est pas évalué, il passe en premier dans tes révisions.
 ## 3. Chercher
 
 - **Téléphone** : la loupe en haut de chaque écran.
-- **Ordinateur** : « Rechercher » en haut à gauche, ou **Ctrl+K**.
+- **Ordinateur** : la petite loupe en bas à gauche, au-dessus d'« Apparence » (elle se déroule au passage de la souris), ou **Ctrl+K**.
 
 Pas besoin d'accents ni de mots entiers : « recur » trouve « récurrence », « ch6 » trouve les chapitres 6. Le texte des cours est
 cherché aussi (pas les formules). « Cycle et suivi », ton journal et tes points faibles ne sortent **jamais** ici.

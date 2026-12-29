@@ -48,6 +48,15 @@ describe('general search (P2-M27)', () => {
     expect(screen.getByRole('dialog', { name: 'Rechercher' })).toBeInTheDocument();
   });
 
+  it('opens from the glass of the sidebar, below the menu', () => {
+    renderAt('/');
+    const button = screen.getAllByRole('button', { name: 'Rechercher' }).find((b) => b.closest('aside'))!;
+    const nav = screen.getAllByRole('navigation', { name: 'Navigation principale' }).find((n) => n.closest('aside'))!;
+    expect(nav.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(button);
+    expect(field()).toHaveFocus();
+  });
+
   it('finds a title without its accent, and a word of the content with its excerpt', async () => {
     renderAt('/');
     fireEvent.click(glass());
