@@ -31,7 +31,7 @@ export function LevelPicker({ kind, value, onChange, label, minLevel = 0, auto =
               aria-label={levelText(kind, level)}
               onClick={() => onChange(level)}
               className={`fx-press flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border px-0.5 py-1.5 text-center transition-colors ${
-                active ? 'border-primary/50 bg-primary-soft text-primary' : 'border-border text-text hover:bg-surface-sunken'
+                active ? 'border-transparent bg-gradient-brand text-primary-foreground shadow-glow ring-2 ring-primary/40 ring-offset-2 ring-offset-surface' : 'border-border text-text hover:bg-surface-sunken'
               } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
             >
               <span className="text-base font-bold leading-none">{level}</span>

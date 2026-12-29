@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { motion } from 'framer-motion';
 import { GraduationCap, MoreHorizontal } from 'lucide-react';
 import { BackupReminder } from '../features/settings/BackupReminder';
@@ -7,7 +7,7 @@ import { SyncIndicator } from '../features/account/SyncIndicator';
 import { TimerBar } from '../features/study/TimerBar';
 import { PracticeRatingHost } from '../features/mastery/PracticeRatingDialog';
 import { Stagger } from '../ui/Stagger';
-import { ThemeToggle } from '../ui/ThemeToggle';
+import { AppearanceButton, AppearancePanelHost } from '../ui/Appearance';
 import { Toaster } from '../ui/Toaster';
 import { useDismiss } from '../ui/useDismiss';
 import { useAppStore } from '../store/useAppStore';
@@ -27,7 +27,7 @@ function LogoMark({ size = 'h-9 w-9' }: { size?: string }) {
 
 function Sidebar({ pathname, items }: { pathname: string; items: NavItem[] }) {
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 md:flex">
+    <aside className="shell-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 md:flex">
       <Link to="/" className="mb-7 flex items-center gap-3 rounded-control px-2 py-1">
         <LogoMark />
         <span className="leading-tight">
@@ -40,19 +40,18 @@ function Sidebar({ pathname, items }: { pathname: string; items: NavItem[] }) {
           const active = isNavActive(item, pathname);
           const Icon = item.icon;
           return (
-            <NavLink
+            <Link
               key={item.to}
               to={item.to}
-              end={item.end}
               aria-current={active ? 'page' : undefined}
-              className={`group relative flex items-center gap-3 rounded-control px-3 py-2.5 text-sm transition-colors ${
+              className={`nav-fill group relative flex items-center gap-3 rounded-control px-3 py-2.5 text-sm transition-colors ${
                 active ? 'font-semibold text-primary' : 'font-medium text-muted hover:bg-surface-sunken/70 hover:text-text'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="sidebar-pill"
-                  className="absolute inset-0 rounded-control border border-primary/15 bg-primary-soft"
+                  className="nav-pill absolute inset-0 rounded-control border border-primary/15 bg-primary-soft"
                   transition={pillSpring}
                 />
               )}
@@ -62,13 +61,13 @@ function Sidebar({ pathname, items }: { pathname: string; items: NavItem[] }) {
                 className="relative shrink-0 transition-transform duration-200 ease-out group-hover:scale-110"
               />
               <span className="relative">{item.label}</span>
-            </NavLink>
+            </Link>
           );
         })}
       </nav>
       <div className="mt-auto flex flex-col gap-1 border-t border-border pt-4">
         <SyncIndicator className="self-start" />
-        <ThemeToggle withLabel className="w-full px-3 py-2.5" />
+        <AppearanceButton withLabel className="w-full px-3 py-2.5" />
       </div>
     </aside>
   );
@@ -109,7 +108,7 @@ function MoreSheet({ pathname, items, onClose }: { pathname: string; items: NavI
             </Link>
           );
         })}
-      <ThemeToggle withLabel className="min-h-[48px] w-full px-3" />
+      <AppearanceButton withLabel onOpen={onClose} className="min-h-[48px] w-full px-3 font-semibold text-text" />
     </motion.div>
   );
 }
@@ -122,7 +121,7 @@ function BottomBar({ pathname, items }: { pathname: string; items: NavItem[] }) 
     <>
       <nav
         aria-label="Navigation rapide"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-xl md:hidden"
+        className="shell-bottombar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/85 backdrop-blur-xl md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <ul className="mx-auto grid max-w-lg grid-cols-6 px-1">
@@ -133,9 +132,8 @@ function BottomBar({ pathname, items }: { pathname: string; items: NavItem[] }) 
               const Icon = item.icon;
               return (
                 <li key={item.to}>
-                  <NavLink
+                  <Link
                     to={item.to}
-                    end={item.end}
                     aria-current={active ? 'page' : undefined}
                     className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[0.65rem] font-semibold ${
                       active ? 'text-primary' : 'text-muted'
@@ -143,12 +141,12 @@ function BottomBar({ pathname, items }: { pathname: string; items: NavItem[] }) 
                   >
                     <span className="relative flex h-7 w-12 items-center justify-center">
                       {active && (
-                        <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-primary-soft" transition={pillSpring} />
+                        <motion.span layoutId="tab-pill" className="nav-pill absolute inset-0 rounded-full bg-primary-soft" transition={pillSpring} />
                       )}
-                      <Icon size={19} aria-hidden="true" className="relative" />
+                      <Icon size={19} aria-hidden="true" className="nav-pill-icon relative" />
                     </span>
                     <span className="max-w-full truncate px-0.5">{item.label}</span>
-                  </NavLink>
+                  </Link>
                 </li>
               );
             })}
@@ -192,7 +190,7 @@ export function Layout() {
       </button>
       <Sidebar pathname={pathname} items={items} />
       <main id={MAIN_ID} tabIndex={-1} className="pb-bottom-nav px-safe min-w-0 flex-1 pt-[max(1.25rem,env(safe-area-inset-top))] focus:outline-none md:pb-12 md:pt-10">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto w-full">
           <div className="mb-5 flex items-center justify-between md:hidden">
             <Link to="/" className="flex items-center gap-2.5 rounded-control">
               <LogoMark size="h-8 w-8" />
@@ -200,7 +198,7 @@ export function Layout() {
             </Link>
             <div className="flex items-center gap-1">
               <SyncIndicator />
-              <ThemeToggle className="h-11 w-11 justify-center" />
+              <AppearanceButton className="h-11 w-11 justify-center" />
             </div>
           </div>
           <UpdateNotice />
@@ -214,6 +212,7 @@ export function Layout() {
         </div>
       </main>
       <BottomBar pathname={pathname} items={items} />
+      <AppearancePanelHost />
       <Toaster />
     </div>
   );

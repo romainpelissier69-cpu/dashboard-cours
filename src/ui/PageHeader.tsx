@@ -12,7 +12,8 @@ export function PageHeader({ title, subtitle, actions, back }: Props) {
 
   return (
     <header className="mb-6 md:mb-8">
-      {back && <div className="mb-3 text-sm text-muted">{back}</div>}
+      {/* `back-slot`: the link inside looks like the « Retour » button (index.css), with a 44 px target on a phone. */}
+      {back && <div className="back-slot mb-4 text-sm text-muted">{back}</div>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-title text-brand">{title}</h1>

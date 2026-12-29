@@ -1,5 +1,5 @@
-// WCAG 2.x contrast helpers for `#RRGGBB` colors, and display colors of subjects per theme.
-import { palettes, type ThemeName } from '../ui/tokens';
+// WCAG 2.x contrast helpers for `#RRGGBB` colors, and display colors of subjects per palette.
+import { paletteScheme, palettes, type Scheme, type ThemeName } from '../ui/tokens';
 
 function channel(value: number): number {
   const s = value / 255;
@@ -41,8 +41,24 @@ export function withAlpha(hex: string, alpha: number): string {
     .padStart(2, '0')}`;
 }
 
-/** Minimum contrast of a subject color against the page surface, per theme (graphical object). */
-const MIN_SUBJECT_CONTRAST: Record<ThemeName, number> = { light: 1.35, dark: 3 };
+/**
+ * Color seen when `top` is painted with opacity `alpha` over the opaque `bottom` (alpha compositing): how a
+ * translucent « Verre » surface looks over a spot of its backdrop.
+ */
+export function compositeOver(top: string, alpha: number, bottom: string): string {
+  return mix(bottom, top, Math.min(1, Math.max(0, alpha)));
+}
+
+/**
+ * Minimum contrast of a subject color against the page surface (graphical object): 3 on dark palettes; on light
+ * ones, 1.35 for Indigo clair (V2 value, its pastels stay as they were) and 1.5 for the warmer V3 papers, where
+ * pale yellows and greens would fade into the cream.
+ */
+export function minSubjectContrast(theme: ThemeName): number {
+  const scheme: Scheme = paletteScheme(theme);
+  if (scheme === 'dark') return 3;
+  return theme === 'light' ? 1.35 : 1.5;
+}
 
 export type SubjectDisplay = {
   /** Color to draw dots, bars and borders with. */
@@ -54,19 +70,20 @@ export type SubjectDisplay = {
 };
 
 /**
- * Display color of a subject in a theme. The subject colors are Romain's data and are never changed:
- * only what is drawn is adjusted. In the dark theme, a color too dark to see on the black surfaces is
- * lightened; in the light theme, a color almost white is darkened.
+ * Display color of a subject in a palette. The subject colors are Romain's data and are never changed: only
+ * what is drawn is adjusted, against the palette's own surface. On a dark palette, a color too dark to see is
+ * lightened; on a light palette, a color almost white is darkened.
  */
 export function subjectDisplay(hex: string | undefined, theme: ThemeName): SubjectDisplay {
   const palette = palettes[theme];
+  const scheme = paletteScheme(theme);
   const base = hex && /^#[0-9a-fA-F]{6}$/.test(hex) ? hex.toLowerCase() : palette['subject-fallback'];
   const surface = palette.surface;
-  const target = theme === 'dark' ? '#ffffff' : '#000000';
+  const target = scheme === 'dark' ? '#ffffff' : '#000000';
   let color = base;
-  for (let step = 1; step <= 20 && contrastRatio(color, surface) < MIN_SUBJECT_CONTRAST[theme]; step++) {
+  for (let step = 1; step <= 20 && contrastRatio(color, surface) < minSubjectContrast(theme); step++) {
     color = mix(base, target, step * 0.05);
   }
   const text = contrastRatio(color, '#0f1f1a') >= contrastRatio(color, '#ffffff') ? '#0f1f1a' : '#ffffff';
-  return { color, text, soft: withAlpha(color, theme === 'dark' ? 0.2 : 0.28) };
+  return { color, text, soft: withAlpha(color, scheme === 'dark' ? 0.2 : 0.28) };
 }
