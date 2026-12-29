@@ -103,10 +103,11 @@ describe('import and export', () => {
     expect(applyImport(data, parsed.payload).cards).toEqual(data.cards);
   });
 
-  it('flags a card whose subject, fiche or chapter is unknown', () => {
+  it('flags a card whose subject, fiche or chapter is unknown, or that belongs to neither', () => {
     const cards = [makeCard({ id: 'a', subjectId: 'x', ficheId: undefined }), makeCard({ id: 'b', ficheId: 'nope' }), makeCard({ id: 'c', ficheId: undefined, chapterId: 'nope' })];
     expect(previewImport(data, block(cards)).errors).toEqual([
       'Carte « Question ? » : matière « x » introuvable',
+      'Carte « Question ? » : donne sa fiche (ficheId) ou son chapitre (chapterId)',
       'Carte « Question ? » : fiche « nope » introuvable',
       'Carte « Question ? » : chapitre « nope » introuvable',
     ]);

@@ -319,6 +319,8 @@ describe('Claude connector tools (P2-M24)', () => {
     expect(textOf(await callTool('write_items', { data: { cards: [] } }, store, NOW))).toContain('Rien à enregistrer');
     const orphan = await callTool('write_items', { data: { cards: [makeCard({ id: 'x', ficheId: 'inconnue' })] } }, store, NOW);
     expect(textOf(orphan)).toContain('Lien cassé');
+    const lost = await callTool('write_items', { data: { cards: [makeCard({ id: 'y', ficheId: undefined })] } }, store, NOW);
+    expect(textOf(lost)).toContain('donne sa fiche (ficheId) ou son chapitre (chapterId)');
     expect((await docOf(A))!.data.cards).toHaveLength(2);
   });
 

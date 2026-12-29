@@ -489,6 +489,8 @@ export function checkReferences(data: AppData): string[] {
   for (const c of data.cards) {
     const name = rawItemName(c) ?? c.id;
     if (!subjectIds.has(c.subjectId)) errors.push(`Carte « ${name} » : matière « ${c.subjectId} » introuvable`);
+    // Without either, no page would show it.
+    if (c.ficheId === undefined && c.chapterId === undefined) errors.push(`Carte « ${name} » : donne sa fiche (ficheId) ou son chapitre (chapterId)`);
     if (c.ficheId !== undefined && !ficheIds.has(c.ficheId)) errors.push(`Carte « ${name} » : fiche « ${c.ficheId} » introuvable`);
     if (c.chapterId !== undefined && !chapterIds.has(c.chapterId))
       errors.push(`Carte « ${name} » : chapitre « ${c.chapterId} » introuvable`);
