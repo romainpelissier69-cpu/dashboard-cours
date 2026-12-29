@@ -383,12 +383,14 @@ function withCardStateOf(incoming: Flashcard, existing: Flashcard): Flashcard {
   };
 }
 
-/** A card of a fiche always belongs to the subject of that fiche (P2-M28), e.g. after the fiche moved to another subject. */
-export function alignCardSubjects(cards: Flashcard[], fiches: readonly Fiche[]): Flashcard[] {
-  const subjectOf = new Map(fiches.map((f) => [f.id, f.subjectId]));
-  const misplaced = (card: Flashcard) => card.ficheId !== undefined && (subjectOf.get(card.ficheId) ?? card.subjectId) !== card.subjectId;
-  if (!cards.some(misplaced)) return cards;
-  return cards.map((card) => (misplaced(card) ? { ...card, subjectId: subjectOf.get(card.ficheId!)! } : card));
+/** A card always has the subject of its fiche, or of its chapter (P2-M28), e.g. after the fiche moved to another subject. */
+export function alignCardSubjects(cards: Flashcard[], fiches: readonly Fiche[], chapters: readonly Chapter[]): Flashcard[] {
+  const byFiche = new Map(fiches.map((f) => [f.id, f.subjectId]));
+  const byChapter = new Map(chapters.map((c) => [c.id, c.subjectId]));
+  const expected = (card: Flashcard): string =>
+    (card.ficheId !== undefined ? byFiche.get(card.ficheId) : card.chapterId !== undefined ? byChapter.get(card.chapterId) : undefined) ?? card.subjectId;
+  if (cards.every((card) => expected(card) === card.subjectId)) return cards;
+  return cards.map((card) => (expected(card) === card.subjectId ? card : { ...card, subjectId: expected(card) }));
 }
 
 /**
@@ -424,7 +426,7 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
     const existing = options.keepProgress ? next.cards.find((c) => c.id === card.id) : undefined;
     next.cards = upsertById(next.cards, existing ? withCardStateOf(card, existing) : card);
   }
-  next.cards = alignCardSubjects(next.cards, next.fiches);
+  next.cards = alignCardSubjects(next.cards, next.fiches, next.chapters);
   for (const deadline of payload.deadlines ?? []) next.deadlines = upsertById(next.deadlines, deadline);
   for (const slot of payload.busySlots ?? []) next.busySlots = upsertById(next.busySlots, slot);
   for (const block of payload.manualBlocks ?? []) next.manualBlocks = upsertById(next.manualBlocks, block);

@@ -140,8 +140,11 @@ export function conflictTitle(conflict: Conflict): string {
 }
 
 export function conflictReason(conflict: Conflict): string {
-  if (conflict.reason === 'deleted-here') return 'Supprimé dans ce navigateur, modifié sur un autre appareil.';
-  if (conflict.reason === 'deleted-there') return 'Supprimé sur un autre appareil, modifié dans ce navigateur.';
+  // The cards of a fiche deleted on one side only (P2-M28) go or stay with it.
+  const count = conflict.cards ? conflict.cards.local.length || conflict.cards.remote.length : 0;
+  const cards = count ? ` ${count > 1 ? `Ses ${count} cartes suivent` : 'Sa carte suit'} ton choix.` : '';
+  if (conflict.reason === 'deleted-here') return `Supprimé dans ce navigateur, modifié sur un autre appareil.${cards}`;
+  if (conflict.reason === 'deleted-there') return `Supprimé sur un autre appareil, modifié dans ce navigateur.${cards}`;
   return conflict.fields.length > 1
     ? 'Modifié des deux côtés, différemment.'
     : `${fieldLabel(conflict.fields[0] ?? '', conflict.scope)} modifié des deux côtés, différemment.`;

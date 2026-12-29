@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import frozen from '../../test/fixtures/v1-backup.json';
-import { makeData, makeFiche, makeSubject } from '../../test/fixtures';
+import { makeCard, makeData, makeFiche, makeSubject } from '../../test/fixtures';
 import { addUser, createPgliteBackend, createSupabaseLikeDb } from '../../test/pgliteSupabase';
 import { createEmptyData, type AppData } from '../../store/data';
 import { migrate, SCHEMA_VERSION, STORAGE_KEY } from '../../store/migrations';
@@ -280,6 +280,48 @@ describe('automatic synchronisation on the real server rules', () => {
     await phone.engine.resolve('fiches/f3', 'local');
     await pc.engine.syncNow('visible');
     expect(fiche(pc, 'f3')!.contentMd).toBe('Japon (téléphone)');
+  });
+
+  it('keeps one answer when the same card is reviewed offline on two devices, without a question (P2-M28)', async () => {
+    pc.set({ ...pc.data(), cards: [makeCard({ id: 'c1', ficheId: 'f1' }), makeCard({ id: 'c2', ficheId: 'f2' }), makeCard({ id: 'c3', ficheId: 'f3' })] });
+    await pc.engine.syncNow('change');
+    await phone.engine.syncNow('open');
+    pc.online = phone.online = false;
+    const review = (browser: Browser, id: string, step: number, lastOn: string) => {
+      const card = browser.data().cards.find((c) => c.id === id)!;
+      browser.set(ops.upsertCard(browser.data(), { ...card, review: { step, lastOn, dueOn: '2027-01-15', count: 1, lapses: 0 } }));
+    };
+    review(pc, 'c1', 1, '2026-11-28');
+    review(pc, 'c2', 1, '2026-11-28');
+    review(phone, 'c1', 0, '2026-11-29');
+    review(phone, 'c3', 1, '2026-11-29');
+    pc.online = phone.online = true;
+    await pc.engine.syncNow('online');
+    await phone.engine.syncNow('online');
+    await pc.engine.syncNow('poll');
+    for (const browser of [pc, phone]) {
+      expect(browser.engine.getView()).toMatchObject({ phase: 'idle', conflicts: [] });
+      expect(browser.data().cards.map((c) => [c.id, c.review?.step, c.review?.lastOn]).sort()).toEqual([
+        ['c1', 0, '2026-11-29'],
+        ['c2', 1, '2026-11-28'],
+        ['c3', 1, '2026-11-29'],
+      ]);
+    }
+  });
+
+  it('does not send the same content back and forth when both devices added something (P2-M28)', async () => {
+    pc.set(ops.upsertFiche(pc.data(), makeFiche({ id: 'pc-1', title: 'Ajout du PC' })));
+    phone.set(ops.upsertFiche(phone.data(), makeFiche({ id: 'tel-1', title: 'Ajout du téléphone' })));
+    await pc.engine.syncNow('change');
+    await phone.engine.syncNow('change');
+    await pc.engine.syncNow('poll');
+    const settled = (await backend.fetchRevision()) as { ok: true; value: number | null };
+    for (let round = 0; round < 3; round += 1) {
+      await phone.engine.syncNow('poll');
+      await pc.engine.syncNow('poll');
+    }
+    expect(await backend.fetchRevision()).toEqual(settled);
+    expect(pc.data().fiches.map((f) => f.id).sort()).toEqual(phone.data().fiches.map((f) => f.id).sort());
   });
 
   it('merges again when another browser saved during the sending', async () => {
