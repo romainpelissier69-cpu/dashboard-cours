@@ -277,7 +277,7 @@ function CardSession({ scope }: { scope: CardScope | null }) {
         ref={cardRef}
         tabIndex={-1}
         aria-label={shown ? 'Réponse' : 'Question'}
-        className="surface-card glass-blur min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-card border border-border bg-surface px-5 py-6 focus:outline-none sm:px-8"
+        className="surface-card min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-card border border-border bg-surface px-5 py-6 focus:outline-none sm:px-8"
         initial={shown ? { opacity: 0, rotateY: -75 } : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, rotateY: 0, y: 0 }}
         transition={{ duration: shown ? motionTokens.enter : 0.2, ease: motionTokens.easeOut }}

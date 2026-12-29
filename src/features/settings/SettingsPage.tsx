@@ -25,7 +25,7 @@ export function SettingsPage() {
             Apparence
           </h2>
           <p className="mb-4 mt-1 text-sm text-muted">
-            Une palette (les couleurs) et un style (les surfaces). Le changement se voit tout de suite. Ce choix reste sur cet appareil et ne fait pas partie des sauvegardes.
+            Une couleur, puis clair ou sombre. Le changement se voit tout de suite. Ce choix reste sur cet appareil et ne fait pas partie des sauvegardes.
           </p>
           <AppearanceSettings />
         </Card>

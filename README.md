@@ -28,7 +28,7 @@ En ligne : https://dashboard-cours.vercel.app (Chrome ou Edge → icône « Inst
 4. Coche les séances faites dans **Aujourd'hui**. Quand tu maîtrises une fiche, passe-la en « Maîtrisée » :
    ses prochaines séances seront plus courtes.
 
-**Sauvegarde** : Paramètres → « Exporter (JSON) ». Un rappel s'affiche si la dernière sauvegarde a plus de 7 jours.
+**Sauvegarde** : Paramètres → « Exporter (JSON) ». La date du dernier export y est affichée.
 Pour restaurer (nouvel ordinateur, cache vidé) : écran Importer → « Charger un fichier ».
 
 ## Pour développer

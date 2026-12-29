@@ -13,6 +13,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - Un commit par jalon terminé (message court, impératif, en anglais). Ne pousse (`git push`) que si je le demande.
 - En cas d'ambiguïté sur le produit, pose UNE question courte plutôt que de deviner.
 - Ne jamais mettre de secret, de clé d'API ou de donnée personnelle dans le dépôt.
+- Après la mise en ligne d'une grosse mission, demande-moi d'exporter mes données (Paramètres → Exporter) : l'app n'affiche plus de rappel.
 
 ## Missions : une mission = une session (règle du 2026-11-29, conception §8.6)
 - Chaque mission de la feuille de route (conception §12) se fait dans **sa propre session**, lancée avec un prompt détaillé écrit par Claude dans le chat.
@@ -25,7 +26,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - Tout changement de forme des données = nouvelle `SCHEMA_VERSION` + étape dans `migrate` + test. Ne jamais supprimer une ancienne étape.
 - Un champ ajouté est optionnel ou reçoit une valeur par défaut ; une collection ajoutée démarre vide.
 - La refonte graphique (V2) ne touche ni au store, ni aux schémas, ni à `persist`.
-- La palette et le style (V3) vivent dans leurs propres clés `dashboard-cours:theme` (identifiant de palette ; `light` et `dark` restent valables) et `dashboard-cours:style` (`standard`, `verre`, `papier`), hors du store, des exports et de la synchronisation. Ce n'est pas un changement de `STORAGE_KEY`.
+- La palette (V3) vit dans sa propre clé `dashboard-cours:theme` (identifiant de palette ; `light` et `dark` restent valables), hors du store, des exports et de la synchronisation. Ce n'est pas un changement de `STORAGE_KEY`. Une palette retirée va dans `REPLACED_THEMES`.
 - `SCHEMA_VERSION` est à **15** (V3.2, flashcards). Le temps compté tout seul vit dans sa propre clé `dashboard-cours:auto-timer`, hors du store, des exports et de la synchronisation, comme le chronomètre (`dashboard-cours:timer`).
 - `src/test/fixtures/v1-backup.json` est figé (« V1, ne pas modifier ») : `frozenBackup.test.ts` doit rester vert. S'il casse, corrige le code, jamais la sauvegarde.
 
@@ -39,7 +40,7 @@ Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent d
 - Statut d'une fiche (V3.2) : toujours `ficheStatus` ou `withFicheStatus` (`src/features/cards/ficheStatus.ts`), jamais `fiche.status` lu directement ; il est calculé par les flashcards et ne se réécrit jamais.
 - Dates stockées en chaîne locale `YYYY-MM-DD` et heures en `HH:mm` (jamais de `Date` sérialisée en UTC) pour éviter les bugs de fuseau. Fuseau Europe/Paris, semaine commençant le lundi, format 24 h.
 - Tous les tokens de design (couleurs, rayons, ombres) sont dans `tailwind.config` et `src/ui/tokens.ts`, afin de pouvoir refaire l'esthétique plus tard sans toucher aux écrans.
-- Palettes et styles (V3, conception §9.7) : chaque palette de `tokens.ts` définit toutes les couleurs (variables CSS `--c-<nom>` par bloc `[data-theme]`), son schéma clair ou sombre et le fond du style Verre ; un écran se relit dans plusieurs palettes et dans les styles Standard, Verre et Papier (palettes claires). Contrastes testés dans **chaque** palette, y compris sur le fond du verre. Couleur de matière affichée via `subjectDisplay(hex, palette)` / `SubjectChip` (`src/lib/color.ts`, `src/ui`), jamais en dur. Animations : composants de `src/ui` (`Stagger`, `AnimatedNumber`, `AnimatedBars`…), `transform` et `opacity` seulement, survol réservé aux pointeurs précis ; flou du verre seulement sur les cartes `Card` et la coque.
+- Palettes (V3.1.1, conception §9.7) : chaque palette de `tokens.ts` définit toutes les couleurs (variables CSS `--c-<nom>` par bloc `[data-theme]`) et son schéma clair ou sombre ; les palettes unies (`PLAIN_IDS`) n'ont ni dégradé à deux couleurs, ni halo, ni lueur. Un écran se relit dans plusieurs palettes claires et sombres. Contrastes testés dans **chaque** palette. Couleur de matière affichée via `subjectDisplay(hex, palette)` / `SubjectChip` (`src/lib/color.ts`, `src/ui`), jamais en dur. Animations : composants de `src/ui` (`Stagger`, `AnimatedNumber`, `AnimatedBars`…), `transform` et `opacity` seulement, survol réservé aux pointeurs précis ; au survol, seules les couleurs changent.
 - Markdown des fiches : rendu sans HTML brut (pas de `rehype-raw`). Formules LaTeX (`$…$`, `$$…$$`) rendues par KaTeX via `src/ui/MathTex.tsx` (`trust: false`), seule source de HTML injecté.
 
 ## Commandes
@@ -53,5 +54,6 @@ Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent d
   - Travaille sur la branche de la session, jamais directement sur `main`. À la fin de chaque jalon, commit, pousse cette branche
     et ouvre (ou mets à jour) une pull request vers `main` : c'est l'exception à « ne pousse que si je le demande ».
     Ne merge pas : Romain merge depuis GitHub, et Vercel déploie `main` en production (https://dashboard-cours.vercel.app).
+    Exception (Romain, 2026-12-29) : une **petite retouche** (affichage, animation, petit correctif, sans toucher au store, aux schémas, à `persist` ni à la synchronisation) se merge directement, dès que lint, tests, build et aperçu Vercel passent. Au moindre doute sur la taille ou sur les données, demande.
   - Jamais de données de test sur le site de production.
 - Guide côté Romain : `docs/prompts-et-consignes/04-coder-depuis-le-telephone.md`.

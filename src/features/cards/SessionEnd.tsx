@@ -7,7 +7,7 @@ import type { SessionSummary } from './cardSession';
 
 function Tile({ value, label, tone = 'text-brand' }: { value: number; label: string; tone?: string }) {
   return (
-    <div className="surface-card glass-blur flex flex-col-reverse items-center rounded-card border border-border bg-surface px-3 py-3">
+    <div className="surface-card flex flex-col-reverse items-center rounded-card border border-border bg-surface px-3 py-3">
       <dt className="text-caption font-semibold text-muted">{label}</dt>
       <dd className={`text-[1.75rem] font-extrabold leading-tight tracking-tight ${tone}`}>
         <AnimatedNumber value={value} />

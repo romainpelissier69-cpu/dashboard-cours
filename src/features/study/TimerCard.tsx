@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ChevronDown, Pause, Pencil, Play, Plus, Square } from 'lucide-react';
 import { AnimatedRing } from '../../ui/AnimatedRing';
-import { ArtIcon } from '../../ui/ArtIcon';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { currentTimeLocal, todayLocal } from '../../lib/dates';
@@ -177,9 +176,8 @@ export function TimerCard({ className = '' }: { className?: string }) {
   return (
     // `min-w-0`: a long line inside is cut, it never widens the card.
     <Card className={`min-w-0 ${className}`} aria-labelledby="timer-title">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="timer-title" className="flex items-center gap-2 text-heading text-brand">
-          <ArtIcon name="chrono" />
           Chronomètre
         </h2>
         <Button variant="ghost" className="-mr-2 min-h-[44px] px-2 text-[0.8125rem] font-medium" onClick={() => setManual(true)}>

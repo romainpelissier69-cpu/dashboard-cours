@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 import { Pop } from '../../ui/Pop';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { SubjectChip } from '../../ui/SubjectChip';
-import { subjectWash, useSubjectDisplay } from '../../ui/subjectStyle';
+import { useSubjectDisplay, useSubjectWash } from '../../ui/subjectStyle';
 import { formatLongDate } from '../../lib/dates';
 import type { Deadline, Flashcard, Subject } from '../../lib/schemas';
 import { deadlineReadiness, readinessText } from '../../lib/stats';
@@ -71,12 +71,13 @@ export function DeadlineCard({ deadline, subject, data, cards, today, onEdit, on
   const auto = program.source === 'auto';
   const byChapters = readiness.unit === 'chapitre';
   const display = useSubjectDisplay(subject?.color);
+  const subjectWash = useSubjectWash();
 
   return (
     <article
       id={deadlineCardId(deadline.id)}
       tabIndex={-1}
-      className={`surface-card fx-spotlight fx-lift flex flex-wrap gap-4 rounded-card border p-4 sm:p-5 ${
+      className={`surface-card fx-lift flex flex-wrap gap-4 rounded-card border p-4 sm:p-5 ${
         deadline.type === 'composition'
           ? 'border-accent-strong/30 bg-accent/60 hover:border-accent-strong/50'
           : 'border-border hover:border-border-strong/40'

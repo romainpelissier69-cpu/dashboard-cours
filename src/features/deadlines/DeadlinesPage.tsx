@@ -83,7 +83,7 @@ export function DeadlinesPage() {
           action={
             <Link
               to="/matieres"
-              className="fx-press fx-glow inline-flex items-center gap-1.5 rounded-control bg-gradient-brand px-3.5 py-2 text-sm font-semibold text-primary-foreground"
+              className="fx-press inline-flex items-center gap-1.5 rounded-control bg-gradient-brand px-3.5 py-2 text-sm font-semibold text-primary-foreground"
             >
               Aller aux matières
             </Link>

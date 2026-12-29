@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, FileText, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronDown, ChevronUp, FileText, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -27,6 +27,10 @@ import { ChapterPractices } from '../mastery/ChapterPractices';
 import { ChapterEditor } from './ChapterEditor';
 import { chapterLabel, fichesOfChapter } from './chapters';
 
+/** Past this many fiches, the list scrolls instead of growing the page. */
+const FICHES_SCROLL_THRESHOLD = 5;
+const FICHES_SCROLL_STEP = 168;
+
 /** One chapter: the complete course, its mastery, and the fiches attached to it. */
 export function ChapterPage() {
   const { chapterId } = useParams();
@@ -45,6 +49,8 @@ export function ChapterPage() {
   useReadingTime(!editing && chapter?.contentMd.trim() ? { subjectId: chapter.subjectId, type: 'cours', chapterId: chapter.id } : null);
   const [creatingFiche, setCreatingFiche] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const fichesListRef = useRef<HTMLUListElement>(null);
+  const scrollFiches = (direction: 1 | -1) => fichesListRef.current?.scrollBy?.({ top: direction * FICHES_SCROLL_STEP, behavior: 'smooth' });
 
   const stopEditing = () => {
     setEditing(false);
@@ -159,11 +165,23 @@ export function ChapterPage() {
             <h2 id="chapter-fiches-title" className="text-heading text-brand">
               Fiches
             </h2>
-            {!creatingFiche && (
-              <Button variant="ghost" className="px-2 py-1.5" onClick={() => setCreatingFiche(true)} aria-label="Nouvelle fiche dans ce chapitre">
-                <Plus size={16} aria-hidden="true" />
-              </Button>
-            )}
+            <div className="flex items-center gap-1">
+              {fiches.length > FICHES_SCROLL_THRESHOLD && (
+                <>
+                  <Button variant="ghost" className="px-2 py-1.5" onClick={() => scrollFiches(-1)} aria-label="Faire défiler les fiches vers le haut">
+                    <ChevronUp size={16} aria-hidden="true" />
+                  </Button>
+                  <Button variant="ghost" className="px-2 py-1.5" onClick={() => scrollFiches(1)} aria-label="Faire défiler les fiches vers le bas">
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </Button>
+                </>
+              )}
+              {!creatingFiche && (
+                <Button variant="ghost" className="px-2 py-1.5" onClick={() => setCreatingFiche(true)} aria-label="Nouvelle fiche dans ce chapitre">
+                  <Plus size={16} aria-hidden="true" />
+                </Button>
+              )}
+            </div>
           </div>
           {creatingFiche && (
             <div className="border-b border-border bg-surface-sunken/50 p-3">
@@ -178,13 +196,16 @@ export function ChapterPage() {
           {fiches.length === 0 ? (
             <p className="px-4 py-5 text-sm text-muted">Aucune fiche dans ce chapitre. Une fiche résume un point précis du cours.</p>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul
+              ref={fichesListRef}
+              className={`divide-y divide-border ${fiches.length > FICHES_SCROLL_THRESHOLD ? 'max-h-80 overflow-y-auto' : ''}`}
+            >
               {fiches.map((fiche) => (
                 <li key={fiche.id}>
                   <Link to={`/fiches/${fiche.id}`} className="flex items-center gap-2.5 px-4 py-2.5 transition-colors hover:bg-surface-sunken">
                     <FileText size={15} className="shrink-0 text-muted" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{fiche.title}</span>
+                      <span className="line-clamp-2 text-sm font-semibold">{fiche.title}</span>
                       <span className="block text-caption text-muted">{formatShortDate(fiche.courseDate)}</span>
                     </span>
                     <Badge tone={STATUS_TONES[fiche.status]}>{STATUS_LABELS[fiche.status]}</Badge>

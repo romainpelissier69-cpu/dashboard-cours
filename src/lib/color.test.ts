@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { darkColors, lightColors, PALETTE_IDS, paletteMeta, palettes } from '../ui/tokens';
-import { compositeOver, contrastRatio, minSubjectContrast, mix, subjectDisplay, withAlpha } from './color';
+import { contrastRatio, minSubjectContrast, mix, subjectDisplay, withAlpha } from './color';
 import { SUBJECT_COLORS } from '../features/subjects/subjects';
 
 describe('color helpers', () => {
@@ -8,14 +8,6 @@ describe('color helpers', () => {
     expect(mix('#000000', '#ffffff', 0)).toBe('#000000');
     expect(mix('#000000', '#ffffff', 1)).toBe('#ffffff');
     expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
-  });
-
-  it('composites a translucent color over an opaque one', () => {
-    expect(compositeOver('#ffffff', 0, '#000000')).toBe('#000000');
-    expect(compositeOver('#ffffff', 1, '#000000')).toBe('#ffffff');
-    expect(compositeOver('#ffffff', 0.5, '#000000')).toBe('#808080');
-    expect(compositeOver('#ff0000', 2, '#000000')).toBe('#ff0000');
-    expect(compositeOver('#ff0000', -1, '#123456')).toBe('#123456');
   });
 
   it('adds an alpha channel', () => {
