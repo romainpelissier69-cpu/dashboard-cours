@@ -9,13 +9,13 @@ import { showToast } from '../../ui/toast';
 import { useDismiss } from '../../ui/useDismiss';
 import { todayLocal } from '../../lib/dates';
 import { newId } from '../../lib/ids';
-import { STUDY_TYPES, type Level, type StudySession, type StudyType } from '../../lib/schemas';
+import { type Level, type StudySession, type StudyType } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
 import { announceRating } from '../mastery/practiceActions';
 import { kindOfSubject, offersPracticeRating, withRating } from '../mastery/mastery';
 import { PracticeRatingFields } from '../mastery/PracticeRatingFields';
 import { sortSubjects } from '../subjects/subjects';
-import { decodeTarget, encodeTarget, formatDuration, manualStart, STUDY_TYPE_LABELS } from './study';
+import { decodeTarget, encodeTarget, formatDuration, manualStart, MANUAL_STUDY_TYPES, STUDY_TYPE_LABELS } from './study';
 import { TargetSelect } from './TargetSelect';
 import { MAX_SESSION_MIN } from './timer';
 
@@ -66,6 +66,8 @@ export function SessionDialog({ session, defaultSubjectId, defaultTarget, defaul
       durationMin: duration,
       subjectId,
       type,
+      // Time counted by itself stays so once corrected: today's next readings go on extending it (P2-M28).
+      ...(session?.auto ? { auto: true } : {}),
     };
     const saved = withRating({ ...base, ...decodeTarget(target) }, { level, note });
     upsert(saved);
@@ -147,7 +149,7 @@ export function SessionDialog({ session, defaultSubjectId, defaultTarget, defaul
         <fieldset>
           <legend className="text-sm font-semibold text-text">Type</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-            {STUDY_TYPES.map((value) => (
+            {(session?.type === 'cartes' ? [...MANUAL_STUDY_TYPES, 'cartes' as const] : MANUAL_STUDY_TYPES).map((value) => (
               <button
                 key={value}
                 type="button"

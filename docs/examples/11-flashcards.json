@@ -1,0 +1,217 @@
+{
+  "format": "dashboard-import",
+  "version": 1,
+  "createdAt": "2026-12-29T18:00:00+01:00",
+  "subjects": [
+    {
+      "id": "exemple-histoire",
+      "name": "Histoire-Géo (exemple)",
+      "color": "#7bc4a4",
+      "coef": 6,
+      "kind": "litteraire"
+    },
+    {
+      "id": "exemple-maths",
+      "name": "Maths (exemple)",
+      "color": "#f8c9b0",
+      "coef": 16,
+      "kind": "scientifique"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "exemple-maths-ch2-limites",
+      "subjectId": "exemple-maths",
+      "number": 2,
+      "title": "Limites de suites",
+      "startDate": "2026-12-07",
+      "contentMd": "## Limites de suites\n\nUne suite $(u_n)$ tend vers $+\\infty$ si elle dépasse tout réel à partir d’un certain rang.",
+      "status": "a_revoir"
+    }
+  ],
+  "fiches": [
+    {
+      "id": "exemple-maths-2026-12-14-limites-de-suites",
+      "subjectId": "exemple-maths",
+      "title": "Limites de suites",
+      "courseDate": "2026-12-14",
+      "chapterId": "exemple-maths-ch2-limites",
+      "contentMd": "# Limites de suites\n\n## À retenir\n\n- Limite de $q^n$ : dépend de $q$.\n- **Théorème des gendarmes** : encadrer pour conclure.\n- Suite croissante et majorée : elle converge.\n\n$$S_n = \\frac{1 - q^{n+1}}{1 - q}$$",
+      "tags": [
+        "suites",
+        "limites"
+      ],
+      "status": "a_revoir"
+    },
+    {
+      "id": "exemple-histoire-2026-12-15-guerre-froide",
+      "subjectId": "exemple-histoire",
+      "title": "La guerre froide : repères",
+      "courseDate": "2026-12-15",
+      "contentMd": "# La guerre froide\n\n| Date | Événement |\n|---|---|\n| 1947 | Doctrine Truman |\n| 1948-1949 | Blocus de Berlin |\n| 1962 | Crise de Cuba |\n| 1989 | Chute du mur de Berlin |",
+      "tags": [
+        "guerre froide",
+        "dates"
+      ],
+      "status": "a_revoir"
+    }
+  ],
+  "cards": [
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-01",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Limite de $q^n$ quand $q > 1$ ?",
+      "back": "$+\\infty$"
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-02",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Limite de $q^n$ quand $-1 < q < 1$ ?",
+      "back": "$0$"
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-03",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Que dit le **théorème des gendarmes** pour les suites ?",
+      "back": "Si $u_n \\leq v_n \\leq w_n$ à partir d’un certain rang et si $(u_n)$ et $(w_n)$ tendent vers le même réel $\\ell$, alors $(v_n)$ tend vers $\\ell$."
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-04",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Que peut-on dire d’une suite **croissante et majorée** ?",
+      "back": "Elle **converge**. Attention : le majorant n’est pas forcément la limite."
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-05",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Somme $1 + q + q^2 + \\dots + q^n$ pour $q \\neq 1$ ?",
+      "back": "$$S_n = \\sum_{k=0}^{n} q^k = \\frac{1 - q^{n+1}}{1 - q} \\qquad (q \\neq 1)$$\n\nLe piège : il y a $n + 1$ termes, donc l’exposant est $n + 1$."
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-06",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Quelles sont les quatre **formes indéterminées** ?",
+      "back": "« $\\infty - \\infty$ », « $0 \\times \\infty$ », « $\\frac{\\infty}{\\infty}$ » et « $\\frac{0}{0}$ »."
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-07",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Quelle méthode pour lever « $\\infty - \\infty$ » dans un polynôme en $n$ ?",
+      "back": "Factoriser par le terme de **plus haut degré**."
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-08",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Écris l’**inégalité de Bernoulli** et sa condition.",
+      "back": "Pour tout réel $a > 0$ (en fait $a > -1$) et tout entier naturel $n$ :\n\n$$(1 + a)^n \\geq 1 + na$$"
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-09",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Une suite croissante **non majorée** tend vers…",
+      "back": "$+\\infty$"
+    },
+    {
+      "id": "carte-exemple-maths-2026-12-14-limites-de-suites-10",
+      "subjectId": "exemple-maths",
+      "ficheId": "exemple-maths-2026-12-14-limites-de-suites",
+      "front": "Que vaut $\\ell$ si $u_{n+1} = f(u_n)$, $(u_n)$ converge vers $\\ell$ et $f$ est continue ?",
+      "back": "$\\ell$ est solution de $f(\\ell) = \\ell$ (théorème du point fixe)."
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-01",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "1947 : quelle **doctrine** américaine ?",
+      "back": "La **doctrine Truman** : l’endiguement (*containment*) du communisme."
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-02",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "Date du **blocus de Berlin** ?",
+      "back": "1948-1949"
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-03",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "1949 : quelle **alliance militaire** occidentale ?",
+      "back": "L’**OTAN** (Alliance atlantique)."
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-04",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "1955 : quelle alliance militaire à l’Est ?",
+      "back": "Le **pacte de Varsovie**."
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-05",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "Date de la **construction du mur de Berlin** ?",
+      "back": "1961"
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-06",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "Date de la **crise de Cuba** ?",
+      "back": "Octobre 1962"
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-07",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "Que veut dire « **détente** » ?",
+      "back": "La période de dialogue entre les deux Grands après la crise de Cuba, dans les années 1960-1970."
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-08",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "Date de la **chute du mur de Berlin** ?",
+      "back": "9 novembre 1989"
+    },
+    {
+      "id": "carte-exemple-histoire-2026-12-15-guerre-froide-09",
+      "subjectId": "exemple-histoire",
+      "ficheId": "exemple-histoire-2026-12-15-guerre-froide",
+      "front": "1991 : quel événement met fin à la guerre froide ?",
+      "back": "La **disparition de l’URSS**."
+    },
+    {
+      "id": "carte-exemple-maths-ch2-limites-01",
+      "subjectId": "exemple-maths",
+      "chapterId": "exemple-maths-ch2-limites",
+      "front": "Définition : $(u_n)$ tend vers $+\\infty$ ?",
+      "back": "Pour tout réel $A$, il existe un rang à partir duquel $u_n > A$."
+    }
+  ],
+  "deadlines": [
+    {
+      "id": "exemple-ds-maths-2027-01-15",
+      "subjectId": "exemple-maths",
+      "title": "DS : limites de suites",
+      "type": "DS",
+      "date": "2027-01-15",
+      "startTime": "08:00",
+      "durationMin": 120,
+      "weight": 2,
+      "ficheIds": [],
+      "chapterIds": [
+        "exemple-maths-ch2-limites"
+      ]
+    }
+  ]
+}

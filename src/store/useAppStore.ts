@@ -6,6 +6,7 @@ import type {
   Copy,
   Deadline,
   Fiche,
+  Flashcard,
   GradeEntry,
   ManualBlock,
   RevisionTask,
@@ -32,6 +33,9 @@ type Actions = {
   deleteChapter: (chapterId: string) => void;
   upsertFiche: (fiche: Fiche) => void;
   deleteFiche: (ficheId: string) => void;
+  /** Flashcards (P2-M28). Answers go through `update` (src/features/cards/cardActions.ts). */
+  upsertCard: (card: Flashcard) => void;
+  deleteCard: (cardId: string) => void;
   upsertDeadline: (deadline: Deadline) => void;
   deleteDeadline: (deadlineId: string) => void;
   upsertBusySlots: (slots: BusySlot[]) => void;
@@ -88,6 +92,7 @@ export function pickData(state: AppData): AppData {
     teachers: state.teachers,
     chapters: state.chapters,
     fiches: state.fiches,
+    cards: state.cards,
     deadlines: state.deadlines,
     busySlots: state.busySlots,
     manualBlocks: state.manualBlocks,
@@ -136,6 +141,8 @@ export const useAppStore = create<AppState>()(
         deleteChapter: (id) => apply((d) => ops.deleteChapter(d, id)),
         upsertFiche: (fiche) => apply((d) => ops.upsertFiche(d, fiche)),
         deleteFiche: (id) => apply((d) => ops.deleteFiche(d, id)),
+        upsertCard: (card) => apply((d) => ops.upsertCard(d, card)),
+        deleteCard: (id) => apply((d) => ops.deleteCard(d, id)),
         upsertDeadline: (deadline) => apply((d) => ops.upsertDeadline(d, deadline)),
         deleteDeadline: (id) => apply((d) => ops.deleteDeadline(d, id)),
         upsertBusySlots: (slots) => apply((d) => ops.upsertBusySlots(d, slots)),

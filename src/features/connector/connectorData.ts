@@ -365,6 +365,7 @@ const ITEM_WORDS: Record<CollectionKey, [string, string, boolean]> = {
   teachers: ['profil de prof', 'profils de prof', false],
   chapters: ['chapitre', 'chapitres', false],
   fiches: ['fiche', 'fiches', true],
+  cards: ['carte', 'cartes', true],
   deadlines: ['échéance', 'échéances', true],
   busySlots: ['créneau', 'créneaux', false],
   manualBlocks: ['bloc', 'blocs', false],

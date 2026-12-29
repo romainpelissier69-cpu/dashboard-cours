@@ -6,6 +6,7 @@ import type {
   Copy,
   Deadline,
   Fiche,
+  Flashcard,
   GradeEntry,
   Holiday,
   JournalEntry,
@@ -39,7 +40,7 @@ export function upsertSubject(data: AppData, subject: Subject): AppData {
 }
 
 /**
- * Deletes a subject and everything that belongs to it (chapters, fiches, teacher, deadlines, revision tasks,
+ * Deletes a subject and everything that belongs to it (chapters, fiches, cards, teacher, deadlines, revision tasks,
  * the student's profile and copies: their online files become orphans, removed by the file cleanup, P2-M23;
  * the grades entered in « Cycle et suivi », P2-M10).
  */
@@ -53,6 +54,7 @@ export function deleteSubject(data: AppData, subjectId: string): AppData {
     teachers: data.teachers.filter((t) => t.subjectId !== subjectId),
     chapters: data.chapters.filter((c) => !chapterIds.has(c.id)),
     fiches: data.fiches.filter((f) => !ficheIds.has(f.id)),
+    cards: data.cards.filter((c) => c.subjectId !== subjectId && !(c.ficheId !== undefined && ficheIds.has(c.ficheId))),
     deadlines: data.deadlines.filter((d) => !deadlineIds.has(d.id)),
     revisionTasks: data.revisionTasks.filter(
       (t) =>
@@ -97,11 +99,12 @@ export function upsertFiche(data: AppData, fiche: Fiche): AppData {
   return { ...data, fiches: upsertById(data.fiches, fiche) };
 }
 
-/** Deletes a fiche, removes it from deadline scopes and drops its revision tasks. */
+/** Deletes a fiche with its cards, removes it from deadline scopes and drops its revision tasks. */
 export function deleteFiche(data: AppData, ficheId: string): AppData {
   return {
     ...data,
     fiches: data.fiches.filter((f) => f.id !== ficheId),
+    cards: data.cards.filter((c) => c.ficheId !== ficheId),
     deadlines: data.deadlines.map((d) =>
       d.ficheIds.includes(ficheId) ? { ...d, ficheIds: d.ficheIds.filter((id) => id !== ficheId) } : d,
     ),
@@ -111,13 +114,22 @@ export function deleteFiche(data: AppData, ficheId: string): AppData {
   };
 }
 
+/** Adds or corrects a flashcard (P2-M28). */
+export function upsertCard(data: AppData, card: Flashcard): AppData {
+  return { ...data, cards: upsertById(data.cards, card) };
+}
+
+export function deleteCard(data: AppData, cardId: string): AppData {
+  return { ...data, cards: data.cards.filter((c) => c.id !== cardId) };
+}
+
 export function upsertChapter(data: AppData, chapter: Chapter): AppData {
   return { ...data, chapters: upsertById(data.chapters, chapter) };
 }
 
 /**
- * Deletes a chapter. Its fiches are kept (only detached from it); it leaves the deadline programs and
- * its revision sessions are dropped.
+ * Deletes a chapter. Its fiches are kept with their cards (only detached from it), the cards attached to the
+ * chapter alone go with it; it leaves the deadline programs and its revision sessions are dropped.
  */
 export function deleteChapter(data: AppData, chapterId: string): AppData {
   return {
@@ -129,6 +141,7 @@ export function deleteChapter(data: AppData, chapterId: string): AppData {
       delete next.chapterId;
       return next;
     }),
+    cards: data.cards.filter((c) => c.chapterId !== chapterId),
     deadlines: data.deadlines.map((d) =>
       d.chapterIds?.includes(chapterId) ? { ...d, chapterIds: d.chapterIds.filter((id) => id !== chapterId) } : d,
     ),
