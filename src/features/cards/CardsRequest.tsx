@@ -12,7 +12,7 @@ export function CardsRequest({ className = '' }: { className?: string }) {
       <p className="text-sm text-muted">
         Des questions courtes, écrites par Claude à partir de tes fiches, qui reviennent juste avant que tu les oublies. Dix minutes par jour au plus.
       </p>
-      <Button className="mt-3 min-h-[48px] w-full text-[1rem] sm:w-auto sm:px-6" onClick={async () => setState((await copyText(CARDS_REQUEST)) ? 'copied' : 'failed')}>
+      <Button size="lg" className="mt-3 min-h-[48px] w-full sm:w-auto sm:px-6" onClick={async () => setState((await copyText(CARDS_REQUEST)) ? 'copied' : 'failed')}>
         {state === 'copied' ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} Copier la demande
       </Button>
       <p className="mt-2 text-sm empty:hidden" role="status">

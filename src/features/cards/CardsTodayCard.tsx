@@ -31,7 +31,7 @@ export function CardsTodayCard({ today, className = '' }: { today: string; class
           {done > 0 && <ProgressBar className="mt-2 h-2" value={done / (done + queue.length)} label="Cartes vues aujourd’hui" />}
           {postponed > 0 && <p className="mt-1.5 text-caption text-muted">{postponedText(postponed)}</p>}
         </div>
-        <Button className="min-h-[56px] w-full text-[1.0625rem] sm:w-auto sm:min-w-[15rem]" onClick={() => start()}>
+        <Button size="lg" className="min-h-[56px] w-full sm:w-auto sm:min-w-[15rem]" onClick={() => start()}>
           <Play size={20} aria-hidden="true" /> {done > 0 ? `Continuer (${queue.length} restante${queue.length > 1 ? 's' : ''})` : 'Commencer'}
         </Button>
       </div>

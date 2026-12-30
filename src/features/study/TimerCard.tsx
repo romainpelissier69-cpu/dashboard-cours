@@ -89,15 +89,15 @@ function RunningTimer({ timer }: { timer: TimerState }) {
         <SubjectPicker className="self-center sm:self-start" subjects={subjects} value={timer.subjectId} onChange={(subjectId) => changeStudy({ subjectId, type: timer.type })} />
         <div className="grid grid-cols-2 gap-2">
           {running ? (
-            <Button round className="min-h-[52px] text-base" onClick={pauseStudy}>
+            <Button round size="lg" className="min-h-[52px]" onClick={pauseStudy}>
               <Pause size={18} aria-hidden="true" /> Pause
             </Button>
           ) : (
-            <Button round className="min-h-[52px] text-base" onClick={resumeStudy}>
+            <Button round size="lg" className="min-h-[52px]" onClick={resumeStudy}>
               <Play size={18} aria-hidden="true" /> Reprendre
             </Button>
           )}
-          <Button round variant="secondary" className="min-h-[52px] text-base" onClick={stop}>
+          <Button round size="lg" variant="secondary" className="min-h-[52px]" onClick={stop}>
             <Square size={16} aria-hidden="true" /> Arrêter
           </Button>
         </div>
@@ -127,7 +127,7 @@ function StartTimer() {
   return (
     <div>
       <div className="flex items-center gap-2.5">
-        <Button round className="min-h-[64px] flex-[5] whitespace-nowrap px-2 text-[1.25rem]" onClick={() => startStudy(target)}>
+        <Button round size="xl" className="min-h-[64px] flex-[5]" onClick={() => startStudy(target)}>
           <Play size={20} aria-hidden="true" /> Je bosse
         </Button>
         <SubjectPicker
@@ -180,7 +180,7 @@ export function TimerCard({ className = '' }: { className?: string }) {
         <h2 id="timer-title" className="flex items-center gap-2 text-heading text-brand">
           Chronomètre
         </h2>
-        <Button variant="ghost" className="-mr-2 min-h-[44px] px-2 text-[0.8125rem] font-medium" onClick={() => setManual(true)}>
+        <Button variant="ghost" className="-mr-2 min-h-[44px]" onClick={() => setManual(true)}>
           <Plus size={15} aria-hidden="true" /> Saisir à la main
         </Button>
       </div>

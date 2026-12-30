@@ -300,7 +300,7 @@ function CardSession({ scope }: { scope: CardScope | null }) {
           key={value}
           type="button"
           onClick={guarded(() => answer(value))}
-          className={`fx-press flex h-full touch-manipulation flex-col items-center justify-center rounded-control border-2 px-1 ${answerClasses[value]}`}
+          className={`fx-press col-span-2 flex h-full touch-manipulation flex-col items-center justify-center rounded-control border-2 px-1 ${answerClasses[value]}`}
         >
           <span className="text-base font-bold sm:text-lg">
             {ANSWER_LABELS[value]}
@@ -312,7 +312,7 @@ function CardSession({ scope }: { scope: CardScope | null }) {
         </button>
       ))
     ) : (
-      <Button className="col-span-3 h-full touch-manipulation text-[1.125rem]" onClick={guarded(() => setShownFor(entry))}>
+      <Button size="lg" className="col-span-6 h-full touch-manipulation" onClick={guarded(() => setShownFor(entry))}>
         Voir la réponse
         <kbd className="ml-2 hidden font-sans text-caption font-semibold opacity-80 md:inline" aria-hidden="true">
           Espace
@@ -366,11 +366,11 @@ function CardSession({ scope }: { scope: CardScope | null }) {
     actions = (
       <>
         {more.length > 0 && (
-          <Button variant="secondary" className="h-full touch-manipulation text-[1rem]" onClick={guarded(() => setSession(addCards(session, more)))}>
+          <Button variant="secondary" size="lg" className="col-span-3 h-full touch-manipulation" onClick={guarded(() => setSession(addCards(session, more)))}>
             {moreLabel}
           </Button>
         )}
-        <Button className={`h-full touch-manipulation text-[1.125rem] ${more.length > 0 ? 'col-span-2' : 'col-span-3'}`} onClick={guarded(quit)}>
+        <Button size="lg" className={`h-full touch-manipulation ${more.length > 0 ? 'col-span-3' : 'col-span-6'}`} onClick={guarded(quit)}>
           Terminer
         </Button>
       </>
@@ -438,7 +438,7 @@ function CardSession({ scope }: { scope: CardScope | null }) {
         {body}
       </main>
       <div className="px-safe mx-auto w-full max-w-3xl shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-        <div className="grid h-[4.5rem] grid-cols-3 gap-2">{actions}</div>
+        <div className="grid h-[4.5rem] grid-cols-6 gap-2">{actions}</div>
       </div>
 
       {menu && <ContextMenu anchor={menu} label="Autres actions" items={menuItems} onClose={() => setMenu(null)} />}
