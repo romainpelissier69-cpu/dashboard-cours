@@ -2,7 +2,7 @@ Mission M28 V3.2
 
 # 31 — Prompt de la mission P2-M28 (V3.2, révisions : flashcards, révisions espacées, chronomètre automatique)
 
-> **Archive** : mission faite le 2026-12-30 (branche `claude/mission-28-email-login-88c9fc`, conception §12 et §16). Écrit par Claude dans le chat le 2026-12-21 d'après les réponses de Romain. Tout ce qui suit s'adressait à Claude Code.
+> **Archive** : mission faite le 2026-12-30 (branche `claude/mission-28-email-login-88c9fc`, PR n° 30, conception §12 et §16). Écrit par Claude dans le chat le 2026-12-21 d'après les réponses de Romain. Tout ce qui suit s'adressait à Claude Code.
 
 Premier geste : applique le titre `Mission M28 V3.2` à la session si tu en as le moyen ; sinon écris en une ligne « Titre à appliquer : /rename Mission M28 V3.2 » et continue sans attendre.
 
