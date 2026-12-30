@@ -95,7 +95,7 @@ describe('flashcards in the other screens', () => {
     for (let i = 0; i < 17; i++) answer('Su');
 
     expect(screen.getByRole('heading', { level: 1, name: 'Lot terminé' })).toBeInTheDocument();
-    expect(screen.getByText('22 cartes sues sur 23')).toBeInTheDocument();
+    expect(screen.getByText('En tout : 22 cartes sues sur 23')).toBeInTheDocument();
     expect(screen.getByText('DS de maths')).toBeInTheDocument();
     wait();
     fireEvent.click(screen.getByRole('button', { name: '3 suivantes' }));

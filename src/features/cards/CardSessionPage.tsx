@@ -337,7 +337,7 @@ function CardSession({ scope }: { scope: CardScope | null }) {
             <>
               {/* Named first: this is where the whole DS (or fiche) stands, not the count of this session above. */}
               {scopeTitle && <p className="break-words">{scopeTitle}</p>}
-              <p className="font-semibold text-text">{knownText(countKnown(cards))}</p>
+              <p className="font-semibold text-text">{`En tout : ${knownText(countKnown(cards))}`}</p>
             </>
           )}
         </SessionEnd>
