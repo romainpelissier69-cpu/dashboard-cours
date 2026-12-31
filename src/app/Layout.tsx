@@ -8,6 +8,7 @@ import { PracticeRatingHost } from '../features/mastery/PracticeRatingDialog';
 import { Stagger } from '../ui/Stagger';
 import { AppearanceButton, AppearancePanelHost } from '../ui/Appearance';
 import { Toaster } from '../ui/Toaster';
+import { useOpening } from '../lib/opening';
 import { useAppStore } from '../store/useAppStore';
 import { LogoMark } from './LogoMark';
 import { courseTabs, hasCourseTabs, navFor } from './navigation';
@@ -27,6 +28,8 @@ export function Layout() {
   const mainRef = useRef<HTMLElement>(null);
   const covered = overlay && open;
   const home = pathname === '/';
+  // The page is already in place behind the opening animation, which has to land on its banner.
+  const opening = useOpening((state) => state.phase !== 'done');
 
   // Under the open menu of a tablet, the page can be neither clicked nor reached with the keyboard.
   useEffect(() => {
@@ -68,7 +71,7 @@ export function Layout() {
           {hasCourseTabs(pathname) && <CourseTabs pathname={pathname} tabs={courseTabs({ cycleTracking })} />}
           <UpdateNotice />
           {/* Remounted on each screen: short page transition, then the blocks in cascade. */}
-          <Stagger key={pathname}>
+          <Stagger key={pathname} initial={opening ? 'show' : 'hidden'}>
             <Outlet />
           </Stagger>
         </div>

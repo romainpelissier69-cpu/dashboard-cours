@@ -1,13 +1,10 @@
 // Two choices kept on this device only (V4), like the palette: the first name of the greeting and the opening
 // animation. Their own localStorage keys, never in the store, the exports nor the synchronisation.
 import { create } from 'zustand';
+import { FIRST_NAME_KEY, OPENING_KEY, OPENING_OFF } from './deviceKeys';
 
-/** Absent: never asked. Empty: no name wanted. Moves into the data with M30. */
-export const FIRST_NAME_KEY = 'dashboard-cours:prenom';
-export const OPENING_KEY = 'dashboard-cours:ouverture';
+export { FIRST_NAME_KEY, OPENING_KEY };
 export const FIRST_NAME_MAX = 30;
-
-const OPENING_OFF = 'non';
 
 function read(key: string): string | null {
   try {

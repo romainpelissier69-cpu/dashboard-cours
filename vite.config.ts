@@ -4,16 +4,17 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
 import { chromeColors } from './src/ui/tokens';
+import { openingBootScript } from './src/lib/openingConfig';
 import { DEFAULT_THEME, themeBootScript } from './src/lib/themeConfig';
 
-/** Puts the default `theme-color` and the anti-flash theme script (src/lib/theme.ts) into index.html. */
+/** Puts the default `theme-color` and the two scripts run before the first paint (palette, opening of the app) into index.html. */
 function themeBoot(): Plugin {
   return {
     name: 'theme-boot',
     transformIndexHtml(html) {
       return html
         .replace('%THEME_COLOR%', chromeColors[DEFAULT_THEME])
-        .replace(/<!-- theme-boot:[^>]*-->/, `<script>${themeBootScript()}</script>`);
+        .replace(/<!-- theme-boot:[^>]*-->/, `<script>${themeBootScript()}${openingBootScript()}</script>`);
     },
   };
 }

@@ -8,6 +8,7 @@ import { AutoTimeSection } from '../study/AutoTimeSection';
 import { CycleTrackingSection } from '../tracking/CycleTrackingSection';
 import { AgendaHoursSection } from './AgendaHoursSection';
 import { BackupSection } from './BackupSection';
+import { GreetingSettings } from './GreetingSettings';
 import { PhoneSection } from './PhoneSection';
 import { StorageSection } from './StorageSection';
 import { VersionSection } from './VersionSection';
@@ -28,6 +29,7 @@ export function SettingsPage() {
             Une couleur, puis clair ou sombre. Le changement se voit tout de suite. Ce choix reste sur cet appareil et ne fait pas partie des sauvegardes.
           </p>
           <AppearanceSettings />
+          <GreetingSettings />
         </Card>
         <AccountSection />
         <Suspense fallback={null}>

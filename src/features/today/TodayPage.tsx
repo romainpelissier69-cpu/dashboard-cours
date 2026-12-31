@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { cascadeVariants } from '../../ui/motion';
 import { APP_NAME } from '../../ui/PageHeader';
 import { todayLocal } from '../../lib/dates';
+import { useOpening } from '../../lib/opening';
 import { useAppStore } from '../../store/useAppStore';
 import { sleepDuration, sleepStats } from '../tracking/tracking';
 import { Banner } from './Banner';
@@ -46,6 +47,10 @@ export function TodayPage() {
   const enabled = data.settings.cycleTracking === true;
   const [dialog, setDialog] = useState<DialogName>();
   const close = () => setDialog(undefined);
+  // Behind the opening animation the cards wait, and come one after the other once the banner is in place.
+  const opening = useOpening((state) => state.phase);
+  const [greeted] = useState(opening !== 'done');
+  const cascade = greeted ? { initial: 'hidden', animate: opening === 'done' || opening === 'leave' ? 'show' : 'hidden' } : {};
 
   useEffect(() => {
     document.title = `Aujourd’hui · ${APP_NAME}`;
@@ -56,8 +61,8 @@ export function TodayPage() {
 
   return (
     <div data-page-box className="mx-auto flex max-w-[1440px] flex-col gap-3 sm:gap-4">
-      <Banner now={now} />
-      <motion.div variants={cascadeVariants} className="flex flex-col gap-3 sm:gap-4">
+      <Banner now={now} covered={opening === 'hold' || opening === 'shrink'} />
+      <motion.div variants={cascadeVariants} {...cascade} className="flex flex-col gap-3 sm:gap-4">
         <FillBar items={todayList(data, now)} onDialog={(action) => setDialog(action.dialog)} />
         <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4 lg:grid-cols-[2fr_1fr_1fr] xl:grid-cols-[3fr_1fr_1fr]">
           <HabitsCard className="col-span-2 lg:col-span-1" />

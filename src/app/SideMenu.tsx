@@ -225,7 +225,7 @@ export function SideMenu({ entries, pathname, open, overlay, onToggle, onChoose 
       aria-label="Menu"
       data-open={open}
       data-moved={moved}
-      className={`side-menu sticky top-3 z-30 ml-3 hidden h-[calc(100dvh-24px)] w-[72px] shrink-0 self-start md:block ${open && !overlay ? 'lg:w-[248px]' : ''}`}
+      className={`side-menu opening-fade sticky top-3 z-30 ml-3 hidden h-[calc(100dvh-24px)] w-[72px] shrink-0 self-start md:block ${open && !overlay ? 'lg:w-[248px]' : ''}`}
     >
       {overlay && open && <div className="fixed inset-0 bg-scrim/45" data-testid="menu-veil" onClick={onToggle} aria-hidden="true" />}
       <div className="menu-shadow menu-shadow-closed w-[72px]" aria-hidden="true" />

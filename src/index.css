@@ -238,6 +238,20 @@
   scrollbar-width: thin;
 }
 
+/*
+ * Opening of the app (OpeningGreeting.tsx). `data-opening` is set by the script of index.html: the first paint
+ * already has the background of the greeting, whatever the palette. The menu fades in while the greeting shrinks.
+ */
+html[data-opening='hold'] body {
+  background-image: var(--gradient-hero);
+}
+html[data-opening='hold'] .opening-fade {
+  opacity: 0;
+}
+html[data-opening='shrink'] .opening-fade {
+  transition: opacity 0.6s ease-out 0.5s;
+}
+
 /* Row of course tabs on a phone: it scrolls sideways without a scrollbar. */
 .course-tabs {
   scrollbar-width: none;

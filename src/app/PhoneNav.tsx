@@ -136,7 +136,7 @@ export function BottomBar({ pathname, entries }: { pathname: string; entries: Na
     <>
       <nav
         aria-label="Navigation rapide"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface md:hidden"
+        className="opening-fade fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <ul className="mx-auto flex max-w-lg px-1">
