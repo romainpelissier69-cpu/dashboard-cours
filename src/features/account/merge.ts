@@ -3,9 +3,10 @@
 // question; what changed differently on both sides is a conflict that the user settles. Nothing is
 // ever dropped silently: until a conflict is settled, this browser keeps its version and the account
 // keeps its own.
+import type { CardReview } from '../../lib/schemas';
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { withoutDeadline, withoutTarget } from '../../store/operations';
-import { stableStringify } from '../importer/importFormat';
+import { alignCardSubjects, stableStringify } from '../importer/importFormat';
 
 /** Any item of a collection (or the settings, seen as one item). */
 export type Item = { id: string } & Record<string, unknown>;
@@ -35,6 +36,8 @@ export type Conflict = {
   remote: Item | null;
   /** Fields that differ between the two versions (empty for a deletion). */
   fields: string[];
+  /** Cards that follow the choice when a fiche or a chapter was deleted on one side (P2-M28): each side's own. */
+  cards?: { local: Item[]; remote: Item[] };
 };
 
 export type MergeResult = {
@@ -68,6 +71,15 @@ const LATEST_FIELDS: Partial<Record<MergeScope, readonly string[]>> = {
   chapters: ['lastReviewedAt'],
   teachers: ['updatedAt'],
   studentProfiles: ['updatedAt'],
+};
+
+/**
+ * Fields that only make sense together (P2-M28): one side's pair is taken or kept as a whole. Mixing them could
+ * give an item both a fiche and a chapter, which the format refuses.
+ */
+const PAIRED_FIELDS: Partial<Record<MergeScope, readonly [string, string]>> = {
+  cards: ['ficheId', 'chapterId'],
+  studySessions: ['ficheId', 'chapterId'],
 };
 
 /** Describes this browser only: never compared, never a conflict (the local value is kept). */
@@ -121,6 +133,56 @@ function latest(local: unknown, remote: unknown): unknown {
   return local >= remote ? local : remote;
 }
 
+/**
+ * The learning state of a card (P2-M28) is taken as a whole, never field by field, and is never a question: the
+ * latest answer, then the most answers, then the least known. The last two comparisons only make the result
+ * the same whichever device merges.
+ */
+export function latestReview(a: CardReview | undefined, b: CardReview | undefined): CardReview | undefined {
+  if (!a || !b) return a ?? b;
+  if (a.lastOn !== b.lastOn) return a.lastOn > b.lastOn ? a : b;
+  if (a.count !== b.count) return a.count > b.count ? a : b;
+  if (a.step !== b.step) return a.step < b.step ? a : b;
+  if (a.dueOn !== b.dueOn) return a.dueOn < b.dueOn ? a : b;
+  return a.lapses >= b.lapses ? a : b;
+}
+
+/**
+ * Minutes counted by themselves (P2-M28), changed on both sides: only one device extends such a session, so a
+ * lower value is a correction made by hand elsewhere, and wins. Merging twice gives the same result.
+ */
+function mergeAutoMinutes(base: unknown, local: unknown, remote: unknown): unknown {
+  const b = typeof base === 'number' ? base : 0;
+  const l = Number(local);
+  const r = Number(remote);
+  if (l < b || r < b) return Math.min(l, r);
+  return Math.max(l, r);
+}
+
+/** What a card goes with (`scope/id`, like a conflict): its fiche, else its chapter, else its subject. */
+function cardOwner(card: Item): string {
+  if (typeof card.ficheId === 'string') return `fiches/${card.ficheId}`;
+  if (typeof card.chapterId === 'string') return `chapters/${card.chapterId}`;
+  return `subjects/${String(card.subjectId)}`;
+}
+
+/** Same question, answer and origin: an answer given, a card set aside or a fiche moved to another subject do not count. */
+function sameCardText(a: Item, b: Item): boolean {
+  const text = (card: Item) => [card.front, card.back, card.ficheId ?? null, card.chapterId ?? null];
+  return same(text(a), text(b));
+}
+
+/** Owners to which cards were added, or whose cards were rewritten, on one side since the base. */
+function ownersWithNewCards(base: AppData | null, side: AppData): Set<string> {
+  const before = byId(base ? itemsOf(base, 'cards') : []);
+  const owners = new Set<string>();
+  for (const card of itemsOf(side, 'cards')) {
+    const old = before.get(card.id);
+    if (!old || !sameCardText(card, old)) owners.add(cardOwner(card));
+  }
+  return owners;
+}
+
 type FieldMerge = { local: Item; remote: Item; fields: string[] };
 
 /** Field by field: what one side changed is taken; the same field changed differently is a conflict. */
@@ -129,7 +191,16 @@ function mergeFields(scope: MergeScope, base: Item | null, local: Item, remote: 
   const outLocal: Record<string, unknown> = {};
   const outRemote: Record<string, unknown> = {};
   const fields: string[] = [];
+  const pair = PAIRED_FIELDS[scope];
+  if (pair) {
+    const of = (item: Item | null) => Object.fromEntries(pair.filter((key) => item?.[key] !== undefined).map((key) => [key, item![key]]));
+    const taken = same(of(local), of(remote)) || (base && same(of(remote), of(base))) ? of(local) : base && same(of(local), of(base)) ? of(remote) : null;
+    Object.assign(outLocal, taken ?? of(local));
+    Object.assign(outRemote, taken ?? of(remote));
+    if (!taken) fields.push(...pair.filter((key) => !same(local[key], remote[key]) && (local[key] !== undefined || remote[key] !== undefined)));
+  }
   for (const key of [...keys].sort()) {
+    if (pair?.includes(key)) continue;
     const b = base?.[key];
     const l = local[key];
     const r = remote[key];
@@ -142,6 +213,11 @@ function mergeFields(scope: MergeScope, base: Item | null, local: Item, remote: 
     else if (SET_FIELDS[scope]?.includes(key)) both = mergeSet(b, l, r);
     else if (LATEST_FIELDS[scope]?.includes(key)) both = latest(l, r);
     else if (scope === 'revisionTasks') both = key === 'done' ? l === true || r === true : l;
+    // Cards (P2-M28): only a text rewritten on both sides is a question. The subject follows the fiche (`repairReferences`).
+    else if (scope === 'cards' && key === 'review') both = latestReview(l as CardReview | undefined, r as CardReview | undefined);
+    else if (scope === 'cards' && key === 'suspended') both = l === true || r === true ? true : undefined;
+    else if (scope === 'cards' && key === 'subjectId') both = l;
+    else if (scope === 'studySessions' && key === 'durationMin' && local.auto === true && remote.auto === true) both = mergeAutoMinutes(b, l, r);
     else conflict = true;
     if (conflict) {
       fields.push(key);
@@ -157,6 +233,11 @@ function mergeFields(scope: MergeScope, base: Item | null, local: Item, remote: 
 
 type ItemMerge = { local: Item | null; remote: Item | null; conflict: Conflict | null };
 
+/** Deleted on one side, changed on the other: each side keeps its own until the user's choice. */
+function deletionConflict(scope: MergeScope, id: string, l: Item | null, r: Item | null): ItemMerge {
+  return { local: l, remote: r, conflict: { key: `${scope}/${id}`, scope, id, reason: l ? 'deleted-there' : 'deleted-here', local: l, remote: r, fields: [] } };
+}
+
 function mergeItem(scope: MergeScope, id: string, hasBase: boolean, b: Item | null, l: Item | null, r: Item | null): ItemMerge {
   const agreed = (item: Item | null): ItemMerge => ({ local: item, remote: item, conflict: null });
   if (sameItem(scope, l, r)) return agreed(l);
@@ -171,8 +252,12 @@ function mergeItem(scope: MergeScope, id: string, hasBase: boolean, b: Item | nu
   // Present on one side only and unknown to the base: added there, kept.
   if (!hasBase || !b) return agreed(l ?? r);
   // Deleted on one side, changed on the other. Planner sessions are derived data: the changed one is kept.
-  if (scope === 'revisionTasks') return agreed(l ?? r);
-  return { local: l, remote: r, conflict: { key, scope, id, reason: l ? 'deleted-there' : 'deleted-here', local: l, remote: r, fields: [] } };
+  const changed = (l ?? r)!;
+  if (scope === 'revisionTasks') return agreed(changed);
+  // A card only answered elsewhere, or time counted by itself there, is not worth a question: the deletion stands.
+  if (scope === 'cards' && sameCardText(changed, b)) return agreed(null);
+  if (scope === 'studySessions' && changed.auto === true) return agreed(null);
+  return deletionConflict(scope, id, l, r);
 }
 
 function byId(items: readonly Item[]): Map<string, Item> {
@@ -199,13 +284,22 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   const next = { ...data } as AppData;
   const subjectIds = new Set(next.subjects.map((s) => s.id));
   const restored: Item[] = [];
+  // A card goes with its fiche, or with its chapter (P2-M28), and has the same subject.
+  const owners = new Set([...next.fiches.map((f) => `fiches/${f.id}`), ...next.chapters.map((c) => `chapters/${c.id}`)]);
+  next.cards = alignCardSubjects(
+    next.cards.filter((c) => (c.ficheId === undefined && c.chapterId === undefined) || owners.has(cardOwner(c))),
+    next.fiches,
+    next.chapters,
+  );
   // A subject deleted on one side and still used on the other (e.g. a fiche added meanwhile) is kept.
   const needed = [
     ...next.teachers,
     ...next.chapters,
     ...next.fiches,
+    ...next.cards,
     ...next.deadlines,
-    ...next.studySessions,
+    // A subject deleted elsewhere does not come back for a few minutes counted by themselves (P2-M28).
+    ...next.studySessions.filter((session) => !session.auto),
     ...next.studentProfiles,
     ...next.copies,
     ...next.grades,
@@ -221,6 +315,7 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   next.teachers = next.teachers.filter((t) => subjectIds.has(t.subjectId));
   next.chapters = next.chapters.filter((c) => subjectIds.has(c.subjectId));
   next.fiches = next.fiches.filter((f) => subjectIds.has(f.subjectId));
+  next.cards = next.cards.filter((c) => subjectIds.has(c.subjectId));
   next.deadlines = next.deadlines.filter((d) => subjectIds.has(d.subjectId));
   next.studySessions = next.studySessions.filter((session) => subjectIds.has(session.subjectId));
   next.studentProfiles = next.studentProfiles.filter((p) => subjectIds.has(p.subjectId));
@@ -304,7 +399,10 @@ export function mergeData(base: AppData | null, local: AppData, remote: AppData)
   const merged = { ...local } as AppData;
   const upload = { ...remote } as AppData;
   const conflicts: Conflict[] = [];
+  const held: string[] = [];
+  const newCards = { local: ownersWithNewCards(base, local), remote: ownersWithNewCards(base, remote) };
 
+  // Cards come after the subjects, chapters and fiches in COLLECTION_KEYS: what they go with is settled first.
   for (const key of COLLECTION_KEYS) {
     const b = byId(base ? itemsOf(base, key) : []);
     const l = byId(itemsOf(local, key));
@@ -313,10 +411,26 @@ export function mergeData(base: AppData | null, local: AppData, remote: AppData)
     const ids = [...l.keys(), ...[...r.keys()].filter((id) => !l.has(id))];
     const outLocal: Item[] = [];
     const outRemote: Item[] = [];
+    const waiting = new Map(key === 'cards' ? conflicts.filter((c) => c.reason !== 'both-changed').map((c) => [c.key, c]) : []);
     for (const id of ids) {
       const li = l.get(id) ?? null;
       const ri = r.get(id) ?? null;
-      const result = mergeItem(key, id, hasBase, b.get(id) ?? null, li, ri);
+      const owner = waiting.size ? (waiting.get(cardOwner((li ?? ri)!)) ?? waiting.get(cardOwner((ri ?? li)!))) : undefined;
+      if (owner) {
+        // Its fiche was deleted on one side and waits for the user's choice: the card waits with it.
+        owner.cards ??= { local: [], remote: [] };
+        if (li) owner.cards.local.push(li);
+        if (ri) owner.cards.remote.push(ri);
+        if (li) outLocal.push(li);
+        if (ri) outRemote.push(ri);
+        held.push(`cards/${id}`);
+        continue;
+      }
+      let result = mergeItem(key, id, hasBase, b.get(id) ?? null, li, ri);
+      // A fiche deleted here while cards were written for it elsewhere: a question, not a silent loss (P2-M28).
+      if ((key === 'fiches' || key === 'chapters') && b.has(id) && !result.conflict && (li === null) !== (ri === null)) {
+        if ((li ? newCards.local : newCards.remote).has(`${key}/${id}`)) result = deletionConflict(key, id, li, ri);
+      }
       if (result.local) outLocal.push(result.local);
       if (result.remote) outRemote.push(result.remote);
       if (result.conflict) conflicts.push(result.conflict);
@@ -351,7 +465,7 @@ export function mergeData(base: AppData | null, local: AppData, remote: AppData)
   if (repairedLocal.restored.length) repairedLocal.data.subjects = inOrder(repairedLocal.data.subjects);
   if (repairedUpload.restored.length) repairedUpload.data.subjects = inOrder(repairedUpload.data.subjects);
   const notices: string[] = [];
-  const held = conflicts.map((c) => c.key);
+  held.push(...conflicts.map((c) => c.key));
   const uploaded = new Set(repairedUpload.restored.map((s) => s.id));
   for (const subject of repairedLocal.restored) {
     notices.push(`Matière « ${String(subject.name)} » gardée : des éléments de cette matière ont été ajoutés ou modifiés ailleurs.`);
@@ -363,6 +477,10 @@ export function mergeData(base: AppData | null, local: AppData, remote: AppData)
       notices.push(`Matière « ${String(subject.name)} » gardée : des éléments de cette matière ont été ajoutés ou modifiés ailleurs.`);
     }
   }
+  // Time counted by itself on a subject deleted here but kept on the account by a conflict (P2-M28): it waits there,
+  // instead of being taken for a deletion at the next synchronisation.
+  const sessionsHere = new Set(repairedLocal.data.studySessions.map((s) => s.id));
+  for (const session of repairedUpload.data.studySessions) if (session.auto && !sessionsHere.has(session.id)) held.push(`studySessions/${session.id}`);
   return {
     merged: repairedLocal.data,
     upload: repairedUpload.data,
@@ -432,6 +550,25 @@ export function nextBase(previous: AppData | null, server: AppData, held: readon
   return result;
 }
 
+/** An item with some fields of another version of it (a field that version does not have goes). */
+function withFields(item: Item, version: Item, fields: readonly string[]): Item {
+  const next = { ...item };
+  for (const field of fields) {
+    if (version[field] === undefined) delete next[field];
+    else next[field] = version[field];
+  }
+  return next;
+}
+
+/** The data with the account's cards for the fiche (or chapter) of a deletion conflict (P2-M28). */
+function withCardsOf(data: AppData, conflict: Conflict): AppData {
+  if (!conflict.cards) return data;
+  const theirs = conflict.cards.remote;
+  const replaced = new Set(theirs.map((card) => card.id));
+  const others = itemsOf(data, 'cards').filter((card) => cardOwner(card) !== conflict.key && !replaced.has(card.id));
+  return { ...data, cards: [...others, ...theirs] as unknown as AppData['cards'] };
+}
+
 export type ConflictChoice = 'local' | 'remote' | 'both';
 
 /** « Garder les deux » makes a copy: only for items that hold a text of their own. */
@@ -442,7 +579,8 @@ export function canKeepBoth(conflict: Conflict): boolean {
 /**
  * Settles a conflict. The chosen version goes into this browser's data; the base takes the account's
  * version, so the next synchronisation sends the choice without asking again. Keeping this browser's
- * version leaves its data as it is now (a change made since the conflict appeared is kept).
+ * version leaves its data as it is now (a change made since the conflict appeared is kept). The cards of a
+ * fiche deleted on one side follow the choice; a card only takes the fields in conflict, never an older state.
  */
 export function resolveConflict(
   local: AppData,
@@ -451,8 +589,12 @@ export function resolveConflict(
   choice: ConflictChoice,
   makeId: (label: string) => string,
 ): { local: AppData; base: AppData } {
-  const nextBaseData = withItem(base, conflict.scope, conflict.id, conflict.remote);
-  if (choice === 'remote') return { local: withItem(local, conflict.scope, conflict.id, conflict.remote), base: nextBaseData };
+  const nextBaseData = withCardsOf(withItem(base, conflict.scope, conflict.id, conflict.remote), conflict);
+  if (choice === 'remote') {
+    const here = conflict.scope === 'cards' && conflict.remote ? findItem(local, 'cards', conflict.id) : null;
+    const taken = here ? withFields(here, conflict.remote!, conflict.fields) : conflict.remote;
+    return { local: withCardsOf(withItem(local, conflict.scope, conflict.id, taken), conflict), base: nextBaseData };
+  }
   let nextLocal = local;
   if (choice === 'both' && canKeepBoth(conflict) && conflict.remote) {
     const title = `${String(conflict.remote.title)} (autre appareil)`;
@@ -462,12 +604,16 @@ export function resolveConflict(
   return { local: nextLocal, base: nextBaseData };
 }
 
-/** Items present on the account that `upload` would delete (a large number asks for a confirmation). */
+/**
+ * Items present on the account that `upload` would delete (a large number asks for a confirmation). The cards of a
+ * deleted fiche are not counted (P2-M28): deleting one fiche stays one deletion.
+ */
 export function countDeletions(remote: AppData, upload: AppData): number {
   let count = 0;
+  const owners = new Set((['subjects', 'chapters', 'fiches'] as const).flatMap((key) => itemsOf(upload, key).map((item) => `${key}/${item.id}`)));
   for (const key of COLLECTION_KEYS) {
     const kept = new Set(itemsOf(upload, key).map((item) => item.id));
-    count += itemsOf(remote, key).filter((item) => !kept.has(item.id)).length;
+    count += itemsOf(remote, key).filter((item) => !kept.has(item.id) && (key !== 'cards' || owners.has(cardOwner(item)))).length;
   }
   return count;
 }

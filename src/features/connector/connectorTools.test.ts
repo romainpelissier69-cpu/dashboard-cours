@@ -6,10 +6,11 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { addUser, asUser, createPgliteConnectorStore, createPgliteFiles, createSupabaseLikeDb } from '../../test/pgliteSupabase';
-import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeGrade, makeScreenTime, makeSleepLog, makeSubject } from '../../test/fixtures';
+import { makeCard, makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeGrade, makeScreenTime, makeSleepLog, makeSubject } from '../../test/fixtures';
 import { toCloudData } from '../account/cloudSync';
 import { SCHEMA_VERSION } from '../../store/migrations';
 import type { AppData } from '../../store/data';
+import { LIST_LIMIT } from './connectorData';
 import { callTool, StoreError, TOOLS, type ConnectorStore, type ToolResult } from './connectorTools';
 
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -232,6 +233,108 @@ describe('Claude connector tools (P2-M24)', () => {
     expect(review).toContain('- fiche japon : Japon (Histoire)');
     expect(review).toContain('déjà écrit (id journal-2026-12-02) : « Journée calme, DS rendu. »');
     expect(review).toContain('Temps chronométré aujourd’hui : 40 min (1 session)');
+  });
+
+  it('reads the flashcards: one line each, after their fiche, or one card without its progress (P2-M28)', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    const seen = { step: 3, dueOn: '2026-12-10', lastOn: '2026-11-26', count: 6, lapses: 2 };
+    const cards = [
+      makeCard({ id: 'carte-japon-10', ficheId: 'japon', front: 'Monnaie ?', back: 'Le yen.', suspended: true }),
+      makeCard({ id: 'carte-japon-2', ficheId: 'japon', front: 'Capitale du Japon ?', back: 'Tokyo,\nsur Honshu.', review: seen }),
+      makeCard({ id: 'carte-asie-1', ficheId: undefined, chapterId: 'ch-asie', front: 'Plus grand pays d’Asie ?', back: 'La Chine.' }),
+      ...Array.from({ length: LIST_LIMIT }, (_, i) => makeCard({ id: `carte-maths-${i}`, subjectId: 'maths', ficheId: 'limites', front: `Question ${i} ?` })),
+    ];
+    await saveAs(A, { ...dataA, fiches: [...dataA.fiches, makeFiche({ id: 'limites', subjectId: 'maths', title: 'Limites' })], cards }, 1);
+
+    expect(textOf(await callTool('list_items', { collection: 'cards', subject_id: 'histoire' }, store, NOW)).split('\n')).toEqual([
+      '- carte-asie-1 : Plus grand pays d’Asie ? → La Chine. (Histoire, chapitre ch-asie, jamais vue)',
+      '- carte-japon-2 : Capitale du Japon ? → Tokyo, sur Honshu. (Histoire, fiche japon, étape 3 sur 6, ratée 2 fois)',
+      '- carte-japon-10 : Monnaie ? → Le yen. (Histoire, fiche japon, mise de côté)',
+    ]);
+    const all = textOf(await callTool('list_items', { collection: 'cards' }, store, NOW)).split('\n');
+    expect(all).toHaveLength(LIST_LIMIT + 1);
+    expect(all[LIST_LIMIT]).toBe('… et 3 autres : précise une matière (subject_id), ou lis une fiche avec get_item : ses cartes y sont toutes.');
+    expect(textOf(await callTool('list_items', { collection: 'fiches' }, store, NOW))).toContain('- limites : Limites (Maths, cours du 2026-11-17, à revoir, 200 cartes)');
+
+    const fiche = textOf(await callTool('get_item', { collection: 'fiches', id: 'japon' }, store, NOW));
+    const [json, ...rest] = fiche.split('\n\nCartes de cette fiche (2), à ne pas réécrire en double ni renuméroter :\n');
+    expect(JSON.parse(json!)).toEqual({ fiches: [dataA.fiches[0]] });
+    expect(rest.join('')).toBe(
+      '- carte-japon-2 : Capitale du Japon ? → Tokyo, sur Honshu. (étape 3 sur 6, ratée 2 fois)\n- carte-japon-10 : Monnaie ? → Le yen. (mise de côté)\n\n' +
+        'Statut dans l’app : maîtrisée. Il suit les cartes : le champ "status" ne se change plus.',
+    );
+    expect(textOf(await callTool('get_item', { collection: 'chapters', id: 'ch-asie' }, store, NOW))).toContain('Cartes de ce chapitre, sans fiche (1)');
+
+    const card = textOf(await callTool('get_item', { collection: 'cards', id: 'carte-japon-2' }, store, NOW));
+    const [cardJson, state] = card.split('\n\n');
+    expect(JSON.parse(cardJson!)).toEqual({ cards: [{ id: 'carte-japon-2', subjectId: 'histoire', ficheId: 'japon', front: 'Capitale du Japon ?', back: 'Tokyo,\nsur Honshu.' }] });
+    expect(state).toBe('Avancement (il ne change que dans l’app) : étape 3 sur 6, ratée 2 fois.');
+
+    // Hundreds of cards, and the context stays short.
+    const context = textOf(await callTool('get_context', {}, store, NOW));
+    expect(context).toContain(', 200 cartes)');
+    expect(context).not.toContain('Capitale du Japon');
+    expect(context).not.toContain('carte-');
+    expect(textOf(await callTool('get_activity_report', {}, store, NOW))).toContain('- flashcards : 1 carte vue, dont 1 sue (100 %)');
+  });
+
+  it('writes flashcards but never their progress, and rewriting one keeps where Romain stands (P2-M28, criterion 6)', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    const review = { step: 4, dueOn: '2026-12-28', lastOn: '2026-11-28', count: 7, lapses: 1 };
+    const known = makeCard({ id: 'carte-japon-01', ficheId: 'japon', review, suspended: true });
+    await saveAs(A, { ...dataA, cards: [known] }, 1);
+
+    const result = await callTool(
+      'write_items',
+      {
+        data: {
+          cards: [
+            { id: 'carte-japon-01', subjectId: 'histoire', ficheId: 'japon', front: 'Capitale du Japon ?', back: 'Tokyo.' },
+            { id: 'carte-japon-02', subjectId: 'histoire', ficheId: 'japon', front: 'Monnaie du Japon ?', back: 'Le yen.', review: { step: 6, n: 'importe quoi' }, suspended: true },
+          ],
+        },
+      },
+      store,
+      NOW,
+    );
+    expect(result.isError).toBeUndefined();
+    expect(textOf(result).split('\n')).toEqual([
+      'Enregistré : 1 carte ajoutée, 1 carte mise à jour.',
+      '- carte ajoutée : carte-japon-02 « Monnaie du Japon ? »',
+      '- carte mise à jour : carte-japon-01 « Capitale du Japon ? »',
+      'Attention : avancement ignoré pour 1 carte (« review », « suspended ») : il ne change que dans l’app, quand Romain répond.',
+      'L’app le recevra à sa prochaine synchronisation (quelques secondes si elle est ouverte).',
+    ]);
+    expect((await docOf(A))!.data.cards).toEqual([
+      { ...known, front: 'Capitale du Japon ?', back: 'Tokyo.' },
+      { id: 'carte-japon-02', subjectId: 'histoire', ficheId: 'japon', front: 'Monnaie du Japon ?', back: 'Le yen.' },
+    ]);
+
+    // Only the progress sent: nothing to save, and Claude is told.
+    const same = await callTool('write_items', { data: { cards: [{ id: 'carte-japon-02', subjectId: 'histoire', ficheId: 'japon', front: 'Monnaie du Japon ?', back: 'Le yen.', review }] } }, store, NOW);
+    expect(textOf(same)).toMatch(/^Rien à enregistrer : les données du compte sont déjà ainsi\.\nAttention : avancement ignoré pour 1 carte/);
+    expect((await docOf(A))!.revision).toBe(3);
+
+    // Nothing is deleted, and a card needs its fiche.
+    expect(textOf(await callTool('write_items', { data: { cards: [] } }, store, NOW))).toContain('Rien à enregistrer');
+    const orphan = await callTool('write_items', { data: { cards: [makeCard({ id: 'x', ficheId: 'inconnue' })] } }, store, NOW);
+    expect(textOf(orphan)).toContain('Lien cassé');
+    const lost = await callTool('write_items', { data: { cards: [makeCard({ id: 'y', ficheId: undefined })] } }, store, NOW);
+    expect(textOf(lost)).toContain('donne sa fiche (ficheId) ou son chapitre (chapterId)');
+    expect((await docOf(A))!.data.cards).toHaveLength(2);
+  });
+
+  it('leaves the status of a fiche to its flashcards, once it has some (P2-M28)', async () => {
+    const store = createPgliteConnectorStore(db, A);
+    const fiche = { ...dataA.fiches[0]!, status: 'moyen', reviewedOn: ['2026-12-02'] };
+    const before = await callTool('write_items', { data: { fiches: [fiche] }, progress: true, dry_run: true }, store, NOW);
+    expect(textOf(before)).not.toContain('Attention');
+    await saveAs(A, { ...dataA, cards: [makeCard({ id: 'carte-japon-01', ficheId: 'japon' })] }, 1);
+    const result = await callTool('write_items', { data: { fiches: [fiche] }, progress: true }, store, NOW);
+    expect(textOf(result)).toContain('Attention : statut de la fiche « Japon » ignoré : il est calculé par ses cartes.');
+    const saved = (await docOf(A))!.data.fiches[0]!;
+    expect(saved.status).toBe('maitrise');
+    expect(saved.reviewedOn).toEqual(['2026-12-01', '2026-12-02']);
   });
 
   it('shows a dry run without saving it', async () => {

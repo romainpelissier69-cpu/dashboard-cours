@@ -106,8 +106,10 @@ export function ImportPreviewCard({ preview, payload, keepProgress, onKeepProgre
           <span>
             Garder mes statuts de révision actuels
             <span className="block text-xs text-muted">
-              {preview.progressConflicts} fiche{preview.progressConflicts > 1 ? 's ont' : ' a'} un statut ou une date de révision
-              différents dans le bloc importé.
+              {preview.progressConflicts > 1
+                ? `${preview.progressConflicts} éléments (fiches, chapitres ou cartes) ont un avancement différent`
+                : '1 élément (fiche, chapitre ou carte) a un avancement différent'}{' '}
+              dans le bloc importé.
             </span>
           </span>
         </label>

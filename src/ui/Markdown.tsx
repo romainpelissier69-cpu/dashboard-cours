@@ -122,6 +122,8 @@ const SIZE_CLASSES = {
   normal: 'text-[0.9375rem]',
   /** Full-screen reading (P2-M21): a little larger, for long courses. */
   large: 'text-base leading-relaxed md:text-[1.0625rem]',
+  /** A flashcard (P2-M28): read at arm's length, a few lines at most. */
+  card: 'text-xl font-medium leading-relaxed md:text-2xl',
 };
 
 /** Renders Markdown as React elements only (no raw HTML). */

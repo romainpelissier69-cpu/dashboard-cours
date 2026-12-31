@@ -93,6 +93,50 @@ export const ficheSchema = z.strictObject({
   chapterId: idSchema.optional(),
 });
 
+/** Longest question and answer of a card (P2-M28): one idea, read in a few seconds on a phone. */
+export const MAX_CARD_FRONT = 600;
+export const MAX_CARD_BACK = 1500;
+/** Last step of the spacing scale (« acquise », see src/features/cards/spacing.ts). */
+export const MAX_CARD_STEP = 6;
+
+/** Never trimmed: a formula broken by a single backslash can start with a form feed, which must stay detectable. */
+const cardText = (empty: string, tooLong: string, max: number) => z.string().max(max, tooLong).refine((text) => text.trim() !== '', empty);
+
+const countSchema = z.number().int('Nombre entier attendu').min(0, 'Pas de nombre négatif').max(100_000);
+
+/** Learning state of a card (P2-M28): one object, always written and merged as a whole. */
+export const cardReviewSchema = z.strictObject({
+  /** Step on the fixed spacing scale, 0 to 6. */
+  step: z.number().int('Nombre entier attendu').min(0).max(MAX_CARD_STEP),
+  /** Next day the card is due, and last day it was answered. */
+  dueOn: dateSchema,
+  lastOn: dateSchema,
+  /** Days with an answer, and how many of them were « Pas su ». */
+  count: countSchema,
+  lapses: countSchema,
+});
+
+/** A flashcard (P2-M28): written by Claude from a fiche, or by hand. */
+export const cardSchema = z
+  .strictObject({
+    id: idSchema,
+    subjectId: idSchema,
+    /** Where it comes from: a fiche (the card then belongs to the fiche's chapter), or a chapter alone. */
+    ficheId: idSchema.optional(),
+    chapterId: idSchema.optional(),
+    /** Short Markdown, with formulas. */
+    front: cardText('La question est vide', `Question trop longue (${MAX_CARD_FRONT} caractères au plus)`, MAX_CARD_FRONT),
+    back: cardText('La réponse est vide', `Réponse trop longue (${MAX_CARD_BACK} caractères au plus)`, MAX_CARD_BACK),
+    /** Set aside by the student: never proposed. */
+    suspended: z.boolean().optional(),
+    /** Absent = never seen. */
+    review: cardReviewSchema.optional(),
+  })
+  .refine((c) => c.ficheId === undefined || c.chapterId === undefined, {
+    message: 'Une carte de fiche prend le chapitre de sa fiche : ne donne pas chapterId avec ficheId',
+    path: ['chapterId'],
+  });
+
 /** `evaluation` (P2-M20): a small test in class (QCM, test out of 10). It is not counted as a DS (`EXAM_TYPES`). */
 export const DEADLINE_TYPES = ['DS', 'composition', 'bac_blanc', 'evaluation', 'oral', 'autre'] as const;
 export const deadlineTypeSchema = z.enum(DEADLINE_TYPES);
@@ -282,7 +326,8 @@ export const journalEntrySchema = z.strictObject({
   text: z.string().max(20000, 'Texte trop long'),
 });
 
-export const STUDY_TYPES = ['cours', 'exercices', 'fiche', 'entrainement'] as const;
+/** `cartes` (P2-M28): time spent on flashcards. */
+export const STUDY_TYPES = ['cours', 'exercices', 'fiche', 'entrainement', 'cartes'] as const;
 export const studyTypeSchema = z.enum(STUDY_TYPES);
 
 /**
@@ -301,6 +346,8 @@ export const studySessionSchema = z
     ficheId: idSchema.optional(),
     chapterId: idSchema.optional(),
     type: studyTypeSchema,
+    /** Time counted by itself while reading or answering cards (P2-M28), never by the timer. */
+    auto: z.boolean().optional(),
     /** Level 0 to 4 of a practice exam (P2-M19), only for the type `entrainement`. */
     level: levelSchema.optional(),
     /** Free note about a practice exam (form, content), only for the type `entrainement`. */
@@ -469,6 +516,8 @@ export type TeacherProfile = z.infer<typeof teacherProfileSchema>;
 export type FicheStatus = z.infer<typeof ficheStatusSchema>;
 export type Fiche = z.infer<typeof ficheSchema>;
 export type Chapter = z.infer<typeof chapterSchema>;
+export type CardReview = z.infer<typeof cardReviewSchema>;
+export type Flashcard = z.infer<typeof cardSchema>;
 export type DeadlineType = z.infer<typeof deadlineTypeSchema>;
 export type Weight = z.infer<typeof weightSchema>;
 export type Deadline = z.infer<typeof deadlineSchema>;

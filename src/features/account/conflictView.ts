@@ -10,6 +10,7 @@ const SCOPE_LABELS: Record<MergeScope, string> = {
   teachers: 'Profil de prof',
   chapters: 'Chapitre',
   fiches: 'Fiche',
+  cards: 'Carte',
   deadlines: 'Échéance',
   busySlots: 'Créneau fixe',
   manualBlocks: 'Indisponibilité',
@@ -94,12 +95,16 @@ const FIELD_LABELS: Record<string, string> = {
   quality: 'Qualité',
   minutes: 'Temps d’écran (min)',
   topApp: 'Appli la plus utilisée',
+  front: 'Question',
+  back: 'Réponse',
+  suspended: 'Mise de côté',
+  ficheId: 'Fiche',
 };
 
 const STATUS_LABELS: Record<string, string> = { a_revoir: 'À revoir', moyen: 'Moyen', maitrise: 'Maîtrisé' };
 
 /** Fields shown for a deleted-or-kept item, in this order, when present. */
-const SUMMARY_FIELDS = ['name', 'title', 'label', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'grade', 'coef', 'bedtime', 'wakeTime', 'quality', 'minutes', 'topApp', 'files', 'contentMd', 'analysisMd', 'notesMd', 'text', 'notes'];
+const SUMMARY_FIELDS = ['name', 'title', 'label', 'front', 'back', 'suspended', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'grade', 'coef', 'bedtime', 'wakeTime', 'quality', 'minutes', 'topApp', 'files', 'contentMd', 'analysisMd', 'notesMd', 'text', 'notes'];
 
 /** Fields shown for a study session: never its start time. */
 const SESSION_SUMMARY_FIELDS = ['date', 'durationMin', 'type', 'level', 'note'];
@@ -128,13 +133,18 @@ export function conflictSubjectKind(conflict: Conflict, subjects: readonly { id:
 export function conflictTitle(conflict: Conflict): string {
   if (conflict.scope === 'settings') return SCOPE_LABELS.settings;
   const item = conflict.local ?? conflict.remote;
-  const name = item?.title ?? item?.name ?? item?.label ?? (['journal', 'studySessions', 'grades', 'sleepLogs', 'screenTimeLogs'].includes(conflict.scope) ? item?.date : undefined);
-  return typeof name === 'string' && name ? `${SCOPE_LABELS[conflict.scope]} « ${name} »` : SCOPE_LABELS[conflict.scope];
+  const name = item?.title ?? item?.name ?? item?.label ?? item?.front ?? (['journal', 'studySessions', 'grades', 'sleepLogs', 'screenTimeLogs'].includes(conflict.scope) ? item?.date : undefined);
+  if (typeof name !== 'string' || !name) return SCOPE_LABELS[conflict.scope];
+  // The question of a card can be long.
+  return `${SCOPE_LABELS[conflict.scope]} « ${conflict.scope === 'cards' && name.length > 60 ? `${name.slice(0, 59)}…` : name} »`;
 }
 
 export function conflictReason(conflict: Conflict): string {
-  if (conflict.reason === 'deleted-here') return 'Supprimé dans ce navigateur, modifié sur un autre appareil.';
-  if (conflict.reason === 'deleted-there') return 'Supprimé sur un autre appareil, modifié dans ce navigateur.';
+  // The cards of a fiche deleted on one side only (P2-M28) go or stay with it.
+  const count = conflict.cards ? conflict.cards.local.length || conflict.cards.remote.length : 0;
+  const cards = count ? ` ${count > 1 ? `Ses ${count} cartes suivent` : 'Sa carte suit'} ton choix.` : '';
+  if (conflict.reason === 'deleted-here') return `Supprimé dans ce navigateur, modifié sur un autre appareil.${cards}`;
+  if (conflict.reason === 'deleted-there') return `Supprimé sur un autre appareil, modifié dans ce navigateur.${cards}`;
   return conflict.fields.length > 1
     ? 'Modifié des deux côtés, différemment.'
     : `${fieldLabel(conflict.fields[0] ?? '', conflict.scope)} modifié des deux côtés, différemment.`;

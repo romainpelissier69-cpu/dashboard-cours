@@ -6,6 +6,7 @@ import {
   type Copy,
   type Deadline,
   type Fiche,
+  type Flashcard,
   type GradeEntry,
   type Holiday,
   type JournalEntry,
@@ -33,6 +34,8 @@ export type AppData = {
   /** Chapters (complete courses), since V2.1. */
   chapters: Chapter[];
   fiches: Fiche[];
+  /** Flashcards with their learning state (P2-M28). */
+  cards: Flashcard[];
   deadlines: Deadline[];
   busySlots: BusySlot[];
   manualBlocks: ManualBlock[];
@@ -61,6 +64,7 @@ export const COLLECTION_KEYS = [
   'teachers',
   'chapters',
   'fiches',
+  'cards',
   'deadlines',
   'busySlots',
   'manualBlocks',
@@ -88,6 +92,7 @@ export function createEmptyData(): AppData {
     teachers: [],
     chapters: [],
     fiches: [],
+    cards: [],
     deadlines: [],
     busySlots: [],
     manualBlocks: [],

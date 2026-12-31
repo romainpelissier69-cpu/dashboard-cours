@@ -76,14 +76,15 @@ export const TOOLS: ToolDefinition[] = [
     'get_context',
     'Lire le contexte',
     'Contexte du Dashboard Cours de Romain (élève de Terminale) : matières, profils de profs, « Mon profil », chapitres avec leur niveau (0 à 4), ' +
-      'fiches récentes, échéances à venir, copies récentes, avec leurs identifiants (id). À lire en premier dans chaque conversation : ' +
+      'fiches récentes avec leur nombre de cartes, échéances à venir, copies récentes, avec leurs identifiants (id). À lire en premier dans chaque conversation : ' +
       'réutilise exactement ces id pour lire ou modifier un élément.',
   ),
   readOnly(
     'get_activity_report',
     'Lire le bilan d’activité',
-    'Bilan d’activité de la carte « Demander conseil à Claude » : fiches et chapitres cochés sur 14 jours, programme des 2 prochains DS, ' +
-      'chapitres jamais revus, préparation des prochaines échéances, derniers entraînements, temps chronométré et derniers bilans du soir.',
+    'Bilan d’activité de la carte « Demander conseil à Claude » : fiches et chapitres cochés sur 14 jours, flashcards vues et réussite, ' +
+      'fiches aux cartes les plus ratées, programme des 2 prochains DS, chapitres jamais revus, préparation des prochaines échéances, ' +
+      'derniers entraînements, temps chronométré et derniers bilans du soir.',
   ),
   readOnly(
     'get_evening_review',
@@ -97,7 +98,8 @@ export const TOOLS: ToolDefinition[] = [
     'list_items',
     'Lister des éléments',
     'Liste les éléments d’une collection (id et résumé), éventuellement pour une seule matière. Collections : ' +
-      'subjects (matières), teachers (profils de profs), studentProfiles (« Mon profil »), chapters (chapitres), fiches, deadlines (échéances), ' +
+      'subjects (matières), teachers (profils de profs), studentProfiles (« Mon profil »), chapters (chapitres), fiches, ' +
+      'cards (flashcards : question, réponse, fiche, avancement), deadlines (échéances), ' +
       'copies (copies notées, entraînements, copies de référence), events (événements de l’agenda), journal (bilans du soir), ' +
       'studySessions (temps révisé), holidays (vacances).',
     {
@@ -114,8 +116,8 @@ export const TOOLS: ToolDefinition[] = [
     'get_item',
     'Lire un élément en entier',
     'Contenu complet d’un élément (fiche, chapitre avec son cours, profil de prof, « Mon profil », échéance, copie avec son analyse…), ' +
-      'en JSON au format d’import : pour le modifier, change ce JSON et renvoie-le avec write_items. Une copie est donnée sans ses fichiers, ' +
-      'listés à part (à lire avec get_copy_files).',
+      'en JSON au format d’import : pour le modifier, change ce JSON et renvoie-le avec write_items. Une fiche est suivie de la liste de ses cartes. ' +
+      'Une copie est donnée sans ses fichiers, listés à part (à lire avec get_copy_files).',
     {
       type: 'object',
       properties: {
@@ -140,7 +142,8 @@ export const TOOLS: ToolDefinition[] = [
   readOnly(
     'get_study_time',
     'Lire le temps révisé',
-    'Temps chronométré des 14 derniers jours : total, par matière, par type, cette semaine et la précédente, aujourd’hui, fiches et chapitres les plus travaillés (durées seulement).',
+    'Temps de travail des 14 derniers jours, chronométré ou compté tout seul (cartes, lecture) : total, par matière, par type, cette semaine et la précédente, ' +
+      'aujourd’hui, fiches et chapitres les plus travaillés (durées seulement).',
   ),
   readOnly(
     'get_copy_files',
@@ -163,17 +166,19 @@ export const TOOLS: ToolDefinition[] = [
     name: 'write_items',
     title: 'Écrire dans les cours',
     description:
-      'Crée ou met à jour des éléments du Dashboard Cours (fiches, chapitres, échéances, profils, analyses de copies…), directement sur le compte de Romain : ' +
+      'Crée ou met à jour des éléments du Dashboard Cours (fiches, flashcards, chapitres, échéances, profils, analyses de copies…), directement sur le compte de Romain : ' +
       'l’app les reçoit par la synchronisation. « data » est un bloc au format "dashboard-import" version 1 (mêmes champs que la consigne du Projet), ' +
       'par exemple { "fiches": [ { …fiche complète… } ] }. Chaque élément est complet (pas de champ partiel) : pour modifier, pars de get_item. ' +
       'Création ou mise à jour par id, statut et niveau existants gardés ; aucune suppression possible ; "settings" et les fichiers des copies sont refusés. ' +
+      'Une flashcard (« cards ») = { id: "carte-<ficheId>-<nn>", subjectId, ficheId (ou chapterId sans ficheId), front, back } : front et back en Markdown court avec formules, ' +
+      '50 au plus par écriture ; lis d’abord celles de la fiche (get_item) pour ne pas en refaire ni changer d’id ; réécrire une carte garde son avancement, « review » est ignoré. ' +
       '« progress » : true applique aussi le statut envoyé d’une fiche existante et AJOUTE les jours cochés envoyés (reviewedOn) d’une fiche ou d’un chapitre existant ' +
-      '(pour cocher « révisé aujourd’hui » ou changer le statut d’une fiche que Romain t’a donné ; le « status » d’un chapitre est technique : a_revoir à la création, sans effet ensuite ; aucun jour n’est jamais retiré, le niveau saisi est gardé). ' +
+      '(pour cocher « révisé aujourd’hui » ou changer le statut d’une fiche que Romain t’a donné, sauf si elle a des cartes : elles le calculent ; le « status » d’un chapitre est technique : a_revoir à la création, sans effet ensuite ; aucun jour n’est jamais retiré, le niveau saisi est gardé). ' +
       'Annonce à Romain ce que tu vas écrire avant d’écrire ; « dry_run » : true montre ce qui changerait sans rien enregistrer.',
     inputSchema: {
       type: 'object',
       properties: {
-        data: { type: 'object', description: 'Bloc "dashboard-import" v1 : listes subjects, teachers, chapters, fiches, deadlines, events, journal, studySessions, studentProfiles, copies…' },
+        data: { type: 'object', description: 'Bloc "dashboard-import" v1 : listes subjects, teachers, chapters, fiches, cards, deadlines, events, journal, studySessions, studentProfiles, copies…' },
         note: { type: 'string', maxLength: 500, description: 'Pourquoi, en une phrase (gardé dans le journal visible dans l’app).' },
         progress: {
           type: 'boolean',
@@ -228,8 +233,9 @@ async function write(store: ConnectorStore, args: Record<string, unknown>): Prom
     const plan = planWrite(read.data, args.data, { progress: args.progress === true });
     if (!plan.ok) return failure(['Écriture refusée, rien n’a été enregistré :', ...plan.errors.map((e) => `- ${e}`)].join('\n'));
     const details = plan.details.length ? `\n${plan.details.map((d) => `- ${d}`).join('\n')}` : '';
-    if (!plan.changed) return text('Rien à enregistrer : les données du compte sont déjà ainsi.');
-    if (args.dry_run === true) return text(`Essai (rien n’est enregistré) : ${plan.summary}.${details}`);
+    const warnings = plan.warnings.map((w) => `\nAttention : ${w}`).join('');
+    if (!plan.changed) return text(`Rien à enregistrer : les données du compte sont déjà ainsi.${warnings}`);
+    if (args.dry_run === true) return text(`Essai (rien n’est enregistré) : ${plan.summary}.${details}${warnings}`);
     try {
       const saved = await store.saveDocument(read.doc.revision, SCHEMA_VERSION, plan.data);
       let journal = '';
@@ -238,7 +244,7 @@ async function write(store: ConnectorStore, args: Record<string, unknown>): Prom
       } catch {
         journal = '\n(Le journal de l’app n’a pas pu noter ce changement ; les données, elles, sont enregistrées.)';
       }
-      return text(`Enregistré : ${plan.summary}.${details}\nL’app le recevra à sa prochaine synchronisation (quelques secondes si elle est ouverte).${journal}`);
+      return text(`Enregistré : ${plan.summary}.${details}${warnings}\nL’app le recevra à sa prochaine synchronisation (quelques secondes si elle est ouverte).${journal}`);
     } catch (error) {
       if (error instanceof StoreError && error.kind === 'conflict') continue;
       throw error;

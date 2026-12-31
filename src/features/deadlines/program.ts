@@ -135,6 +135,11 @@ const EXAM_WORDS: Partial<Record<DeadlineType, { since: string; for: string; pro
   bac_blanc: { since: 'le bac blanc', for: 'ce bac blanc', pronoun: 'Il', alone: 'tout seul' },
 };
 
+/** « ce DS », « cette composition », « ce bac blanc ». */
+export function thisExam(type: DeadlineType): string {
+  return (EXAM_WORDS[type] ?? EXAM_WORDS.DS!).for;
+}
+
 /** « 7 décembre », « 1er février 2026 » (the year only when it is more than about six months away). */
 function dayAndMonth(date: string, today: string): string {
   return `${formatDayMonth(date)}${Math.abs(daysBetween(date, today)) > 183 ? ` ${date.slice(0, 4)}` : ''}`;

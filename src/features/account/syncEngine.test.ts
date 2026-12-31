@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import frozen from '../../test/fixtures/v1-backup.json';
-import { makeData, makeFiche, makeSubject } from '../../test/fixtures';
+import { makeCard, makeData, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import { addUser, createPgliteBackend, createSupabaseLikeDb } from '../../test/pgliteSupabase';
 import { createEmptyData, type AppData } from '../../store/data';
 import { migrate, SCHEMA_VERSION, STORAGE_KEY } from '../../store/migrations';
@@ -12,7 +12,7 @@ import * as ops from '../../store/operations';
 import type { Fiche } from '../../lib/schemas';
 import { cloudError, type CloudBackend, type CloudUser } from './cloudBackend';
 import { dataFingerprint, readSyncBackup, readSyncLink, toCloudData, writeSyncLink, type RemoteDocument } from './cloudSync';
-import { createSyncEngine, DELETION_CONFIRM_THRESHOLD, POLL_INTERVAL_MS, SEND_DELAY_MS, type SyncEngine } from './syncEngine';
+import { createSyncEngine, DELETION_CONFIRM_THRESHOLD, HOLD_MAX_MS, LATE_SEND_DELAY_MS, POLL_INTERVAL_MS, SEND_DELAY_MS, type SyncEngine } from './syncEngine';
 import { createMemorySyncStore, type SyncStore } from './syncStore';
 
 class MemoryStorage {
@@ -56,7 +56,7 @@ type Browser = {
   engine: SyncEngine;
   online: boolean;
   data: () => AppData;
-  set: (data: AppData) => void;
+  set: (data: AppData, late?: boolean) => void;
   edit: (ficheId: string, patch: Partial<Fiche>) => void;
 };
 
@@ -73,10 +73,10 @@ function makeBrowser(backend: CloudBackend | (() => CloudBackend), initial: AppD
     online: true,
     engine: undefined as unknown as SyncEngine,
     data: () => data,
-    set(next) {
+    set(next, late) {
       data = next;
       persist();
-      browser.engine.notifyLocalChange();
+      browser.engine.notifyLocalChange(late);
     },
     edit(ficheId, patch) {
       const fiche = data.fiches.find((f) => f.id === ficheId)!;
@@ -280,6 +280,48 @@ describe('automatic synchronisation on the real server rules', () => {
     await phone.engine.resolve('fiches/f3', 'local');
     await pc.engine.syncNow('visible');
     expect(fiche(pc, 'f3')!.contentMd).toBe('Japon (téléphone)');
+  });
+
+  it('keeps one answer when the same card is reviewed offline on two devices, without a question (P2-M28)', async () => {
+    pc.set({ ...pc.data(), cards: [makeCard({ id: 'c1', ficheId: 'f1' }), makeCard({ id: 'c2', ficheId: 'f2' }), makeCard({ id: 'c3', ficheId: 'f3' })] });
+    await pc.engine.syncNow('change');
+    await phone.engine.syncNow('open');
+    pc.online = phone.online = false;
+    const review = (browser: Browser, id: string, step: number, lastOn: string) => {
+      const card = browser.data().cards.find((c) => c.id === id)!;
+      browser.set(ops.upsertCard(browser.data(), { ...card, review: { step, lastOn, dueOn: '2027-01-15', count: 1, lapses: 0 } }));
+    };
+    review(pc, 'c1', 1, '2026-11-28');
+    review(pc, 'c2', 1, '2026-11-28');
+    review(phone, 'c1', 0, '2026-11-29');
+    review(phone, 'c3', 1, '2026-11-29');
+    pc.online = phone.online = true;
+    await pc.engine.syncNow('online');
+    await phone.engine.syncNow('online');
+    await pc.engine.syncNow('poll');
+    for (const browser of [pc, phone]) {
+      expect(browser.engine.getView()).toMatchObject({ phase: 'idle', conflicts: [] });
+      expect(browser.data().cards.map((c) => [c.id, c.review?.step, c.review?.lastOn]).sort()).toEqual([
+        ['c1', 0, '2026-11-29'],
+        ['c2', 1, '2026-11-28'],
+        ['c3', 1, '2026-11-29'],
+      ]);
+    }
+  });
+
+  it('does not send the same content back and forth when both devices added something (P2-M28)', async () => {
+    pc.set(ops.upsertFiche(pc.data(), makeFiche({ id: 'pc-1', title: 'Ajout du PC' })));
+    phone.set(ops.upsertFiche(phone.data(), makeFiche({ id: 'tel-1', title: 'Ajout du téléphone' })));
+    await pc.engine.syncNow('change');
+    await phone.engine.syncNow('change');
+    await pc.engine.syncNow('poll');
+    const settled = (await backend.fetchRevision()) as { ok: true; value: number | null };
+    for (let round = 0; round < 3; round += 1) {
+      await phone.engine.syncNow('poll');
+      await pc.engine.syncNow('poll');
+    }
+    expect(await backend.fetchRevision()).toEqual(settled);
+    expect(pc.data().fiches.map((f) => f.id).sort()).toEqual(phone.data().fiches.map((f) => f.id).sort());
   });
 
   it('merges again when another browser saved during the sending', async () => {
@@ -495,6 +537,136 @@ describe('timing of the automatic synchronisation', () => {
     await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
     expect(account.calls.revision).toBe(afterOpen + 3);
     expect(account.calls.fetch).toBe(2); // the linking read, and the base taken at opening
+    browser.engine.stop();
+  });
+
+  describe('during a card session (P2-M28)', () => {
+    /** Forty cards of the account, and one answer every 12 seconds. */
+    async function withCards() {
+      const account = memoryAccount(ops.upsertCard(start, makeCard({ id: 'c0', subjectId: histoire.id, ficheId: 'f1' })));
+      const browser = makeBrowser(account.backend);
+      await linkByReceiving(browser, account.backend);
+      browser.engine.start();
+      await vi.advanceTimersByTimeAsync(SEND_DELAY_MS);
+      const answer = async (count: number) => {
+        for (let i = 0; i < count; i++) {
+          await vi.advanceTimersByTimeAsync(12_000);
+          const card = browser.data().cards[0]!;
+          browser.set(ops.upsertCard(browser.data(), { ...card, review: { step: 1, dueOn: '2026-12-02', lastOn: '2026-11-29', count: (card.review?.count ?? 0) + 1, lapses: 0 } }));
+        }
+      };
+      const sent = () => (account.doc().data as AppData).cards[0]!.review?.count;
+      return { account, browser, answer, sent };
+    }
+
+    it('sends 40 answers once, at the end (criterion 9)', async () => {
+      vi.useFakeTimers();
+      const { account, browser, answer, sent } = await withCards();
+      const release = browser.engine.hold();
+      await answer(40);
+      expect(account.calls.save).toBe(0);
+      expect(browser.engine.getView()).toMatchObject({ phase: 'pending', late: true });
+      // Closed at this very moment, nothing would be missing on the device.
+      expect(browser.storage.getItem(STORAGE_KEY)).toContain('"count":40');
+      release();
+      await vi.advanceTimersByTimeAsync(SEND_DELAY_MS);
+      await vi.waitFor(() => expect(account.calls.save).toBe(1));
+      expect(sent()).toBe(40);
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 5);
+      expect(account.calls.save).toBe(1);
+      expect(browser.engine.getView().phase).toBe('idle');
+      browser.engine.stop();
+    });
+
+    it('sends when the page is hidden, but not twice in two minutes', async () => {
+      vi.useFakeTimers();
+      const { account, browser, answer, sent } = await withCards();
+      const release = browser.engine.hold();
+      const switchApp = async () => {
+        browser.engine.notifyHidden();
+        await vi.advanceTimersByTimeAsync(1000);
+        browser.engine.notifyVisible();
+        await vi.advanceTimersByTimeAsync(1000);
+      };
+      await answer(5);
+      await switchApp();
+      expect([account.calls.save, sent()]).toEqual([1, 5]);
+      for (let i = 0; i < 3; i++) {
+        await answer(2);
+        await switchApp();
+      }
+      expect(account.calls.save).toBe(1);
+      await answer(5);
+      await switchApp();
+      expect([account.calls.save, sent()]).toEqual([2, 16]);
+      // The end is always sent, however soon.
+      await answer(1);
+      release();
+      browser.engine.notifyHidden();
+      await vi.waitFor(() => expect(account.calls.save).toBe(3));
+      expect(sent()).toBe(17);
+      browser.engine.stop();
+    });
+
+    it('never stays blocked by a session that did not say it was over (error, page left open)', async () => {
+      vi.useFakeTimers();
+      const { account, browser, answer, sent } = await withCards();
+      browser.engine.hold();
+      await answer(3);
+      await vi.advanceTimersByTimeAsync(LATE_SEND_DELAY_MS);
+      await vi.waitFor(() => expect(account.calls.save).toBe(1));
+      expect(sent()).toBe(3);
+      await vi.advanceTimersByTimeAsync(HOLD_MAX_MS);
+      browser.edit('f1', { title: 'A' });
+      await vi.advanceTimersByTimeAsync(SEND_DELAY_MS);
+      await vi.waitFor(() => expect(account.calls.save).toBe(2));
+      browser.engine.stop();
+    });
+
+    it('sends the rest at the next opening when the app was closed in the middle', async () => {
+      vi.useFakeTimers();
+      const { account, browser, answer, sent } = await withCards();
+      browser.engine.hold();
+      await answer(7);
+      browser.engine.stop();
+      expect(account.calls.save).toBe(0);
+      // Next launch: a new engine on the same device, which holds nothing back.
+      const next = createSyncEngine({
+        loadBackend: async () => account.backend,
+        store: browser.store,
+        storage: browser.storage as unknown as Storage,
+        getLocal: browser.data,
+        applyLocal: () => undefined,
+        now: () => '2026-11-29 19:00',
+        today: () => '2026-11-29',
+        newId: (label) => label,
+      });
+      next.start();
+      await vi.waitFor(() => expect(account.calls.save).toBe(1));
+      expect(sent()).toBe(7);
+      next.stop();
+    });
+  });
+
+  it('lets the time counted by itself wait for two minutes, or leave with another change', async () => {
+    vi.useFakeTimers();
+    const { account, browser } = await linked();
+    browser.engine.start();
+    await vi.advanceTimersByTimeAsync(SEND_DELAY_MS);
+    const addMinutes = (durationMin: number) => {
+      browser.set(ops.upsertStudySession(browser.data(), makeSession({ id: 'auto-1', auto: true, durationMin })), true);
+    };
+    addMinutes(3);
+    await vi.advanceTimersByTimeAsync(LATE_SEND_DELAY_MS - 1);
+    expect(account.calls.save).toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.waitFor(() => expect(account.calls.save).toBe(1));
+    addMinutes(4);
+    browser.edit('f1', { title: 'A' });
+    addMinutes(5);
+    await vi.advanceTimersByTimeAsync(SEND_DELAY_MS);
+    await vi.waitFor(() => expect(account.calls.save).toBe(2));
+    expect((account.doc().data as AppData).studySessions[0]!.durationMin).toBe(5);
     browser.engine.stop();
   });
 

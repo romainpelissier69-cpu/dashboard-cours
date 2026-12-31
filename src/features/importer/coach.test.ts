@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Chapter } from '../../lib/schemas';
-import { makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
-import { buildActivityReport, buildCoachRequest, COACH_QUESTIONS, describePreparation, practiceReport, timedReport, type CoachQuestion } from './coach';
+import type { CardReview, Chapter } from '../../lib/schemas';
+import { makeCard, makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
+import { buildActivityReport, buildCoachRequest, cardsReport, COACH_QUESTIONS, describePreparation, practiceReport, timedReport, type CoachQuestion } from './coach';
 
 const TODAY = '2026-11-25';
 const chapter = (n: number, overrides: Partial<Chapter> = {}): Chapter => ({
@@ -34,6 +34,36 @@ const data = makeData({
     { id: 'journal-2026-11-24', date: '2026-11-24', text: 'Cours sur les limites,\n  pas tout compris.' },
     { id: 'journal-2026-11-20', date: '2026-11-20', text: '  ' },
   ],
+});
+
+describe('flashcards in the report for Claude (P2-M28)', () => {
+  const card = (id: string, ficheId: string, review?: Partial<CardReview>, suspended?: true) =>
+    makeCard({ id, ficheId, ...(review && { review: { step: 1, dueOn: TODAY, lastOn: TODAY, count: 1, lapses: 0, ...review } }), ...(suspended && { suspended }) });
+  const fiches = ['Suites', 'Limites', 'Vecteurs', 'Dérivation'].map((title, i) => makeFiche({ id: `f${i + 1}`, title }));
+
+  it('takes two lines: seen and known over the last two weeks, and the fiches missed the most', () => {
+    const cards = [
+      card('a', 'f1', { step: 3 }),
+      card('b', 'f1', { step: 0, lapses: 4 }),
+      card('c', 'f2', { step: 1, lapses: 2, lastOn: '2026-11-11' }),
+      card('d', 'f3', { step: 2, lapses: 1, lastOn: '2026-11-10' }),
+      card('e', 'f3'),
+      card('f', 'f4', { step: 0, lapses: 9 }, true),
+    ];
+    expect(cardsReport({ cards, fiches }, TODAY)).toEqual([
+      '- flashcards : 3 cartes vues, dont 2 sues (67 %)',
+      '- fiches aux cartes les plus ratées : f1 : Suites (4 fois) ; f2 : Limites (2 fois) ; f3 : Vecteurs (1 fois)',
+    ]);
+    const report = buildActivityReport(makeData({ ...data, cards }), TODAY);
+    expect(report.slice(0, report.indexOf(''))).toContain('- flashcards : 3 cartes vues, dont 2 sues (67 %)');
+  });
+
+  it('says so when none was seen, and nothing at all without any card', () => {
+    expect(cardsReport({ cards: [card('a', 'f1'), card('b', 'f1')], fiches }, TODAY)).toEqual(['- flashcards : aucune carte vue (2 cartes en tout)']);
+    expect(cardsReport({ cards: [card('a', 'f1', { step: 0 })], fiches }, TODAY)).toEqual(['- flashcards : 1 carte vue, dont 0 sue (0 %)']);
+    expect(cardsReport({ cards: [], fiches }, TODAY)).toEqual([]);
+    expect(buildActivityReport(data, TODAY).join('\n')).not.toMatch(/flashcard|carte/);
+  });
 });
 
 describe('mastery levels in the report for Claude (P2-M19)', () => {
@@ -237,17 +267,17 @@ describe('activity report for Claude', () => {
     expect(lastLines('ce-soir')).toEqual([
       'Avec ce contexte, dis-moi quelles fiches ou quels chapitres cocher ce soir et dans quel ordre, sans horaires,',
       'en tenant compte du programme de mes prochains DS et de ce que j’ai déjà révisé. Donne-moi 3 questions ou exercices courts pour vérifier.',
-      'Si le statut d’une fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc. Le niveau d’un chapitre, c’est moi qui le règle dans l’app.',
+      'Si le statut d’une fiche sans cartes devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc. Le niveau d’un chapitre, c’est moi qui le règle dans l’app.',
     ]);
     expect(lastLines('semaine')).toEqual([
       'Fais le bilan de ma semaine de révision : ce qui va, ce qui coince (fiches pas cochées, chapitres jamais revus avant',
       'une échéance, matières délaissées, temps chronométré mal réparti) et 3 conseils concrets pour la semaine prochaine.',
-      'Termine par un bloc json d’import seulement si des changements sont utiles (statut d’une fiche, programme d’une échéance).',
+      'Termine par un bloc json d’import seulement si des changements sont utiles (statut d’une fiche sans cartes, programme d’une échéance).',
     ]);
     expect(lastLines('prochain-ds')).toEqual([
       'Aide-moi à préparer « DS 2 » (2026-11-30) : priorités selon mes niveaux et mes statuts de fiches, points du cours à revoir,',
       'exercices types corrigés, et l’ordre dans lequel cocher mes fiches jusqu’à l’échéance (sans horaires fixes).',
-      'Si le programme ou le statut d’une fiche doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
+      'Si le programme ou le statut d’une fiche sans cartes doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
     ]);
     for (const kind of Object.keys(COACH_QUESTIONS) as CoachQuestion[]) {
       const report = [...buildActivityReport(data, TODAY), ...lastLines(kind)].join('\n');

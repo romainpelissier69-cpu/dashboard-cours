@@ -11,6 +11,8 @@ import { formatLongDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { chapterLabel } from '../chapters/chapters';
 import { copiesOf, formatGrade } from '../copies/copies';
+import { useReadingTime } from '../study/autoTime';
+import { COUNT_FULL_SCREEN } from '../study/autoTimer';
 
 const linkClass = 'font-medium text-primary hover:underline';
 /** Same size as a heading of the notes (`##`), so the sections stay above them. */
@@ -20,6 +22,7 @@ export function ChapterReaderPage() {
   const { chapterId } = useParams();
   const chapter = useAppStore((s) => s.chapters.find((c) => c.id === chapterId));
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === chapter?.subjectId));
+  useReadingTime(COUNT_FULL_SCREEN && chapter?.contentMd.trim() ? { subjectId: chapter.subjectId, type: 'cours', chapterId: chapter.id } : null);
 
   if (!chapter) {
     return (
@@ -60,6 +63,7 @@ export function FicheReaderPage() {
   const fiche = useAppStore((s) => s.fiches.find((f) => f.id === ficheId));
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === fiche?.subjectId));
   const chapter = useAppStore((s) => s.chapters.find((c) => c.id === fiche?.chapterId));
+  useReadingTime(COUNT_FULL_SCREEN && fiche?.contentMd.trim() ? { subjectId: fiche.subjectId, type: 'fiche', ficheId: fiche.id } : null);
 
   if (!fiche) {
     return (

@@ -38,15 +38,46 @@ describe('study timer (P2-M18)', () => {
     vi.useRealTimers();
   });
 
-  it('starts in two taps (subject, then type) and keeps the timer in its own key', () => {
+  it('starts in one tap with the last subject, and keeps the timer in its own key (P2-M28, criterion 8)', () => {
+    useAppStore.setState({ studySessions: [makeSession({ subjectId: 'maths', date: '2026-11-28' })] });
     renderAt('/');
     const card = screen.getByRole('region', { name: 'Chronomètre' });
-    fireEvent.click(within(card).getByRole('button', { name: /Maths/ }));
-    fireEvent.click(within(card).getByRole('button', { name: 'Démarrer : Exercices' }));
-    expect(readTimer()).toMatchObject({ subjectId: 'maths', type: 'exercices', startedAt: NOW.getTime() });
+    expect(within(card).getByRole('combobox', { name: 'Matière' })).toHaveDisplayValue('Maths');
+    fireEvent.click(within(card).getByRole('button', { name: 'Je bosse' }));
+    expect(readTimer()).toEqual({ subjectId: 'maths', type: 'exercices', startedAt: NOW.getTime(), runningSince: NOW.getTime(), elapsedMs: 0 });
     expect(within(card).getByRole('button', { name: /Pause/ })).toBeInTheDocument();
     // Never in the data store, nor in its exports.
     expect(localStorage.getItem('dashboard-cours:v1') ?? '').not.toContain('exercices');
+  });
+
+  it('changes the subject in one gesture, before and while working; the rest is folded (P2-M28)', () => {
+    renderAt('/');
+    const card = screen.getByRole('region', { name: 'Chronomètre' });
+    const pick = (subjectId: string) => fireEvent.change(within(card).getByRole('combobox', { name: 'Matière' }), { target: { value: subjectId } });
+    pick('histoire');
+    fireEvent.click(within(card).getByRole('button', { name: 'Je bosse' }));
+    expect(readTimer()).toMatchObject({ subjectId: 'histoire', type: 'exercices' });
+
+    expect(within(card).queryByRole('group', { name: 'Type' })).not.toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: 'Préciser' }));
+    // Flashcards are counted by themselves: not a type to choose.
+    expect(within(within(card).getByRole('group', { name: 'Type' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cours', 'Exercices', 'Fiche', 'Entraînement']);
+    fireEvent.click(within(card).getByRole('button', { name: 'Entraînement' }));
+    fireEvent.change(within(card).getByLabelText('Chapitre ou fiche (facultatif)'), { target: { value: 'fiche:japon' } });
+    expect(readTimer()).toMatchObject({ subjectId: 'histoire', ficheId: 'japon', type: 'entrainement' });
+    advance(20 * MIN);
+    pick('maths');
+    // The time spent follows; the fiche of another subject does not.
+    expect(readTimer()).toEqual({ subjectId: 'maths', type: 'entrainement', startedAt: NOW.getTime(), runningSince: NOW.getTime(), elapsedMs: 0 });
+
+    fireEvent.click(within(card).getByRole('button', { name: /Arrêter/ }));
+    expect(useAppStore.getState().studySessions).toEqual([expect.objectContaining({ subjectId: 'maths', type: 'entrainement', durationMin: 20 })]);
+    // Afterwards too: the line of the session that just ended.
+    fireEvent.click(within(card).getByRole('button', { name: /Dernière session : Maths · Entraînement · 20 min/ }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Corriger la session' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Exercices' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(useAppStore.getState().studySessions[0]).toMatchObject({ type: 'exercices', durationMin: 20 });
   });
 
   it('survives a reload, loses no time with a pause, and becomes a session on stop', () => {
@@ -54,7 +85,7 @@ describe('study timer (P2-M18)', () => {
     renderAt('/');
     const card = screen.getByRole('region', { name: 'Chronomètre' });
     expect(within(card).getByRole('img', { name: 'Chronomètre : 25:00' })).toBeInTheDocument();
-    expect(within(card).getByText(/Le Japon · Fiche/)).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Préciser : Fiche · Le Japon' })).toBeInTheDocument();
 
     fireEvent.click(within(card).getByRole('button', { name: /Pause/ }));
     advance(60 * MIN);

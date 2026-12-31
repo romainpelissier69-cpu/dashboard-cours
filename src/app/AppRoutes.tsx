@@ -25,6 +25,8 @@ const CopyViewerPage = lazy(() => copyPages().then((module) => ({ default: modul
 // Consent page of the Claude connector (P2-M24): opened only from Claude, when it asks for access.
 // « Cycle et suivi » (P2-M10): loaded on demand, and only routed when the account turned it on.
 const TrackingPage = lazy(() => import('../features/tracking/TrackingPage').then((module) => ({ default: module.TrackingPage })));
+// A session of flashcards (P2-M28), full screen.
+const CardSessionPage = lazy(() => import('../features/cards/CardSessionPage').then((module) => ({ default: module.CardSessionPage })));
 const ClaudeConsentPage = lazy(() => import('../features/connector/ClaudeConsentPage').then((module) => ({ default: module.ClaudeConsentPage })));
 
 function Loading({ children }: { children: ReactNode }) {
@@ -94,6 +96,14 @@ export function AppRoutes() {
       <Route path="chapitres/:chapterId/plein-ecran" element={<ChapterReaderPage />} />
       <Route path="fiches/:ficheId/plein-ecran" element={<FicheReaderPage />} />
       <Route path="matieres/:subjectId/profil" element={<TeacherProfilePage />} />
+      <Route
+        path="cartes"
+        element={
+          <Loading>
+            <CardSessionPage />
+          </Loading>
+        }
+      />
       <Route
         path="connexion-claude"
         element={

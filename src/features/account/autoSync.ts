@@ -50,14 +50,36 @@ function dataChanged(state: AppState, previous: AppState): boolean {
   return state.settings !== previous.settings || COLLECTION_KEYS.some((key) => state[key] !== previous[key]);
 }
 
+/** The change being made can wait: {@link quietly}. */
+let quiet = false;
+
+/** Makes a change of the data that is not worth a sending of its own: it leaves with the next one, or two minutes later. */
+export function quietly(change: () => void): void {
+  quiet = true;
+  try {
+    change();
+  } finally {
+    quiet = false;
+  }
+}
+
+/** A card session begins: its answers are sent once, at its end. Returns what ends it. */
+export function holdSync(): () => void {
+  return getSyncEngine().hold();
+}
+
 /** Starts the synchronisation of this browser; returns what stops it. */
 export function startAutoSync(): () => void {
   const sync = getSyncEngine();
   const unsubscribe = useAppStore.subscribe((state, previous) => {
-    if (dataChanged(state, previous)) sync.notifyLocalChange();
+    if (dataChanged(state, previous)) sync.notifyLocalChange(quiet);
   });
   const onOnline = () => sync.notifyOnline();
-  const onVisible = () => sync.notifyVisible();
+  const onVisibility = () => {
+    if (document.visibilityState !== 'hidden') sync.notifyVisible();
+    // Once the screens have saved what they still had (fiches revised, time counted).
+    else window.setTimeout(() => sync.notifyHidden(), 0);
+  };
   // Another tab wrote the data (its synchronisation, or a change there): read it again, so this tab
   // never sends an old copy that would look like deletions.
   const onStorage = (event: StorageEvent) => {
@@ -65,13 +87,13 @@ export function startAutoSync(): () => void {
     void Promise.resolve(useAppStore.persist.rehydrate()).then(() => useAppStore.setState({ past: [] }));
   };
   window.addEventListener('online', onOnline);
-  document.addEventListener('visibilitychange', onVisible);
+  document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('storage', onStorage);
   sync.start();
   return () => {
     unsubscribe();
     window.removeEventListener('online', onOnline);
-    document.removeEventListener('visibilitychange', onVisible);
+    document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('storage', onStorage);
     sync.stop();
   };

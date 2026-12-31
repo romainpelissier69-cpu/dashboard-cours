@@ -36,7 +36,7 @@ describe('schemas of « Cycle et suivi »', () => {
 
 describe('migration to version 14', () => {
   it('starts the three collections empty, keeps everything else and the grades of the copies, module hidden', () => {
-    expect(SCHEMA_VERSION).toBe(14);
+    expect(SCHEMA_VERSION).toBeGreaterThanOrEqual(14);
     const v13 = {
       subjects: [makeSubject()],
       deadlines: [makeDeadline()],

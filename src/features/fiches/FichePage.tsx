@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, FileText, Maximize2, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
@@ -10,11 +10,34 @@ import { Markdown } from '../../ui/Markdown';
 import { PageHeader } from '../../ui/PageHeader';
 import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { formatLongDate } from '../../lib/dates';
+import type { Fiche } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { showToast } from '../../ui/toast';
+import { CardsSection } from '../cards/CardsSection';
+import { countCards } from '../cards/cardsText';
+import { ficheStatus, statusSource } from '../cards/ficheStatus';
+import { ReviseCards } from '../cards/ReviseCards';
 import { chapterLabel } from '../chapters/chapters';
 import { ReviewToggle } from '../revisions/ReviewToggle';
+import { useReadingTime } from '../study/autoTime';
 import { FicheEditor } from './FicheEditor';
+import { STATUS_LABELS, STATUS_TONES } from './fiches';
 import { StatusPicker } from './StatusPicker';
+
+/** Chosen by hand as long as the fiche has no flashcard; then computed from them, and only shown (P2-M28). */
+function FicheStatusField({ fiche }: { fiche: Fiche }) {
+  const cards = useAppStore((s) => s.cards);
+  const upsertFiche = useAppStore((s) => s.upsertFiche);
+  const source = statusSource(fiche.id, cards);
+  if (source === 'manual') return <StatusPicker label="Statut de la fiche" value={fiche.status} onChange={(status) => upsertFiche({ ...fiche, status })} />;
+  const status = ficheStatus(fiche, cards);
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted">
+      <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
+      {source === 'cards' ? 'Calculé par tes cartes' : 'Calculé par tes cartes dès que tu en auras vu la moitié'}
+    </p>
+  );
+}
 
 export function FichePage() {
   const { ficheId } = useParams();
@@ -25,9 +48,12 @@ export function FichePage() {
   const chapter = useAppStore((s) => s.chapters.find((c) => c.id === fiche?.chapterId));
   const upsertFiche = useAppStore((s) => s.upsertFiche);
   const deleteFiche = useAppStore((s) => s.deleteFiche);
+  const allCards = useAppStore((s) => s.cards);
+  const cards = useMemo(() => allCards.filter((card) => card.ficheId === ficheId), [allCards, ficheId]);
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
   const openReader = useOpenReader();
   useRestoreReturn();
+  useReadingTime(!editing && fiche?.contentMd.trim() ? { subjectId: fiche.subjectId, type: 'fiche', ficheId: fiche.id } : null);
 
   // Also clears the "open in edit mode" navigation state, so a reload shows the fiche.
   const stopEditing = () => {
@@ -71,8 +97,10 @@ export function FichePage() {
   ) : null;
 
   function handleDelete() {
-    if (!fiche || !window.confirm(`Supprimer la fiche « ${fiche.title} » ? Cette action est définitive.`)) return;
+    const details = cards.length > 0 ? ` et ${cards.length > 1 ? `ses ${countCards(cards.length)}` : 'sa carte'}` : '';
+    if (!fiche || !window.confirm(`Supprimer la fiche « ${fiche.title} »${details} ? Tu pourras annuler juste après.`)) return;
     deleteFiche(fiche.id);
+    showToast('Fiche supprimée', { label: 'Annuler', run: () => useAppStore.getState().undo() });
     navigate(subject ? `/matieres/${subject.id}` : '/matieres');
   }
 
@@ -122,7 +150,7 @@ export function FichePage() {
       />
 
       <Card className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <StatusPicker label="Statut de la fiche" value={fiche.status} onChange={(status) => upsertFiche({ ...fiche, status })} />
+        <FicheStatusField fiche={fiche} />
         <ReviewToggle kind="fiche" item={fiche} />
         {fiche.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -134,6 +162,10 @@ export function FichePage() {
           </div>
         )}
       </Card>
+
+      <CardsSection key={fiche.id} title="Cartes" cards={cards} owner={{ subjectId: fiche.subjectId, ficheId: fiche.id }} className="mb-6">
+        <ReviseCards scope={{ kind: 'fiche', id: fiche.id }} cards={cards} />
+      </CardsSection>
 
       <Card className="sm:p-8">
         {fiche.contentMd.trim() ? (

@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { MathTex } from '../../ui/MathTex';
 import { SubjectChip } from '../../ui/SubjectChip';
 import { formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
+import type { Piece } from '../../lib/excerpt';
 import { useAppStore } from '../../store/useAppStore';
 import { readRecent, RECENT_SHOWN } from './recent';
 import type { KeyHandler } from './SearchHost';
@@ -36,6 +37,11 @@ function Marked({ text, query }: { text: string; query: Query }) {
   );
 }
 
+/** Text and formulas of a course, with the words found marked. */
+function Pieces({ pieces, query }: { pieces: readonly Piece[]; query: Query }) {
+  return <>{pieces.map((piece, i) => (piece.type === 'math' ? <MathTex key={i} tex={piece.tex} /> : <Marked key={i} text={piece.text} query={query} />))}</>;
+}
+
 function dateText(entry: SearchEntry): string | undefined {
   if (!entry.date) return undefined;
   if (entry.group === 'echeances' || entry.group === 'agenda') return formatLongDate(entry.date);
@@ -45,7 +51,7 @@ function dateText(entry: SearchEntry): string | undefined {
 /** Results of the search, or the last items opened while nothing is typed. Loaded on demand. */
 export function SearchResults({ text, filter, onChoose, onFilter, onActive, keys }: Props) {
   const data = useAppStore(
-    useShallow((s) => ({ subjects: s.subjects, chapters: s.chapters, fiches: s.fiches, deadlines: s.deadlines, events: s.events, copies: s.copies })),
+    useShallow((s) => ({ subjects: s.subjects, chapters: s.chapters, fiches: s.fiches, deadlines: s.deadlines, events: s.events, copies: s.copies, cards: s.cards })),
   );
   const today = todayLocal();
   const index = getIndex(data, today);
@@ -103,8 +109,8 @@ export function SearchResults({ text, filter, onChoose, onFilter, onActive, keys
       () => onChoose(entry.to),
       'py-2.5',
       <>
-        <p className="break-words text-sm font-semibold text-text">
-          <Marked text={entry.title} query={query} />
+        <p className={`break-words text-sm font-semibold text-text ${entry.titlePieces ? 'line-clamp-2' : ''}`}>
+          {entry.titlePieces ? <Pieces pieces={entry.titlePieces} query={query} /> : <Marked text={entry.title} query={query} />}
         </p>
         {(entry.group !== 'matieres' || facts) && (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted">
@@ -114,7 +120,7 @@ export function SearchResults({ text, filter, onChoose, onFilter, onActive, keys
         )}
         {excerpt && (
           <p className="mt-1 break-words text-caption text-muted">
-            {excerpt.map((piece, i) => (piece.type === 'math' ? <MathTex key={i} tex={piece.tex} /> : <Marked key={i} text={piece.text} query={query} />))}
+            <Pieces pieces={excerpt} query={query} />
           </p>
         )}
       </>,

@@ -10,7 +10,11 @@ export const STUDY_TYPE_LABELS: Record<StudyType, string> = {
   exercices: 'Exercices',
   fiche: 'Fiche',
   entrainement: 'Entraînement',
+  cartes: 'Flashcards',
 };
+
+/** Types chosen by hand: the time on flashcards is counted by itself (P2-M28). */
+export const MANUAL_STUDY_TYPES = ['cours', 'exercices', 'fiche', 'entrainement'] as const satisfies readonly StudyType[];
 
 /** « 45 min », « 1 h », « 1 h 20 ». */
 export function formatDuration(minutes: number): string {

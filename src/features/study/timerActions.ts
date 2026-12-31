@@ -13,6 +13,7 @@ import {
   needsConfirmation,
   pauseTimer,
   resumeTimer,
+  retargetTimer,
   startTimer,
   timerToSession,
   toMinutesSpent,
@@ -22,6 +23,12 @@ import { getStudyTimer, setStudyTimer } from './useStudyTimer';
 
 export function startStudy(target: TimerTarget): void {
   setStudyTimer(startTimer(target, Date.now()));
+}
+
+/** Another subject, type or chapter for the work under way. */
+export function changeStudy(target: TimerTarget): void {
+  const timer = getStudyTimer();
+  if (timer) setStudyTimer(retargetTimer(timer, target));
 }
 
 export function pauseStudy(): void {

@@ -11,9 +11,9 @@ import { COPY_KIND_LABELS } from '../copies/copies';
 import { DEADLINE_TYPE_LABELS } from '../deadlines/deadlines';
 
 /** The only collections the search can read. */
-export type SearchData = Pick<AppData, 'subjects' | 'chapters' | 'fiches' | 'deadlines' | 'events' | 'copies'>;
+export type SearchData = Pick<AppData, 'subjects' | 'chapters' | 'fiches' | 'deadlines' | 'events' | 'copies' | 'cards'>;
 
-export const SEARCH_GROUPS = ['fiches', 'chapitres', 'matieres', 'echeances', 'agenda', 'copies'] as const;
+export const SEARCH_GROUPS = ['fiches', 'chapitres', 'matieres', 'echeances', 'agenda', 'copies', 'cartes'] as const;
 export type SearchGroup = (typeof SEARCH_GROUPS)[number];
 
 export const GROUP_LABELS: Record<SearchGroup, string> = {
@@ -23,6 +23,7 @@ export const GROUP_LABELS: Record<SearchGroup, string> = {
   echeances: 'Échéances',
   agenda: 'Devoirs et événements',
   copies: 'Copies',
+  cartes: 'Cartes',
 };
 
 export type SearchFilter = 'tout' | 'cours' | 'dates';
@@ -31,7 +32,7 @@ export const FILTER_LABELS: Record<SearchFilter, string> = { tout: 'Tout', cours
 
 const FILTER_GROUPS: Record<SearchFilter, readonly SearchGroup[]> = {
   tout: SEARCH_GROUPS,
-  cours: ['fiches', 'chapitres', 'matieres'],
+  cours: ['fiches', 'chapitres', 'matieres', 'cartes'],
   dates: ['echeances', 'agenda'],
 };
 
@@ -94,10 +95,12 @@ export type SearchEntry = {
   /** Where a press leads. */
   to: string;
   title: string;
+  /** Question of a flashcard, with its formulas. */
+  titlePieces?: Piece[];
   subjectId?: string;
   /** Date shown (« 14 déc. ») and used to sort: course, test, next day of an event, copy. */
   date?: string;
-  /** Second line: type of the deadline or the event, chapter of a fiche. */
+  /** Second line: type of the deadline or the event, chapter of a fiche, fiche of a card. */
   detail?: string;
   /** Number of a chapter. */
   number?: number;
@@ -112,8 +115,8 @@ export type SearchEntry = {
 export type SearchIndex = { entries: SearchEntry[]; today: string };
 
 const contentCache = new Map<string, string>();
-/** Contents kept normalized, enough for a school year. */
-const CACHE_LIMIT = 2000;
+/** Contents kept normalized, enough for a school year (a flashcard makes two of them). */
+const CACHE_LIMIT = 6000;
 
 /** Normalized content without the Markdown marks nor the formulas (their TeX commands are not words). Kept in memory. */
 function contentOf(markdown: string): string {
@@ -150,6 +153,7 @@ export function buildIndex(data: SearchData, today: string): SearchIndex {
   const subjectName = new Map(data.subjects.map((s) => [s.id, s.name]));
   const keysOf = (subjectId: string | undefined) => (subjectId ? subjectKeys(subjectName.get(subjectId) ?? '') : '');
   const chapterById = new Map(data.chapters.map((c) => [c.id, c]));
+  const ficheById = new Map(data.fiches.map((f) => [f.id, f]));
   const id = encodeURIComponent;
   const entries: SearchEntry[] = [
     ...data.fiches.map((f): SearchEntry => {
@@ -241,6 +245,29 @@ export function buildIndex(data: SearchData, today: string): SearchIndex {
         source: { text: c.analysisMd, markdown: true },
       }),
     ),
+    ...data.cards.flatMap((c): SearchEntry[] => {
+      const fiche = c.ficheId !== undefined ? ficheById.get(c.ficheId) : undefined;
+      const chapter = c.chapterId !== undefined ? chapterById.get(c.chapterId) : undefined;
+      // Shown where it can be read and changed: the page of its fiche, else of its chapter, unfolded on it.
+      const place = fiche ? { path: `/fiches/${id(fiche.id)}`, name: fiche.title } : chapter && { path: `/chapitres/${id(chapter.id)}`, name: chapterLabel(chapter) };
+      if (!place) return [];
+      const pieces = plainSegments(c.front).flatMap((segment, i): Piece[] => (i > 0 ? [{ type: 'text', text: ' ' }, ...segment] : segment));
+      return [
+        {
+          group: 'cartes',
+          id: c.id,
+          to: `${place.path}?carte=${id(c.id)}`,
+          title: pieces.map((piece) => (piece.type === 'text' ? piece.text : piece.tex)).join(''),
+          titlePieces: pieces,
+          subjectId: c.subjectId,
+          detail: place.name,
+          titleText: contentOf(c.front),
+          keyText: normalize(`${place.name} ${keysOf(c.subjectId)}`),
+          contentText: contentOf(c.back),
+          source: { text: c.back, markdown: true },
+        },
+      ];
+    }),
   ];
   return { entries, today };
 }
@@ -252,7 +279,7 @@ export function getIndex(data: SearchData, today: string): SearchIndex {
   const same =
     last !== null &&
     last.index.today === today &&
-    (['subjects', 'chapters', 'fiches', 'deadlines', 'events', 'copies'] as const).every((key) => last!.data[key] === data[key]);
+    (['subjects', 'chapters', 'fiches', 'deadlines', 'events', 'copies', 'cards'] as const).every((key) => last!.data[key] === data[key]);
   if (!same) last = { data, index: buildIndex(data, today) };
   return last!.index;
 }
@@ -272,6 +299,8 @@ function termScore(term: Term, entry: SearchEntry): 0 | 1 | 2 | 3 {
 /** The weakest place where a term was found (a word found only in the content makes a « content » result). */
 export function scoreOf(entry: SearchEntry, query: Query): Score {
   if (query.terms.length === 0) return 0;
+  // A card is found by its own words: its subject or its fiche alone would bring hundreds of them.
+  if (entry.group === 'cartes' && !query.terms.some((term) => termIn(term, entry.titleText) || termIn(term, entry.contentText))) return 0;
   let score: Score = 3;
   for (const term of query.terms) {
     const found = termScore(term, entry);

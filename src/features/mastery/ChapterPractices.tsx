@@ -29,7 +29,7 @@ export function ChapterPractices({ chapter, subject }: { chapter: Chapter; subje
         </Button>
       </div>
       {practices.length === 0 ? (
-        <p className="text-sm text-muted">Aucun sujet d’entraînement pour ce chapitre. Chronomètre-en un (type « Entraînement ») ou ajoute-le à la main : tu pourras le noter.</p>
+        <p className="text-sm text-muted">Aucun sujet d’entraînement pour ce chapitre. Lance « Je bosse » et précise le type « Entraînement », ou ajoute-le à la main : tu pourras le noter.</p>
       ) : (
         <>
           <p className="mb-2 text-caption text-muted">

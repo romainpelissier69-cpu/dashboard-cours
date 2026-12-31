@@ -43,11 +43,20 @@ export const UNSENT_FINGERPRINT = 'unsent';
 
 export type SyncBackup = { savedOn: string; reason: string; raw: string };
 
-/** Fields that only describe this browser and must not make two copies look different. */
+/**
+ * The data without what must not make two copies look different: the fields that only describe this browser, and
+ * the order of the items. Each device keeps its own order (nothing is shown in it), so two devices that each
+ * added an item would otherwise send the whole document back and forth for ever, only to reorder it (P2-M28).
+ */
 function comparable(data: AppData): AppData {
   const { lastExportAt: _ignored, ...settings } = data.settings;
   void _ignored;
-  return { ...data, settings: settings as AppData['settings'] };
+  const copy = { ...data, settings } as Record<string, unknown>;
+  for (const key of COLLECTION_KEYS) {
+    const items: { id: string }[] = data[key];
+    copy[key] = [...items].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+  return copy as AppData;
 }
 
 /** cyrb53: fast 53-bit string hash, enough to tell whether two copies of the data differ. */
@@ -64,7 +73,7 @@ function hash53(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-/** Short summary of the data, independent of key order (the date of the last export is ignored). */
+/** Short summary of the data, whatever the order of the keys and of the items (the date of the last export is ignored). */
 export function dataFingerprint(data: AppData): string {
   return hash53(stableStringify(comparable(data)));
 }

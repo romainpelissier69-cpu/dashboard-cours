@@ -27,6 +27,7 @@ Documentation : au début de chaque session, lis `docs/conception-resume.md`, pu
 - Un champ ajouté est optionnel ou reçoit une valeur par défaut ; une collection ajoutée démarre vide.
 - La refonte graphique (V2) ne touche ni au store, ni aux schémas, ni à `persist`.
 - La palette (V3) vit dans sa propre clé `dashboard-cours:theme` (identifiant de palette ; `light` et `dark` restent valables), hors du store, des exports et de la synchronisation. Ce n'est pas un changement de `STORAGE_KEY`. Une palette retirée va dans `REPLACED_THEMES`.
+- `SCHEMA_VERSION` est à **15** (V3.2, flashcards). Le temps compté tout seul vit dans sa propre clé `dashboard-cours:auto-timer`, hors du store, des exports et de la synchronisation, comme le chronomètre (`dashboard-cours:timer`).
 - `src/test/fixtures/v1-backup.json` est figé (« V1, ne pas modifier ») : `frozenBackup.test.ts` doit rester vert. S'il casse, corrige le code, jamais la sauvegarde.
 
 ## Stack (décidée, ne pas changer)
@@ -36,6 +37,7 @@ Pas de backend, pas de compte, pas d'appel réseau en v1. Les données restent d
 ## Conventions
 - Structure : `src/app` (routes, layout), `src/features/<nom>` (subjects, fiches, deadlines, schedule, planner, importer), `src/lib` (fonctions pures), `src/store`, `src/ui` (composants génériques).
 - La logique de calcul (planner, dates, scores) vit dans `src/lib` ou `src/features/planner` en fonctions PURES, testées avec Vitest. Les composants React n'ont pas de logique métier.
+- Statut d'une fiche (V3.2) : toujours `ficheStatus` ou `withFicheStatus` (`src/features/cards/ficheStatus.ts`), jamais `fiche.status` lu directement ; il est calculé par les flashcards et ne se réécrit jamais.
 - Dates stockées en chaîne locale `YYYY-MM-DD` et heures en `HH:mm` (jamais de `Date` sérialisée en UTC) pour éviter les bugs de fuseau. Fuseau Europe/Paris, semaine commençant le lundi, format 24 h.
 - Tous les tokens de design (couleurs, rayons, ombres) sont dans `tailwind.config` et `src/ui/tokens.ts`, afin de pouvoir refaire l'esthétique plus tard sans toucher aux écrans.
 - Palettes (V3.1.1, conception §9.7) : chaque palette de `tokens.ts` définit toutes les couleurs (variables CSS `--c-<nom>` par bloc `[data-theme]`) et son schéma clair ou sombre ; les palettes unies (`PLAIN_IDS`) n'ont ni dégradé à deux couleurs, ni halo, ni lueur. Un écran se relit dans plusieurs palettes claires et sombres. Contrastes testés dans **chaque** palette. Couleur de matière affichée via `subjectDisplay(hex, palette)` / `SubjectChip` (`src/lib/color.ts`, `src/ui`), jamais en dur. Animations : composants de `src/ui` (`Stagger`, `AnimatedNumber`, `AnimatedBars`…), `transform` et `opacity` seulement, survol réservé aux pointeurs précis ; au survol, seules les couleurs changent.

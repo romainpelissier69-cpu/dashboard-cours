@@ -8,12 +8,14 @@ import { ProgressBar } from '../../ui/ProgressBar';
 import { SubjectChip } from '../../ui/SubjectChip';
 import { useSubjectDisplay, useSubjectWash } from '../../ui/subjectStyle';
 import { formatLongDate } from '../../lib/dates';
-import type { Deadline, Subject } from '../../lib/schemas';
+import type { Deadline, Flashcard, Subject } from '../../lib/schemas';
 import { deadlineReadiness, readinessText } from '../../lib/stats';
+import { programCards } from '../cards/cardScope';
+import { ReviseCards } from '../cards/ReviseCards';
 import type { RevisionData } from '../revisions/revisions';
 import { AutoProgramNote } from './AutoProgramNote';
 import { countdown, deadlineCardId, DEADLINE_TYPE_LABELS, describeScope, formatTimeAndDuration, WEIGHT_LABELS } from './deadlines';
-import { deadlineProgram, describeProgram, emptyAutoText } from './program';
+import { deadlineProgram, describeProgram, emptyAutoText, hasAutoProgram, thisExam } from './program';
 
 const countdownStyles = {
   neutral: 'bg-surface-sunken text-muted',
@@ -28,6 +30,7 @@ type Props = {
   subject?: Subject;
   /** Where the program and the preparation are read. */
   data: RevisionData;
+  cards: readonly Flashcard[];
   today: string;
   onEdit: () => void;
   /** Opens the form on the program (« Corriger »). */
@@ -59,7 +62,7 @@ function CountdownTile({ date, today }: { date: string; today: string }) {
   );
 }
 
-export function DeadlineCard({ deadline, subject, data, today, onEdit, onEditProgram, onDelete }: Props) {
+export function DeadlineCard({ deadline, subject, data, cards, today, onEdit, onEditProgram, onDelete }: Props) {
   const remaining = countdown(deadline.date, today);
   const timing = formatTimeAndDuration(deadline);
   const past = remaining.days < 0;
@@ -74,7 +77,7 @@ export function DeadlineCard({ deadline, subject, data, today, onEdit, onEditPro
     <article
       id={deadlineCardId(deadline.id)}
       tabIndex={-1}
-      className={`surface-card fx-lift flex gap-4 rounded-card border p-4 sm:p-5 ${
+      className={`surface-card fx-lift flex flex-wrap gap-4 rounded-card border p-4 sm:p-5 ${
         deadline.type === 'composition'
           ? 'border-accent-strong/30 bg-accent/60 hover:border-accent-strong/50'
           : 'border-border hover:border-border-strong/40'
@@ -128,6 +131,15 @@ export function DeadlineCard({ deadline, subject, data, today, onEdit, onEditPro
           <Trash2 size={16} aria-hidden="true" />
         </Button>
       </div>
+      {hasAutoProgram(deadline.type) && (
+        <ReviseCards
+          className="w-full border-t border-border pt-3"
+          scope={{ kind: 'ds', id: deadline.id }}
+          cards={programCards(program, cards, data.fiches)}
+          label={`Réviser ${thisExam(deadline.type)}`}
+          name={deadline.title}
+        />
+      )}
     </article>
   );
 }

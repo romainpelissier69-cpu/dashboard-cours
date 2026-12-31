@@ -6,6 +6,7 @@ import { SubjectChip } from '../../ui/SubjectChip';
 import { showToast } from '../../ui/toast';
 import type { Chapter, Level } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { useFiches } from '../cards/useFiches';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { sortSubjects } from '../subjects/subjects';
 import { readFolded, writeFolded } from './toRateFold';
@@ -22,7 +23,7 @@ const OLD_STATUS: Partial<Record<Chapter['status'], string>> = { maitrise: 'maî
 export function ChaptersToRate() {
   const subjects = useAppStore((s) => s.subjects);
   const chapters = useAppStore((s) => s.chapters);
-  const fiches = useAppStore((s) => s.fiches);
+  const fiches = useFiches();
   const upsertChapter = useAppStore((s) => s.upsertChapter);
   const [folded, setFolded] = useState(readFolded);
   const [all, setAll] = useState(false);

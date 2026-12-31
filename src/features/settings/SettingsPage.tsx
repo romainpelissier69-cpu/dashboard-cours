@@ -4,6 +4,7 @@ import { AccountSection } from '../account/AccountSection';
 import { PageHeader } from '../../ui/PageHeader';
 import { AppearanceSettings } from '../../ui/Appearance';
 import { SchoolCalendarSection } from '../schedule/SchoolCalendarSection';
+import { AutoTimeSection } from '../study/AutoTimeSection';
 import { CycleTrackingSection } from '../tracking/CycleTrackingSection';
 import { AgendaHoursSection } from './AgendaHoursSection';
 import { BackupSection } from './BackupSection';
@@ -33,6 +34,7 @@ export function SettingsPage() {
           <ClaudeConnectionSection />
         </Suspense>
         <PhoneSection />
+        <AutoTimeSection />
         <BackupSection />
         <StorageSection />
         <SchoolCalendarSection />

@@ -6,6 +6,7 @@ import type {
   Copy,
   Deadline,
   Fiche,
+  Flashcard,
   GradeEntry,
   ManualBlock,
   RevisionTask,
@@ -32,6 +33,9 @@ type Actions = {
   deleteChapter: (chapterId: string) => void;
   upsertFiche: (fiche: Fiche) => void;
   deleteFiche: (ficheId: string) => void;
+  /** Flashcards (P2-M28). Answers go through `update` (src/features/cards/cardActions.ts). */
+  upsertCard: (card: Flashcard) => void;
+  deleteCard: (cardId: string) => void;
   upsertDeadline: (deadline: Deadline) => void;
   deleteDeadline: (deadlineId: string) => void;
   upsertBusySlots: (slots: BusySlot[]) => void;
@@ -73,6 +77,11 @@ type Actions = {
   applySynced: (data: AppData) => void;
   /** Applies any pure transition (for changes made of several operations, undone in one step). */
   update: (transition: (data: AppData) => AppData) => void;
+  /**
+   * Applies a change nobody asked for (time counted by itself, P2-M28): it is not a step to undo, and is made to each
+   * step of the history too, so that « Annuler » gives back what was changed before it without losing it.
+   */
+  amend: (transition: (data: AppData) => AppData) => void;
   /** Restores the data as it was before the last change (in-memory history, not persisted). */
   undo: () => boolean;
 };
@@ -88,6 +97,7 @@ export function pickData(state: AppData): AppData {
     teachers: state.teachers,
     chapters: state.chapters,
     fiches: state.fiches,
+    cards: state.cards,
     deadlines: state.deadlines,
     busySlots: state.busySlots,
     manualBlocks: state.manualBlocks,
@@ -119,6 +129,7 @@ export const useAppStore = create<AppState>()(
         planMeta: null,
         past: [],
         update: (transition) => apply(transition),
+        amend: (transition) => set((state) => ({ ...transition(pickData(state)), past: (state.past ?? []).map(transition) })),
         replaceData: (data) => set({ ...data, planMeta: null, past: [] }),
         applySynced: (data) => set({ ...data, past: [] }),
         undo: () => {
@@ -136,6 +147,8 @@ export const useAppStore = create<AppState>()(
         deleteChapter: (id) => apply((d) => ops.deleteChapter(d, id)),
         upsertFiche: (fiche) => apply((d) => ops.upsertFiche(d, fiche)),
         deleteFiche: (id) => apply((d) => ops.deleteFiche(d, id)),
+        upsertCard: (card) => apply((d) => ops.upsertCard(d, card)),
+        deleteCard: (id) => apply((d) => ops.deleteCard(d, id)),
         upsertDeadline: (deadline) => apply((d) => ops.upsertDeadline(d, deadline)),
         deleteDeadline: (id) => apply((d) => ops.deleteDeadline(d, id)),
         upsertBusySlots: (slots) => apply((d) => ops.upsertBusySlots(d, slots)),

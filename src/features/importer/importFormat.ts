@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   busySlotSchema,
   calendarEventSchema,
+  cardSchema,
   chapterSchema,
   copySchema,
   deadlineSchema,
@@ -24,6 +25,7 @@ import {
   type Chapter,
   type Copy,
   type Fiche,
+  type Flashcard,
 } from '../../lib/schemas';
 import { formatShortDate } from '../../lib/dates';
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
@@ -44,6 +46,7 @@ export const importPayloadSchema = z
     teachers: z.array(teacherProfileSchema).optional(),
     chapters: z.array(chapterSchema).optional(),
     fiches: z.array(ficheSchema).optional(),
+    cards: z.array(cardSchema).optional(),
     deadlines: z.array(deadlineSchema).optional(),
     busySlots: z.array(busySlotSchema).optional(),
     manualBlocks: z.array(manualBlockSchema).optional(),
@@ -174,6 +177,7 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   teachers: 'Profil de prof',
   chapters: 'Chapitre',
   fiches: 'Fiche',
+  cards: 'Carte',
   deadlines: 'Échéance',
   busySlots: 'Créneau',
   manualBlocks: 'Indisponibilité',
@@ -254,17 +258,27 @@ const FIELD_LABELS: Record<string, string> = {
   quality: 'qualité',
   minutes: 'minutes',
   topApp: 'application la plus utilisée',
+  front: 'question',
+  back: 'réponse',
+  suspended: 'mise de côté',
+  review: 'avancement',
+  step: 'étape',
+  dueOn: 'prochaine date',
+  lastOn: 'dernière réponse',
+  count: 'nombre de réponses',
+  lapses: 'nombre d’oublis',
+  auto: 'temps compté tout seul',
 };
 
 function isCollectionKey(value: unknown): value is CollectionKey {
   return typeof value === 'string' && (COLLECTION_KEYS as readonly string[]).includes(value);
 }
 
-/** A short name for a raw (possibly invalid) item: its title, name, label or id. */
+/** A short name for a raw (possibly invalid) item: its title, name, label, question (card) or id. */
 function rawItemName(raw: unknown): string | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const record = raw as Record<string, unknown>;
-  const name = [record.title, record.name, record.label, record.id].find((v) => typeof v === 'string' && v.trim());
+  const name = [record.title, record.name, record.label, record.front, record.id].find((v) => typeof v === 'string' && v.trim());
   if (typeof name !== 'string') return undefined;
   return name.length > 40 ? `${name.slice(0, 39)}…` : name;
 }
@@ -337,7 +351,7 @@ export function parseImport(text: string): ParseResult {
 }
 
 export type ApplyOptions = {
-  /** Keep the status and last review date of fiches that already exist (default: replace them). */
+  /** Keep the status and last review date of fiches that already exist, and the state of the cards (default: replace them). */
   keepProgress?: boolean;
 };
 
@@ -355,6 +369,28 @@ function withProgressOf<T extends Fiche | Chapter>(incoming: T, existing: T): T 
     ...(existing.lastReviewedAt ? { lastReviewedAt: existing.lastReviewedAt } : {}),
     ...(existing.reviewedOn ? { reviewedOn: existing.reviewedOn } : {}),
   } as T;
+}
+
+/** A rewritten card (P2-M28) keeps its learning state and whether it was set aside: only its text and its origin change. */
+function withCardStateOf(incoming: Flashcard, existing: Flashcard): Flashcard {
+  const { review: _review, suspended: _suspended, ...rest } = incoming;
+  void _review;
+  void _suspended;
+  return {
+    ...rest,
+    ...(existing.suspended !== undefined ? { suspended: existing.suspended } : {}),
+    ...(existing.review ? { review: existing.review } : {}),
+  };
+}
+
+/** A card always has the subject of its fiche, or of its chapter (P2-M28), e.g. after the fiche moved to another subject. */
+export function alignCardSubjects(cards: Flashcard[], fiches: readonly Fiche[], chapters: readonly Chapter[]): Flashcard[] {
+  const byFiche = new Map(fiches.map((f) => [f.id, f.subjectId]));
+  const byChapter = new Map(chapters.map((c) => [c.id, c.subjectId]));
+  const expected = (card: Flashcard): string =>
+    (card.ficheId !== undefined ? byFiche.get(card.ficheId) : card.chapterId !== undefined ? byChapter.get(card.chapterId) : undefined) ?? card.subjectId;
+  if (cards.every((card) => expected(card) === card.subjectId)) return cards;
+  return cards.map((card) => (expected(card) === card.subjectId ? card : { ...card, subjectId: expected(card) }));
 }
 
 /**
@@ -386,6 +422,11 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
     const existing = options.keepProgress ? next.fiches.find((f) => f.id === fiche.id) : undefined;
     next.fiches = upsertById(next.fiches, existing ? withProgressOf(fiche, existing) : fiche);
   }
+  for (const card of payload.cards ?? []) {
+    const existing = options.keepProgress ? next.cards.find((c) => c.id === card.id) : undefined;
+    next.cards = upsertById(next.cards, existing ? withCardStateOf(card, existing) : card);
+  }
+  next.cards = alignCardSubjects(next.cards, next.fiches, next.chapters);
   for (const deadline of payload.deadlines ?? []) next.deadlines = upsertById(next.deadlines, deadline);
   for (const slot of payload.busySlots ?? []) next.busySlots = upsertById(next.busySlots, slot);
   for (const block of payload.manualBlocks ?? []) next.manualBlocks = upsertById(next.manualBlocks, block);
@@ -444,6 +485,15 @@ export function checkReferences(data: AppData): string[] {
     if (!subjectIds.has(f.subjectId)) errors.push(`Fiche « ${f.title} » : matière « ${f.subjectId} » introuvable`);
     if (f.chapterId !== undefined && !chapterIds.has(f.chapterId))
       errors.push(`Fiche « ${f.title} » : chapitre « ${f.chapterId} » introuvable`);
+  }
+  for (const c of data.cards) {
+    const name = rawItemName(c) ?? c.id;
+    if (!subjectIds.has(c.subjectId)) errors.push(`Carte « ${name} » : matière « ${c.subjectId} » introuvable`);
+    // Without either, no page would show it.
+    if (c.ficheId === undefined && c.chapterId === undefined) errors.push(`Carte « ${name} » : donne sa fiche (ficheId) ou son chapitre (chapterId)`);
+    if (c.ficheId !== undefined && !ficheIds.has(c.ficheId)) errors.push(`Carte « ${name} » : fiche « ${c.ficheId} » introuvable`);
+    if (c.chapterId !== undefined && !chapterIds.has(c.chapterId))
+      errors.push(`Carte « ${name} » : chapitre « ${c.chapterId} » introuvable`);
   }
   for (const d of data.deadlines) {
     if (!subjectIds.has(d.subjectId)) errors.push(`Échéance « ${d.title} » : matière « ${d.subjectId} » introuvable`);
@@ -507,6 +557,7 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   teachers: 'Profils de profs',
   chapters: 'Chapitres',
   fiches: 'Fiches',
+  cards: 'Cartes',
   deadlines: 'Échéances',
   busySlots: 'Créneaux fixes',
   manualBlocks: 'Indisponibilités',
@@ -588,7 +639,7 @@ export type ImportPreview = {
   errors: string[];
   /** Worth knowing, but the import can still be applied. */
   warnings: string[];
-  /** Existing fiches whose status or last review date differs in the payload. */
+  /** Existing fiches, chapters and cards whose progress (status, review days, card state) differs in the payload. */
   progressConflicts: number;
   /** True when applying would change nothing. */
   nothingToDo: boolean;
@@ -626,6 +677,12 @@ export function previewImport(
     }
   }
 
+  for (const c of payload.cards ?? []) {
+    if (hasBrokenFormula(`${c.front}\n${c.back}`)) {
+      warnings.push(`Carte « ${rawItemName(c) ?? c.id} » : formule probablement abîmée (antislash non doublé dans le bloc). Demande au chat de doubler les \\.`);
+    }
+  }
+
   const existingProgress = new Map<string, Fiche | Chapter>([
     ...data.fiches.map((f) => [`fiche:${f.id}`, f] as const),
     ...data.chapters.map((c) => [`chapter:${c.id}`, c] as const),
@@ -640,6 +697,14 @@ export function previewImport(
         existing.lastReviewedAt !== item.lastReviewedAt ||
         stableStringify(existing.reviewedOn ?? null) !== stableStringify(item.reviewedOn ?? null));
   }).length;
+  const existingCards = new Map(data.cards.map((c) => [c.id, c]));
+  const cardConflicts = (payload.cards ?? []).filter((card) => {
+    const existing = existingCards.get(card.id);
+    return (
+      existing !== undefined &&
+      ((existing.suspended ?? false) !== (card.suspended ?? false) || stableStringify(existing.review ?? null) !== stableStringify(card.review ?? null))
+    );
+  }).length;
 
   const settingsReplaced =
     payload.settings !== undefined && stableStringify(payload.settings) !== stableStringify(data.settings);
@@ -650,7 +715,7 @@ export function previewImport(
     settingsReplaced,
     errors: checkReferences(applyImport(data, payload, options)),
     warnings,
-    progressConflicts,
+    progressConflicts: progressConflicts + cardConflicts,
     nothingToDo: !settingsReplaced && summary.every((line) => line.created === 0 && line.updated === 0),
   };
 }
@@ -665,6 +730,7 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     teachers: data.teachers,
     chapters: data.chapters,
     fiches: data.fiches,
+    cards: data.cards,
     deadlines: data.deadlines,
     busySlots: data.busySlots,
     manualBlocks: data.manualBlocks,

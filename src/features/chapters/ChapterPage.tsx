@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, BookOpen, ChevronDown, ChevronUp, FileText, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '../../ui/Badge';
@@ -12,8 +12,15 @@ import { PageHeader } from '../../ui/PageHeader';
 import { useOpenReader, useRestoreReturn } from '../../ui/readerReturn';
 import { formatLongDate, formatShortDate } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
+import { showToast } from '../../ui/toast';
+import { cardsOfChapters } from '../cards/cardScope';
+import { CardsSection } from '../cards/CardsSection';
+import { countCards } from '../cards/cardsText';
+import { ReviseCards } from '../cards/ReviseCards';
+import { useFiches } from '../cards/useFiches';
 import { NewFicheForm } from '../fiches/NewFicheForm';
 import { ReviewToggle } from '../revisions/ReviewToggle';
+import { useReadingTime } from '../study/autoTime';
 import { STATUS_LABELS, STATUS_TONES } from '../fiches/fiches';
 import { ChapterMastery } from '../mastery/ChapterMastery';
 import { ChapterPractices } from '../mastery/ChapterPractices';
@@ -31,12 +38,15 @@ export function ChapterPage() {
   const location = useLocation();
   const chapter = useAppStore((s) => s.chapters.find((c) => c.id === chapterId));
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === chapter?.subjectId));
-  const allFiches = useAppStore((s) => s.fiches);
+  const allFiches = useFiches();
+  const allCards = useAppStore((s) => s.cards);
+  const cards = useMemo(() => (chapterId === undefined ? [] : cardsOfChapters([chapterId], allCards, allFiches)), [chapterId, allCards, allFiches]);
   const upsertChapter = useAppStore((s) => s.upsertChapter);
   const deleteChapter = useAppStore((s) => s.deleteChapter);
   const [editing, setEditing] = useState(() => Boolean((location.state as { edit?: boolean } | null)?.edit));
   const openReader = useOpenReader();
   useRestoreReturn();
+  useReadingTime(!editing && chapter?.contentMd.trim() ? { subjectId: chapter.subjectId, type: 'cours', chapterId: chapter.id } : null);
   const [creatingFiche, setCreatingFiche] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const fichesListRef = useRef<HTMLUListElement>(null);
@@ -65,6 +75,8 @@ export function ChapterPage() {
 
   const label = chapterLabel(chapter);
   const fiches = fichesOfChapter(allFiches, chapter.id);
+  /** Attached to the chapter itself: they go with it. The others belong to its fiches. */
+  const ownCards = cards.filter((card) => card.ficheId === undefined);
   const back = subject ? (
     <Link to={`/matieres/${subject.id}`} className="inline-flex items-center gap-1 font-medium text-muted hover:text-text">
       <ArrowLeft size={14} aria-hidden="true" /> {subject.name}
@@ -118,7 +130,11 @@ export function ChapterPage() {
 
       <Card className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <ReviewToggle kind="chapter" item={chapter} />
+        <ReviseCards scope={{ kind: 'chapitre', id: chapter.id }} cards={cards} />
       </Card>
+      {ownCards.length > 0 && (
+        <CardsSection key={chapter.id} title="Cartes sans fiche" cards={ownCards} owner={{ subjectId: chapter.subjectId, chapterId: chapter.id }} className="mb-6" />
+      )}
 
       <ChapterMastery chapter={chapter} subject={subject} />
       <ChapterPractices chapter={chapter} subject={subject} />
@@ -204,10 +220,11 @@ export function ChapterPage() {
       {confirmDelete && (
         <ConfirmDialog
           title="Supprimer ce chapitre ?"
-          message={`« ${label} » et son cours seront supprimés. Ses fiches sont gardées (elles ne seront plus rangées dans un chapitre). Tu pourras annuler juste après.`}
+          message={`« ${label} » et son cours seront supprimés${ownCards.length > 0 ? `, avec ${countCards(ownCards.length)} sans fiche` : ''}. Ses fiches sont gardées (elles ne seront plus rangées dans un chapitre). Tu pourras annuler juste après.`}
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
             deleteChapter(chapter.id);
+            showToast('Chapitre supprimé', { label: 'Annuler', run: () => useAppStore.getState().undo() });
             navigate(subject ? `/matieres/${subject.id}` : '/matieres');
           }}
         />

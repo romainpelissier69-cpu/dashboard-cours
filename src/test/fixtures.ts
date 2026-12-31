@@ -1,4 +1,4 @@
-import type { Chapter, Deadline, Fiche, StudySession, Subject, TeacherProfile, Copy, StudentProfile, GradeEntry, SleepLog, ScreenTimeLog } from '../lib/schemas';
+import type { Chapter, Deadline, Fiche, Flashcard, StudySession, Subject, TeacherProfile, Copy, StudentProfile, GradeEntry, SleepLog, ScreenTimeLog } from '../lib/schemas';
 import { createEmptyData, type AppData } from '../store/data';
 
 export function makeSubject(overrides: Partial<Subject> = {}): Subject {
@@ -33,6 +33,11 @@ export function makeFiche(overrides: Partial<Fiche> = {}): Fiche {
 
 export function makeChapter(overrides: Partial<Chapter> = {}): Chapter {
   return { id: 'ch-1', subjectId: 'histoire', number: 1, title: 'Asie', contentMd: '', status: 'a_revoir', ...overrides };
+}
+
+/** A flashcard never seen, of the fiche `fiche-1` (P2-M28). */
+export function makeCard(overrides: Partial<Flashcard> = {}): Flashcard {
+  return { id: 'carte-1', subjectId: 'histoire', ficheId: 'fiche-1', front: 'Question ?', back: 'Réponse.', ...overrides };
 }
 
 export function makeDeadline(overrides: Partial<Deadline> = {}): Deadline {

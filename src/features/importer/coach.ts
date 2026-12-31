@@ -6,6 +6,9 @@ import { addDays, daysBetween, startOfWeek } from '../../lib/dates';
 import type { Deadline } from '../../lib/schemas';
 import { deadlineReadiness } from '../../lib/stats';
 import type { AppData } from '../../store/data';
+import { countKnown } from '../cards/cardScope';
+import { countCards } from '../cards/cardsText';
+import { withStatuses } from '../cards/ficheStatus';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
 import { DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
 import { autoProgramRule, emptyAutoText, isManualProgram, preparationProgram } from '../deadlines/program';
@@ -21,6 +24,8 @@ export const HISTORY_DAYS = 14;
 export const STALE_DAYS = 14;
 /** Fiches or chapters listed as the most worked on (timed). */
 export const TOP_TARGETS = 5;
+/** Fiches listed as the ones whose flashcards are missed the most. */
+export const TOP_MISSED = 3;
 /** Practice exams listed (the most recent ones), and the maximum length of their note. */
 export const PRACTICE_ENTRIES = 5;
 export const PRACTICE_NOTE_CHARS = 300;
@@ -39,7 +44,8 @@ function whenLabel(deadline: Deadline, today: string): string {
 }
 
 /** Lines describing what was checked, what is on the program of the next DS, what is stale and what comes next. */
-export function buildActivityReport(data: AppData, today: string): string[] {
+export function buildActivityReport(raw: AppData, today: string): string[] {
+  const data = withStatuses(raw);
   const subjectName = new Map(data.subjects.map((s) => [s.id, s.name]));
   const lines: string[] = [];
 
@@ -68,6 +74,7 @@ export function buildActivityReport(data: AppData, today: string): string[] {
   }
   const checkedToday = units.filter((unit) => isReviewedOn(unit.item, today));
   if (checkedToday.length > 0) lines.push(`- cochées aujourd’hui : ${checkedToday.map((unit) => unit.title).join(', ')}`);
+  lines.push(...cardsReport(data, today));
 
   // 1bis. Time measured by the timer (P2-M18): durations only, never a time of day.
   lines.push('', ...timedReport(data, today));
@@ -122,6 +129,27 @@ export function buildActivityReport(data: AppData, today: string): string[] {
       lines.push(`- ${e.date} : ${text.length > JOURNAL_CHARS ? `${text.slice(0, JOURNAL_CHARS - 1)}…` : text}`);
     }
   }
+  return lines;
+}
+
+/** Flashcards in two lines at most (P2-M28): how many were seen and known lately, and the fiches missed the most. */
+export function cardsReport(data: Pick<AppData, 'cards' | 'fiches'>, today: string): string[] {
+  const cards = data.cards.filter((card) => !card.suspended);
+  if (cards.length === 0) return [];
+  const since = addDays(today, -HISTORY_DAYS);
+  const seen = cards.filter(({ review }) => review && review.lastOn >= since && review.lastOn <= today);
+  const { known } = countKnown(seen);
+  const lines = [
+    seen.length === 0
+      ? `- flashcards : aucune carte vue (${countCards(cards.length)} en tout)`
+      : `- flashcards : ${countCards(seen.length)} vue${seen.length > 1 ? 's' : ''}, dont ${known} sue${known > 1 ? 's' : ''} (${Math.round((known * 100) / seen.length)} %)`,
+  ];
+  const missed = data.fiches
+    .map((fiche) => ({ fiche, count: cards.reduce((sum, card) => sum + (card.ficheId === fiche.id ? (card.review?.lapses ?? 0) : 0), 0) }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count || a.fiche.title.localeCompare(b.fiche.title, 'fr'))
+    .slice(0, TOP_MISSED);
+  if (missed.length > 0) lines.push(`- fiches aux cartes les plus ratées : ${missed.map(({ fiche, count }) => `${fiche.id} : ${fiche.title} (${count} fois)`).join(' ; ')}`);
   return lines;
 }
 
@@ -183,7 +211,8 @@ export function timedReport(data: AppData, today: string): string[] {
 }
 
 /** « DS 2 (Maths), J-5 (2026-12-14) : programme Ch3, Ch4 ; 1/2 chapitres au niveau 3 ou plus ; 2/2 chapitres révisés au moins une fois ». */
-export function describePreparation(deadline: Deadline, data: AppData, today: string): string {
+export function describePreparation(deadline: Deadline, raw: AppData, today: string): string {
+  const data = withStatuses(raw);
   const subject = data.subjects.find((s) => s.id === deadline.subjectId)?.name ?? deadline.subjectId;
   const start = `${DEADLINE_TYPE_LABELS[deadline.type]} « ${deadline.title} » (${subject}), ${whenLabel(deadline, today)} : `;
   const scope = preparationProgram(deadline, data, today);
@@ -225,13 +254,13 @@ function question(kind: CoachQuestion, data: AppData, today: string): string {
       return [
         'Avec ce contexte, dis-moi quelles fiches ou quels chapitres cocher ce soir et dans quel ordre, sans horaires,',
         'en tenant compte du programme de mes prochains DS et de ce que j’ai déjà révisé. Donne-moi 3 questions ou exercices courts pour vérifier.',
-        'Si le statut d’une fiche devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc. Le niveau d’un chapitre, c’est moi qui le règle dans l’app.',
+        'Si le statut d’une fiche sans cartes devrait changer, propose-le à la fin dans un bloc json d’import ; sinon, pas de bloc. Le niveau d’un chapitre, c’est moi qui le règle dans l’app.',
       ].join('\n');
     case 'semaine':
       return [
         'Fais le bilan de ma semaine de révision : ce qui va, ce qui coince (fiches pas cochées, chapitres jamais revus avant',
         'une échéance, matières délaissées, temps chronométré mal réparti) et 3 conseils concrets pour la semaine prochaine.',
-        'Termine par un bloc json d’import seulement si des changements sont utiles (statut d’une fiche, programme d’une échéance).',
+        'Termine par un bloc json d’import seulement si des changements sont utiles (statut d’une fiche sans cartes, programme d’une échéance).',
       ].join('\n');
     case 'prochain-ds':
       return [
@@ -239,7 +268,7 @@ function question(kind: CoachQuestion, data: AppData, today: string): string {
           ? `Aide-moi à préparer « ${next.title} » (${next.date}) : priorités selon mes niveaux et mes statuts de fiches, points du cours à revoir,`
           : 'Je n’ai pas d’échéance à venir : aide-moi à organiser mes révisions des prochaines semaines :',
         'exercices types corrigés, et l’ordre dans lequel cocher mes fiches jusqu’à l’échéance (sans horaires fixes).',
-        'Si le programme ou le statut d’une fiche doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
+        'Si le programme ou le statut d’une fiche sans cartes doit changer, donne à la fin un bloc json d’import ; sinon, pas de bloc.',
       ].join('\n');
   }
 }

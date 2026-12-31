@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
+import { makeCard, makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
 import type { CalendarEvent } from '../../lib/schemas';
 import type { AppData } from '../../store/data';
+import { chapterLabel } from '../chapters/chapters';
 import { openedItem, readRecent, RECENT_KEY, rememberOpened } from './recent';
 import { buildIndex, contentExcerpt, getIndex, highlight, normalize, parseQuery, search, type SearchFilter } from './search';
 
@@ -95,11 +96,36 @@ describe('search', () => {
       deadlines: [makeDeadline({ id: 'd', subjectId: 'asie', title: 'Asie' })],
       events: [event({ id: 'e', title: 'Exposé Asie' })],
       copies: [makeCopy({ id: 'k', subjectId: 'asie', title: 'Asie' })],
+      cards: [makeCard({ id: 'q', subjectId: 'asie', ficheId: 'f', front: 'Asie : combien d’habitants ?' })],
     };
-    expect(find(data, 'asie')).toEqual(['fiches:f', 'chapitres:c', 'matieres:asie', 'echeances:d', 'agenda:e', 'copies:k']);
-    expect(find(data, 'asie', 'cours')).toEqual(['fiches:f', 'chapitres:c', 'matieres:asie']);
+    expect(find(data, 'asie')).toEqual(['fiches:f', 'chapitres:c', 'matieres:asie', 'echeances:d', 'agenda:e', 'copies:k', 'cartes:q']);
+    expect(find(data, 'asie', 'cours')).toEqual(['fiches:f', 'chapitres:c', 'matieres:asie', 'cartes:q']);
     expect(find(data, 'asie', 'dates')).toEqual(['echeances:d', 'agenda:e']);
     expect(find(data, '  ')).toEqual([]);
+  });
+
+  it('finds a flashcard by its question or its answer, never by its subject or its fiche alone', () => {
+    const data = {
+      fiches: [makeFiche({ id: 'f', subjectId: 'maths', title: 'Formes indéterminées' })],
+      chapters: [makeChapter({ id: 'c', subjectId: 'maths', number: 3, title: 'Suites' })],
+      cards: [
+        makeCard({ id: 'q1', subjectId: 'maths', ficheId: 'f', front: 'Que vaut $\\lim_{x \\to 0} \\sin x$ en zéro ?', back: 'Elle est **nulle**.' }),
+        makeCard({ id: 'q2', subjectId: 'maths', ficheId: undefined, chapterId: 'c', front: 'Suite majorée ?', back: 'Un plafond.' }),
+        makeCard({ id: 'perdue', subjectId: 'maths', ficheId: 'effacee', front: 'Suite perdue ?' }),
+      ],
+    };
+    expect(find(data, 'nulle')).toEqual(['cartes:q1']);
+    expect(find(data, 'zero maths')).toEqual(['cartes:q1']);
+    expect(find(data, 'indeterminees zero')).toEqual(['cartes:q1']);
+    expect(find(data, 'maths')).toEqual(['fiches:f', 'chapitres:c', 'matieres:maths']);
+    expect(find(data, 'formes')).toEqual(['fiches:f']);
+    // Its TeX commands are not words; and it opens the page where it can be changed.
+    expect(find(data, 'lim')).toEqual([]);
+    const index = buildIndex(makeData({ subjects: [maths], ...data }), TODAY);
+    expect(index.entries.filter((e) => e.group === 'cartes').map((e) => [e.to, e.detail])).toEqual([
+      ['/fiches/f?carte=q1', 'Formes indéterminées'],
+      ['/chapitres/c?carte=q2', chapterLabel(data.chapters[0]!)],
+    ]);
   });
 
   it('never finds « Cycle et suivi », the journal nor « Mon profil », even with the module on', () => {
@@ -173,7 +199,7 @@ describe('index kept in memory', () => {
     expect(getIndex(data, '2026-12-11')).not.toBe(getIndex(data, TODAY));
   });
 
-  it('stays fluid with 300 fiches of 5 000 characters', () => {
+  it('stays fluid with 300 fiches of 5 000 characters and 1 000 flashcards', () => {
     const words = ['fonction', 'dérivée', 'limite', 'suite', 'récurrence', 'vecteur', '**important**', '$x^2 + 1$', 'l’étude'];
     const text = (seed: number) => {
       let out = `# Fiche ${seed}\n\n`;
@@ -181,7 +207,8 @@ describe('index kept in memory', () => {
       return out;
     };
     const fiches = Array.from({ length: 300 }, (_, i) => makeFiche({ id: `f${i}`, title: `Fiche ${i}`, contentMd: text(i) }));
-    const data = makeData({ subjects: [histoire], fiches });
+    const cards = Array.from({ length: 1000 }, (_, i) => makeCard({ id: `c${i}`, ficheId: `f${i % 300}`, front: text(i).slice(0, 120), back: text(i + 1).slice(0, 180) }));
+    const data = makeData({ subjects: [histoire], fiches, cards });
     const start = performance.now();
     const index = buildIndex(data, TODAY);
     const built = performance.now() - start;

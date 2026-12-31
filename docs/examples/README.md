@@ -16,6 +16,7 @@ Un test (`src/features/importer/examples.test.ts`) vérifie qu'ils restent valid
 | `08-niveaux-de-maitrise.json` | Un niveau de maîtrise (0 à 4) sur un chapitre et un sujet d'entraînement littéraire noté (niveau et note libre) (P2-M19). Le type de matière (`kind`) est dans `01`. Claude ne propose un niveau que si tu le lui demandes |
 | `09-evaluation.json` | Une petite évaluation en cours (type `evaluation`, P2-M20) : un QCM sur 10, importance 1 (normale), rattaché à une fiche. Elle compte comme une échéance, pas comme un DS (elle n'entre pas dans les « 2 prochains DS » du Planning) |
 | `10-profil-et-copies.json` | « Mon profil » d'une matière (points forts, points faibles, notes) et deux copies (P2-M23) : un DS noté 13,5/20 avec son analyse, rattaché au DS du `02`, et une **copie de référence** anonymisée (ce qu'elle réussit, ce dont s'inspirer). **Aucun fichier** : les photos et PDF s'ajoutent dans l'app, jamais par un import ; Claude n'invente jamais de note |
+| `11-flashcards.json` | 20 flashcards **fictives** (P2-M28) avec tout ce qu'il leur faut : deux matières, un chapitre, deux fiches et un DS le 15 janvier 2027. Le seul exemple qui s'importe **tout seul**, sans le `01` : pratique pour essayer un aperçu de l'app |
 | `erreurs-exemple.json` | Un bloc volontairement faux, pour voir les messages d'erreur |
 
 Une sauvegarde complète exportée par l'application peut aussi contenir `reviewedOn` (jours cochés) sur les fiches et les chapitres, `studySessions` (temps chronométré, P2-M18, avec `level` et `note` pour un entraînement, P2-M19), ainsi que `revisionTasks` (anciennes séances) : les exemples ci-dessus n'en ont pas besoin.
@@ -23,6 +24,8 @@ Une sauvegarde complète exportée par l'application peut aussi contenir `review
 Une sauvegarde complète peut aussi contenir `files` dans une copie (chemin, nom, type et taille des photos et PDF envoyés depuis l'app, jamais leur contenu) ; un import qui n'en parle pas garde les fichiers déjà là.
 
 Depuis P2-M10 (`SCHEMA_VERSION` 14), une sauvegarde peut aussi contenir `grades` (notes saisies : `{ id, subjectId, date, title?, grade: { value, outOf }, coef?, deadlineId? }`), `sleepLogs` (une nuit par jour de réveil : `{ id: "sommeil-AAAA-MM-JJ", date, bedtime, wakeTime, quality?: 1 à 5 }`) et `screenTimeLogs` (un relevé par jour : `{ id: "ecran-AAAA-MM-JJ", date, minutes, topApp? }`), et `settings.cycleTracking`. Ce sont les données privées du module « Cycle et suivi » : **aucun exemple ici**, le chat ne les produit jamais et le connecteur refuse de les écrire. Un import garde un seul relevé par jour (celui qui arrive remplace celui du même jour).
+
+Depuis P2-M28 (`SCHEMA_VERSION` 15), une sauvegarde peut aussi contenir l'avancement des cartes (`review`, `suspended`) et `"auto": true` sur une session de travail comptée toute seule. Claude ne les produit jamais ; restaurer une sauvegarde sans cocher « Garder mes statuts de révision » les remet comme dans le fichier.
 
 Les fichiers `02`, `03`, `05`, `06`, `07`, `08` et `10` s'appuient sur les matières du `01` : importe-les dans l'ordre.
 

@@ -14,6 +14,10 @@ import { subjectDisplay } from '../../lib/color';
 import { formatShortDate } from '../../lib/dates';
 import { excerpt } from '../../lib/excerpt';
 import { useAppStore } from '../../store/useAppStore';
+import { showToast } from '../../ui/toast';
+import { countCards } from '../cards/cardsText';
+import { ReviseCards } from '../cards/ReviseCards';
+import { useFiches } from '../cards/useFiches';
 import { NewFicheForm } from '../fiches/NewFicheForm';
 import { NewChapterForm } from '../chapters/NewChapterForm';
 import { chapterLabel, sortChapters } from '../chapters/chapters';
@@ -29,7 +33,9 @@ export function SubjectPage() {
   const { subjectId } = useParams();
   const navigate = useNavigate();
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === subjectId));
-  const allFiches = useAppStore((s) => s.fiches);
+  const allFiches = useFiches();
+  const allCards = useAppStore((s) => s.cards);
+  const cards = useMemo(() => allCards.filter((card) => card.subjectId === subjectId), [allCards, subjectId]);
   const allChapters = useAppStore((s) => s.chapters);
   const deadlineCount = useAppStore((s) => s.deadlines.filter((d) => d.subjectId === subjectId).length);
   const timedMinutes = useAppStore((s) => totalMinutes(s.studySessions.filter((x) => x.subjectId === subjectId)));
@@ -65,13 +71,15 @@ export function SubjectPage() {
     if (!subject) return;
     const parts = [
       fiches.length > 0 && `${fiches.length} fiche${fiches.length > 1 ? 's' : ''}`,
+      cards.length > 0 && countCards(cards.length),
       timedMinutes > 0 && `${formatDuration(timedMinutes)} de temps chronométré`,
       deadlineCount > 0 && `${deadlineCount} échéance${deadlineCount > 1 ? 's' : ''}`,
       subject.teacherId && 'le profil du prof',
     ].filter(Boolean);
     const details = parts.length > 0 ? ` avec ${parts.join(', ')}` : '';
-    if (!window.confirm(`Supprimer « ${subject.name} »${details} ? Cette action est définitive.`)) return;
+    if (!window.confirm(`Supprimer « ${subject.name} »${details} ? Tu pourras annuler juste après.`)) return;
     deleteSubject(subject.id);
+    showToast('Matière supprimée', { label: 'Annuler', run: () => useAppStore.getState().undo() });
     navigate('/matieres');
   }
 
@@ -112,6 +120,12 @@ export function SubjectPage() {
             }}
             onCancel={() => setEditing(false)}
           />
+        </Card>
+      )}
+
+      {cards.some((card) => !card.suspended) && (
+        <Card className="mb-6" aria-label="Flashcards de la matière">
+          <ReviseCards scope={{ kind: 'matiere', id: subject.id }} cards={cards} />
         </Card>
       )}
 
