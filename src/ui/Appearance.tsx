@@ -153,7 +153,7 @@ export function AppearanceButton({ className = '', withLabel = false, onOpen }: 
       aria-expanded={opened}
       aria-label={withLabel ? undefined : 'Apparence'}
       title="Apparence : couleur, clair ou sombre"
-      className={`fx-press inline-flex items-center gap-2.5 rounded-control text-sm font-medium text-muted hover:bg-surface-sunken hover:text-text ${className}`}
+      className={`fx-press inline-flex items-center rounded-control text-sm font-medium text-muted hover:bg-surface-sunken hover:text-text ${className}`}
     >
       <Palette size={18} aria-hidden="true" />
       {withLabel && <span>Apparence</span>}

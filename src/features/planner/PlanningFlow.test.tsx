@@ -83,7 +83,7 @@ describe('planning screen', () => {
       deadlines: [makeDeadline({ date: addDays(today, 3), chapterIds: ['c2', 'c1'], ficheIds: ['chine'] })],
     });
     renderPlanning();
-    const rows = screen.getAllByRole('listitem');
+    const rows = screen.getAllByRole('listitem').filter((row) => !row.closest('nav'));
     expect(rows[0]).toHaveTextContent('Ch1 – Asie');
     expect(rows[1]).toHaveTextContent('Ch2 – Guerre froide');
     expect(screen.getByText(/2 chapitres au programme/)).toBeInTheDocument();

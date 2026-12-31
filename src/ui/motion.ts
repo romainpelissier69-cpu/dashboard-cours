@@ -72,3 +72,6 @@ export const indexedItemVariants: Variants = {
     transition: { duration: motionTokens.enter, ease: motionTokens.easeOut, delay: staggerDelay(index) },
   }),
 };
+
+/** Slide of the active pill from one entry to the next (menu, phone bar). */
+export const pillSpring = { type: 'spring', stiffness: 520, damping: 40 } as const;

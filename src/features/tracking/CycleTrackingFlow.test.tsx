@@ -7,6 +7,7 @@ import { createEmptyData } from '../../store/data';
 import { useAppStore } from '../../store/useAppStore';
 import { makeGrade, makeSleepLog, makeSubject } from '../../test/fixtures';
 import { AppRoutes } from '../../app/AppRoutes';
+import { useMenuStore } from '../../app/menuState';
 
 function renderAt(path: string) {
   return render(
@@ -19,6 +20,7 @@ function renderAt(path: string) {
 describe('« Cycle et suivi » module', () => {
   beforeEach(() => {
     localStorage.clear();
+    useMenuStore.getState().setOpen(true);
     // Data exists, but the module is off (the default): nothing of it may show.
     useAppStore.setState({ ...createEmptyData(), subjects: [makeSubject()], grades: [makeGrade()], sleepLogs: [makeSleepLog()], past: [] });
   });
