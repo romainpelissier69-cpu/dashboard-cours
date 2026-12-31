@@ -63,6 +63,12 @@ export const itemVariants: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: motionTokens.enter, ease: motionTokens.easeOut } },
 };
 
+/** A group inside a page: it does not move itself, its blocks come one after the other. */
+export const cascadeVariants: Variants = {
+  hidden: {},
+  show: { transition: { delayChildren: motionTokens.staggerStart, staggerChildren: motionTokens.staggerStep } },
+};
+
 /** Same, with an explicit capped delay (for long lists rendered by index). */
 export const indexedItemVariants: Variants = {
   hidden: { opacity: 0, y: 8 },

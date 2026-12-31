@@ -1,5 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import { motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { CalendarArrowDown, CheckCircle2, ChevronLeft, ChevronRight, Ellipsis, NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -120,6 +120,11 @@ export function AgendaPage({ scope = 'tout' }: { scope?: 'tout' | 'cours' }) {
   const [menu, setMenu] = useState<{ anchor: Point; label: string; items: MenuItem[] } | null>(null);
   const [chosenDay, setChosenDay] = useState<string>();
   const compact = useMediaQuery(COMPACT_QUERY);
+  // « Bilan du soir » opened from Aujourd'hui.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#bilan-du-soir') document.getElementById('bilan-du-soir')?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
   const closePanel = useCallback(() => setPanel(null), []);
   useUndoShortcut();
 
