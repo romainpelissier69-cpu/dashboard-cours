@@ -38,7 +38,7 @@ Il faut que son prompt soit dans la liste ci-dessous ; sinon, demande-le d'abord
 | [`33-flashcards.md`](33-flashcards.md) | **V3.2** : demander tes cartes à Claude, les 10 minutes du jour, réviser un DS, ce que veulent dire « Su », « Moyen » et « Pas su », le temps compté tout seul, quoi vérifier sur l'iPhone |
 | [`31-prompt-m28-revisions-v3-2.md`](31-prompt-m28-revisions-v3-2.md) | Archive : le prompt de la mission P2-M28 (flashcards, révisions espacées, chronomètre automatique, V3.2) |
 | [`34-v4-reference.md`](34-v4-reference.md) | **V4 (dashboard vie)** : ce qui vaut pour les cinq missions (décisions, écrans, mots, tailles, données, choix par défaut). Rien à coller : chaque mission le lit |
-| [`35-prompt-m29-nouveau-cadre-v4-0.md`](35-prompt-m29-nouveau-cadre-v4-0.md) | **Fait côté code le 2026-12-31** (version 4.0.0, à essayer puis à mettre en ligne) (menu, onglets, Aujourd'hui, animation d'ouverture) |
+| [`35-prompt-m29-nouveau-cadre-v4-0.md`](35-prompt-m29-nouveau-cadre-v4-0.md) | **Fait le 2026-12-31** (version 4.0.0, PR n° 32) (menu, onglets, Aujourd'hui, animation d'ouverture) |
 | [`36-prompt-m30-ma-journee-v4-1.md`](36-prompt-m30-ma-journee-v4-1.md) | Prêt, **après la M29** : `Mission M30 V4.1 : fais la mission 30 du dépôt` (habitudes, sommeil, écran, sport, ressenti) |
 | [`37-prompt-m31-s-organiser-v4-2.md`](37-prompt-m31-s-organiser-v4-2.md) | Prêt, **après la M30** : `Mission M31 V4.2 : fais la mission 31 du dépôt` (agenda, à faire, priorités, sac) |
 | [`38-prompt-m32-mon-suivi-v4-3.md`](38-prompt-m32-mon-suivi-v4-3.md) | Prêt, **après la M31** : `Mission M32 V4.3 : fais la mission 32 du dépôt` (santé, entraînement, argent) |
