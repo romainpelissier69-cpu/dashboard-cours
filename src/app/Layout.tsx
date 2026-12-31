@@ -12,7 +12,7 @@ import { AppearanceButton, AppearancePanelHost } from '../ui/Appearance';
 import { Toaster } from '../ui/Toaster';
 import { useDismiss } from '../ui/useDismiss';
 import { useAppStore } from '../store/useAppStore';
-import { isNavActive, navItemsFor, type NavItem } from './navigation';
+import { isNavActive, navFor, SETTINGS_ITEM, type NavItem } from './navigation';
 import { UpdateNotice } from './UpdateNotice';
 
 const MAIN_ID = 'contenu';
@@ -179,7 +179,10 @@ export function Layout() {
   const { pathname } = useLocation();
   // « Cycle et suivi » (P2-M10) is listed only when the account turned it on.
   const cycleTracking = useAppStore((s) => s.settings.cycleTracking === true);
-  const items = navItemsFor({ cycleTracking });
+  // Same screens as before until the new menu takes over (next steps of M29).
+  const items = [...navFor({ cycleTracking }).flatMap((entry) => (entry.kind === 'item' ? [entry.item] : entry.group.items)), SETTINGS_ITEM]
+    .filter((item) => !item.soon && !item.to.startsWith('/cours'))
+    .map((item) => ({ ...item, inBottomBar: ![SETTINGS_ITEM.to, '/suivi'].includes(item.to) }));
   return (
     <div className="flex min-h-screen">
       {/* A button rather than a "#contenu" link: with HashRouter, a hash link would change the route. */}
