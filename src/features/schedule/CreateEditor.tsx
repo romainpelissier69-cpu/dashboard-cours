@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { weekdayOf } from '../../lib/dates';
+import type { EventCategory } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
 import { BusySlotForm } from './BusySlotForm';
 import { confirmAdded } from './gridActions';
@@ -16,10 +17,10 @@ const CHOICES: { kind: CreateKind; label: string; hint: string }[] = [
   { kind: 'busy', label: 'Créneau fixe', hint: 'chaque semaine' },
 ];
 
-type Props = { date: string; startMinute: number; onClose: () => void; initialKind?: CreateKind };
+type Props = { date: string; startMinute: number; onClose: () => void; initialKind?: CreateKind; eventCategory?: EventCategory };
 
 /** Content of the window opened by a click on an empty spot of the grid. */
-export function CreateEditor({ date, startMinute, onClose, initialKind = 'block' }: Props) {
+export function CreateEditor({ date, startMinute, onClose, initialKind = 'block', eventCategory }: Props) {
   const [kind, setKind] = useState<CreateKind>(initialKind);
   const subjects = useAppStore((s) => s.subjects);
   const upsertBusySlots = useAppStore((s) => s.upsertBusySlots);
@@ -47,7 +48,7 @@ export function CreateEditor({ date, startMinute, onClose, initialKind = 'block'
       </div>
       {kind === 'event' && (
         <EventForm
-          defaults={{ date, ...times }}
+          defaults={{ date, ...times, ...(eventCategory ? { category: eventCategory } : {}) }}
           subjects={subjects}
           onSubmit={(event) => {
             saveEvent(event);

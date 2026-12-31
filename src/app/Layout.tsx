@@ -212,7 +212,7 @@ export function Layout() {
           <Stagger key={pathname}>
             <Outlet />
           </Stagger>
-          <TimerBar hidden={pathname === '/'} />
+          <TimerBar hidden={pathname === '/cours'} />
           <PracticeRatingHost />
         </div>
       </main>

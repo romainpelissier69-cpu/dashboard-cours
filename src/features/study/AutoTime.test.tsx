@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { courseHomeShown } from '../../test/courseHome';
 import { useAppStore } from '../../store/useAppStore';
 import { makeCard, makeChapter, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
@@ -154,7 +155,7 @@ describe('time counted by itself, on the pages (P2-M28)', () => {
     expect(useAppStore.getState().cards.filter((card) => card.review)).toHaveLength(1);
   });
 
-  it('records at launch what the closed app left, and corrects like another session', () => {
+  it('records at launch what the closed app left, and corrects like another session', async () => {
     localStorage.setItem(
       AUTO_TIMER_KEY,
       JSON.stringify({ counts: [{ subjectId: 'maths', type: 'fiche', ficheId: 'limites', date: '2026-12-06', start: '21:10', ms: 7 * MIN, recorded: 0 }] }),
@@ -162,7 +163,8 @@ describe('time counted by itself, on the pages (P2-M28)', () => {
     startAutoTime();
     expect(useAppStore.getState().studySessions).toEqual([expect.objectContaining({ date: '2026-12-06', durationMin: 7, auto: true })]);
     resetStore({ subjects: useAppStore.getState().subjects, studySessions: [makeSession({ id: 'auto', subjectId: 'maths', date: '2026-12-07', durationMin: 7, type: 'fiche', auto: true })] });
-    renderAt('/');
+    renderAt('/cours');
+    await courseHomeShown();
     fireEvent.click(screen.getByRole('button', { name: 'Corriger : Maths · Fiche · 7 min' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Corriger la session' });
     expect(dialog).toHaveTextContent('Temps compté tout seul.');

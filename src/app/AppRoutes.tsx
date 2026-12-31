@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { Layout } from './Layout';
-import { HomePage } from './pages/HomePage';
+import { TodayPage } from '../features/today/TodayPage';
+import { PageSkeleton } from '../ui/PageSkeleton';
+import type { SoonTab } from '../ui/SoonPage';
 import { DeadlinesPage } from '../features/deadlines/DeadlinesPage';
 import { FichePage } from '../features/fiches/FichePage';
 import { ImportPage } from '../features/importer/ImportPage';
@@ -15,6 +17,10 @@ import { ChapterReaderPage, FicheReaderPage, TeacherProfilePage } from '../featu
 import { openedItem, rememberOpened } from '../features/search/recent';
 import { useAppStore } from '../store/useAppStore';
 
+// « Focus cours » and the tabs to come (V4): Aujourd'hui alone is in the first load.
+const CourseHomePage = lazy(() => import('../features/course/CourseHomePage').then((module) => ({ default: module.CourseHomePage })));
+const SoonPage = lazy(() => import('../ui/SoonPage').then((module) => ({ default: module.SoonPage })));
+const SOON_TABS: SoonTab[] = ['sport', 'sante', 'soin-de-soi', 'habitudes', 'objectifs', 'journal', 'argent', 'maison'];
 // Loaded on demand: only a browser linked to an account ever opens it (keeps the first load light).
 const SyncPage = lazy(() => import('../features/account/SyncPage').then((module) => ({ default: module.SyncPage })));
 // The screens of the copies (P2-M23), with the code that makes photos smaller and sends them.
@@ -30,7 +36,7 @@ const CardSessionPage = lazy(() => import('../features/cards/CardSessionPage').t
 const ClaudeConsentPage = lazy(() => import('../features/connector/ClaudeConsentPage').then((module) => ({ default: module.ClaudeConsentPage })));
 
 function Loading({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<p className="text-sm text-muted">Chargement…</p>}>{children}</Suspense>;
+  return <Suspense fallback={<PageSkeleton />}>{children}</Suspense>;
 }
 
 export function AppRoutes() {
@@ -45,8 +51,28 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
-        <Route path="agenda" element={<AgendaPage />} />
+        <Route index element={<TodayPage />} />
+        <Route
+          path="cours"
+          element={
+            <Loading>
+              <CourseHomePage />
+            </Loading>
+          }
+        />
+        <Route path="cours/agenda" element={<AgendaPage key="cours" scope="cours" />} />
+        {SOON_TABS.map((tab) => (
+          <Route
+            key={tab}
+            path={tab}
+            element={
+              <Loading>
+                <SoonPage tab={tab} />
+              </Loading>
+            }
+          />
+        ))}
+        <Route path="agenda" element={<AgendaPage key="tout" />} />
         <Route path="semaine" element={<Navigate to="/agenda?vue=semaine" replace />} />
         <Route path="planning" element={<PlanningPage />} />
         <Route path="echeances" element={<DeadlinesPage />} />
@@ -85,9 +111,9 @@ export function AppRoutes() {
         <Route
           path="synchro"
           element={
-            <Suspense fallback={<p className="text-sm text-muted">Chargement…</p>}>
+            <Loading>
               <SyncPage />
-            </Suspense>
+            </Loading>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

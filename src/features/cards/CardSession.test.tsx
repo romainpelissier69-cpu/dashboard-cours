@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { courseHomeShown } from '../../test/courseHome';
 import { addDays, todayLocal } from '../../lib/dates';
 import type { Flashcard } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
@@ -40,7 +41,7 @@ function open(path = '/cartes') {
 }
 /** Opens the session from the home screen. */
 async function start(name: RegExp = /Commencer|Continuer/) {
-  const view = open('/');
+  const view = open('/cours');
   fireEvent.click(screen.getByRole('button', { name }));
   await screen.findByRole('main');
   await screen.findByRole('button', { name: 'Quitter la session' });
@@ -67,7 +68,8 @@ describe('session of flashcards', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('starts from the home screen, shows a question, then its answer with the next delays', async () => {
-    const home = open('/');
+    const home = open('/cours');
+    await courseHomeShown();
     const card = screen.getByRole('region', { name: 'Flashcards' });
     expect(within(card).getByText('3 cartes, environ 1 min')).toBeInTheDocument();
     home.unmount();
@@ -117,7 +119,7 @@ describe('session of flashcards', () => {
 
     wait();
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Aujourd’hui' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Focus cours' })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Flashcards' })).getByText('C’est fait pour aujourd’hui')).toBeInTheDocument();
   });
 
@@ -189,7 +191,7 @@ describe('session of flashcards', () => {
     press({ key: '2' });
     expect(review('a2')).toMatchObject({ step: 0, lapses: 0 });
     press({ key: 'Escape' });
-    expect(screen.getByRole('heading', { level: 1, name: 'Aujourd’hui' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Focus cours' })).toBeInTheDocument();
   });
 
   it('takes back the last answer and shows its card again, answer visible', async () => {
@@ -330,7 +332,8 @@ describe('session of flashcards', () => {
     resetStore({ subjects, fiches });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const first = open('/');
+    const first = open('/cours');
+    await courseHomeShown();
     const card = () => screen.getByRole('region', { name: 'Flashcards' });
     fireEvent.click(within(card()).getByRole('button', { name: 'Copier la demande' }));
     expect(await within(card()).findByText(/Copié/)).toBeInTheDocument();
@@ -339,18 +342,20 @@ describe('session of flashcards', () => {
 
     const later = addDays(today, 5);
     resetStore({ subjects, fiches, cards: [{ ...deck[0]!, review: { step: 2, dueOn: later, lastOn: addDays(today, -2), count: 2, lapses: 0 } }] });
-    open('/');
+    open('/cours');
+    await courseHomeShown();
     expect(within(card()).getByText('Aucune carte à voir aujourd’hui')).toBeInTheDocument();
     expect(within(card()).getByText(/^Prochaines cartes (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d/)).toBeInTheDocument();
     expect(within(card()).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('says what waits for tomorrow in one grey line', () => {
+  it('says what waits for tomorrow in one grey line', async () => {
     const due = Array.from({ length: 65 }, (_, i) =>
       makeCard({ id: `d${i}`, ficheId: i % 2 ? 'asie' : 'suites', subjectId: i % 2 ? 'histoire' : 'maths', review: { step: 1, dueOn: addDays(today, -2), lastOn: addDays(today, -5), count: 1, lapses: 0 } }),
     );
     resetStore({ subjects, fiches, cards: due });
-    open('/');
+    open('/cours');
+    await courseHomeShown();
     const card = screen.getByRole('region', { name: 'Flashcards' });
     expect(within(card).getByText('40 cartes, environ 10 min')).toBeInTheDocument();
     expect(within(card).getByText('25 autres attendront demain.')).toHaveClass('text-muted');
