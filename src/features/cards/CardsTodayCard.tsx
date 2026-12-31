@@ -11,7 +11,7 @@ import { countCards, nextCardsText, postponedText } from './cardsText';
 import { estimatedMinutes, readPace } from './pace';
 import { dailyPlan, extraCards } from './spacing';
 
-/** « Flashcards », first card of Aujourd'hui (P2-M28): what is left today, and one big button. */
+/** « Flashcards », first card of Focus cours (P2-M28): what is left today, and one big button. */
 export function CardsTodayCard({ today, className = '' }: { today: string; className?: string }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();

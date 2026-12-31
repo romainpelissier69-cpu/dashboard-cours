@@ -167,7 +167,7 @@ function LastSession({ today }: { today: string }) {
 }
 
 /**
- * « Chronomètre » card of Aujourd'hui, for the work on paper (P2-M28): « Je bosse » starts in one tap, with the last
+ * « Chronomètre » card of Focus cours, for the work on paper (P2-M28): « Je bosse » starts in one tap, with the last
  * subject. Reading and flashcards are counted by themselves (`autoTime.ts`).
  */
 export function TimerCard({ className = '' }: { className?: string }) {

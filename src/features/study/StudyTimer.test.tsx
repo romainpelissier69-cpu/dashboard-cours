@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { courseHomeShown } from '../../test/courseHome';
 import { useAppStore } from '../../store/useAppStore';
 import { makeChapter, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
@@ -38,9 +39,10 @@ describe('study timer (P2-M18)', () => {
     vi.useRealTimers();
   });
 
-  it('starts in one tap with the last subject, and keeps the timer in its own key (P2-M28, criterion 8)', () => {
+  it('starts in one tap with the last subject, and keeps the timer in its own key (P2-M28, criterion 8)', async () => {
     useAppStore.setState({ studySessions: [makeSession({ subjectId: 'maths', date: '2026-11-28' })] });
-    renderAt('/');
+    renderAt('/cours');
+    await courseHomeShown();
     const card = screen.getByRole('region', { name: 'Chronomètre' });
     expect(within(card).getByRole('combobox', { name: 'Matière' })).toHaveDisplayValue('Maths');
     fireEvent.click(within(card).getByRole('button', { name: 'Je bosse' }));
@@ -50,8 +52,9 @@ describe('study timer (P2-M18)', () => {
     expect(localStorage.getItem('dashboard-cours:v1') ?? '').not.toContain('exercices');
   });
 
-  it('changes the subject in one gesture, before and while working; the rest is folded (P2-M28)', () => {
-    renderAt('/');
+  it('changes the subject in one gesture, before and while working; the rest is folded (P2-M28)', async () => {
+    renderAt('/cours');
+    await courseHomeShown();
     const card = screen.getByRole('region', { name: 'Chronomètre' });
     const pick = (subjectId: string) => fireEvent.change(within(card).getByRole('combobox', { name: 'Matière' }), { target: { value: subjectId } });
     pick('histoire');
@@ -80,9 +83,10 @@ describe('study timer (P2-M18)', () => {
     expect(useAppStore.getState().studySessions[0]).toMatchObject({ type: 'exercices', durationMin: 20 });
   });
 
-  it('survives a reload, loses no time with a pause, and becomes a session on stop', () => {
+  it('survives a reload, loses no time with a pause, and becomes a session on stop', async () => {
     writeTimer(startTimer({ subjectId: 'histoire', ficheId: 'japon', type: 'fiche' }, NOW.getTime() - 25 * MIN));
-    renderAt('/');
+    renderAt('/cours');
+    await courseHomeShown();
     const card = screen.getByRole('region', { name: 'Chronomètre' });
     expect(within(card).getByRole('img', { name: 'Chronomètre : 25:00' })).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Préciser : Fiche · Le Japon' })).toBeInTheDocument();
@@ -116,8 +120,9 @@ describe('study timer (P2-M18)', () => {
     expect(screen.queryByRole('region', { name: 'Chronomètre en cours' })).not.toBeInTheDocument();
   });
 
-  it('sees the timer started in another tab', () => {
-    renderAt('/');
+  it('sees the timer started in another tab', async () => {
+    renderAt('/cours');
+    await courseHomeShown();
     const card = screen.getByRole('region', { name: 'Chronomètre' });
     expect(within(card).queryByRole('button', { name: /Pause/ })).not.toBeInTheDocument();
     act(() => {
@@ -127,9 +132,10 @@ describe('study timer (P2-M18)', () => {
     expect(within(card).getByRole('button', { name: /Pause/ })).toBeInTheDocument();
   });
 
-  it('asks before saving a timer forgotten for more than 4 hours, and lets the duration be corrected', () => {
+  it('asks before saving a timer forgotten for more than 4 hours, and lets the duration be corrected', async () => {
     writeTimer(startTimer({ subjectId: 'maths', type: 'cours' }, NOW.getTime() - 5 * 60 * MIN));
-    renderAt('/');
+    renderAt('/cours');
+    await courseHomeShown();
     fireEvent.click(screen.getByRole('button', { name: /Arrêter/ }));
     const dialog = screen.getByRole('alertdialog', { name: 'Chronomètre oublié ?' });
     expect(within(dialog).getByText(/Il affiche 5 h\./)).toBeInTheDocument();
@@ -140,9 +146,10 @@ describe('study timer (P2-M18)', () => {
     expect(readTimer()).toBeNull();
   });
 
-  it('saves nothing under a minute', () => {
+  it('saves nothing under a minute', async () => {
     writeTimer(pauseTimer(startTimer({ subjectId: 'maths', type: 'cours' }, NOW.getTime()), NOW.getTime() + 20_000));
-    renderAt('/');
+    renderAt('/cours');
+    await courseHomeShown();
     fireEvent.click(screen.getByRole('button', { name: /Arrêter/ }));
     expect(useAppStore.getState().studySessions).toEqual([]);
     expect(readTimer()).toBeNull();
@@ -157,8 +164,9 @@ describe('time revised (P2-M18)', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('adds forgotten time by hand: it appears in the week, per subject and in the summary', () => {
-    renderAt('/');
+  it('adds forgotten time by hand: it appears in the week, per subject and in the summary', async () => {
+    renderAt('/cours');
+    await courseHomeShown();
     fireEvent.click(screen.getByRole('button', { name: /Saisir à la main/ }));
     const dialog = screen.getByRole('alertdialog', { name: 'Ajouter du temps' });
     fireEvent.click(within(dialog).getByRole('button', { name: '45 min' }));
@@ -177,9 +185,10 @@ describe('time revised (P2-M18)', () => {
     expect(within(week).getByRole('button', { name: 'Corriger : Maths · Exercices · 45 min' })).toBeInTheDocument();
   });
 
-  it('corrects and deletes a session', () => {
+  it('corrects and deletes a session', async () => {
     resetStore({ subjects: [makeSubject()], studySessions: [makeSession({ durationMin: 30 })] });
-    renderAt('/');
+    renderAt('/cours');
+    await courseHomeShown();
     fireEvent.click(screen.getByRole('button', { name: 'Corriger : Histoire · Cours · 30 min' }));
     let dialog = screen.getByRole('alertdialog', { name: 'Corriger la session' });
     fireEvent.change(within(dialog).getByLabelText('Durée (min)'), { target: { value: '50' } });
@@ -192,15 +201,17 @@ describe('time revised (P2-M18)', () => {
     expect(useAppStore.getState().studySessions).toEqual([]);
   });
 
-  it('never shows the start time of a session (durations only)', () => {
+  it('never shows the start time of a session (durations only)', async () => {
     resetStore({ subjects: [makeSubject()], studySessions: [makeSession({ start: '18:07', durationMin: 25 })] });
-    const { container } = renderAt('/');
+    const { container } = renderAt('/cours');
+    await courseHomeShown();
     expect(container.textContent).toContain('25 min');
     expect(container.textContent).not.toMatch(/18[:h]07/);
   });
 
-  it('refuses a duration that is not a whole number of minutes', () => {
-    renderAt('/');
+  it('refuses a duration that is not a whole number of minutes', async () => {
+    renderAt('/cours');
+    await courseHomeShown();
     fireEvent.click(screen.getByRole('button', { name: /Saisir à la main/ }));
     const dialog = screen.getByRole('alertdialog', { name: 'Ajouter du temps' });
     fireEvent.change(within(dialog).getByLabelText('Durée (min)'), { target: { value: '0' } });

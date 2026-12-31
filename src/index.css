@@ -157,10 +157,107 @@
     }
   }
 
+  /* Side margins of the pages beside the floating menu (V4). */
+  .page-gutter {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  @media (min-width: 1024px) {
+    .page-gutter {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
   /* Bottom navigation height plus the iOS home indicator. */
   .pb-bottom-nav {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/*
+ * Floating side menu (V4, SideMenu.tsx). The panel always has its open width: `clip-path` uncovers it, its right
+ * edge follows by `transform` and its two shadows cross-fade. No transition runs on the first display.
+ */
+.menu-panel,
+.menu-edge-line,
+.menu-edge,
+.menu-shadow {
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.menu-panel {
+  clip-path: inset(0 176px 0 0 round 1.5rem);
+  transition-property: clip-path;
+}
+.menu-edge-line {
+  clip-path: inset(0 176px 0 0);
+  transition-property: clip-path;
+}
+.menu-edge {
+  transition-property: transform;
+}
+.menu-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card);
+  transition-property: opacity;
+}
+.menu-shadow-open {
+  opacity: 0;
+}
+.side-menu[data-open='true'] .menu-panel {
+  clip-path: inset(0 0 0 0 round 1.5rem);
+}
+.side-menu[data-open='true'] .menu-edge-line {
+  clip-path: inset(0 0 0 0);
+}
+.side-menu[data-open='true'] .menu-edge {
+  transform: translateX(176px);
+}
+.side-menu[data-open='true'] .menu-shadow-open {
+  opacity: 1;
+}
+.side-menu[data-open='true'] .menu-shadow-closed {
+  opacity: 0;
+}
+/* The names appear once there is room for them; when the menu folds, they are gone at once. */
+.side-menu[data-moved='true'] .menu-label {
+  animation: menu-label-in 0.15s ease-out 0.1s both;
+}
+@keyframes menu-label-in {
+  from {
+    opacity: 0;
+  }
+}
+.menu-scroll {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+/*
+ * Opening of the app (OpeningGreeting.tsx). `data-opening` is set by the script of index.html: the first paint
+ * already has the background of the greeting, whatever the palette. The menu fades in while the greeting shrinks.
+ */
+html[data-opening='hold'] body {
+  background-image: var(--gradient-hero);
+}
+html[data-opening='hold'] .opening-fade {
+  opacity: 0;
+}
+html[data-opening='shrink'] .opening-fade {
+  transition: opacity 0.6s ease-out 0.5s;
+}
+
+/* Row of course tabs on a phone: it scrolls sideways without a scrollbar. */
+.course-tabs {
+  scrollbar-width: none;
+}
+.course-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 /* Hover effects only on devices with a precise pointer (never "stuck" after a tap). */
@@ -184,6 +281,15 @@
   .fx-icon:hover svg,
   .group:hover .fx-icon svg {
     transform: none;
+  }
+  .menu-panel,
+  .menu-edge-line,
+  .menu-edge,
+  .menu-shadow {
+    transition: none;
+  }
+  .side-menu[data-moved='true'] .menu-label {
+    animation: none;
   }
   *,
   ::before,

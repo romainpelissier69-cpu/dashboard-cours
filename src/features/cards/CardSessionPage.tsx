@@ -207,7 +207,7 @@ function CardSession({ scope }: { scope: CardScope | null }) {
 
   const quit = () => {
     if (origin?.from) navigate(-1);
-    else navigate('/');
+    else navigate('/cours');
   };
 
   const answer = (value: Answer) => {

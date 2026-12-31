@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { courseHomeShown } from '../../test/courseHome';
 import { makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
 
@@ -19,10 +20,11 @@ describe('ask Claude for advice', () => {
 
   it('copies the context, the activity and the question from the home screen', async () => {
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/cours']}>
         <AppRoutes />
       </MemoryRouter>,
     );
+    await courseHomeShown();
     // One line until it is opened (P2-M27).
     expect(screen.queryByRole('button', { name: 'Bilan de la semaine' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Demander conseil à Claude' }));
@@ -35,13 +37,14 @@ describe('ask Claude for advice', () => {
     expect(screen.getByRole('link', { name: /Ouvrir Claude/ })).toHaveAttribute('href', 'https://claude.ai');
   });
 
-  it('is not shown before the first subject exists', () => {
+  it('is not shown before the first subject exists', async () => {
     resetStore();
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/cours']}>
         <AppRoutes />
       </MemoryRouter>,
     );
+    await courseHomeShown();
     expect(screen.queryByRole('region', { name: 'Demander conseil à Claude' })).not.toBeInTheDocument();
   });
 });

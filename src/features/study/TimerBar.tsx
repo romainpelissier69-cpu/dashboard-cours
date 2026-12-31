@@ -13,7 +13,7 @@ const iconButton =
   'fx-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface-raised text-text hover:bg-surface-sunken';
 
 /**
- * Thin bar shown on every screen while the timer exists (but on Aujourd'hui, which has the card): above the
+ * Thin bar shown on every screen while the timer exists (but on Focus cours, which has the card): above the
  * bottom bar on a phone, at the bottom right on a computer.
  */
 export function TimerBar({ hidden = false }: { hidden?: boolean }) {
@@ -42,7 +42,7 @@ export function TimerBar({ hidden = false }: { hidden?: boolean }) {
         aria-label="Chronomètre en cours"
         className="timer-bar fixed inset-x-3 z-30 flex items-center gap-2 rounded-full border border-border bg-surface-raised/95 py-1.5 pl-2 pr-1.5 shadow-pop backdrop-blur-xl md:inset-x-auto md:right-5 md:w-[22rem]"
       >
-        <Link to="/" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-full px-2" aria-label={`Chronomètre : ${subject}, ${clock}${running ? '' : ', en pause'}. Ouvrir Aujourd’hui`}>
+        <Link to="/cours" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-full px-2" aria-label={`Chronomètre : ${subject}, ${clock}${running ? '' : ', en pause'}. Ouvrir Focus cours`}>
           <Timer size={18} aria-hidden="true" className={running ? 'shrink-0 text-primary' : 'shrink-0 text-muted'} />
           <span className="text-base font-extrabold tabular-nums text-brand" aria-hidden="true">
             {clock}

@@ -1,6 +1,7 @@
 import { HashRouter } from 'react-router';
 import { MotionConfig } from 'framer-motion';
 import { AppRoutes } from './AppRoutes';
+import { OpeningGreeting } from './OpeningGreeting';
 
 export function App() {
   return (
@@ -8,6 +9,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <HashRouter>
         <AppRoutes />
+        <OpeningGreeting />
       </HashRouter>
     </MotionConfig>
   );

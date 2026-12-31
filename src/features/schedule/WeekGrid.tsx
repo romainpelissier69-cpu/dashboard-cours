@@ -30,6 +30,7 @@ import type { Theme } from '../../lib/theme';
 import { formatLongDate, formatShortDate, weekdayOf } from '../../lib/dates';
 import { fromMinutes } from '../../lib/time';
 import { useAppStore } from '../../store/useAppStore';
+import { courseOnly } from '../agenda/courseAgenda';
 import { CreateEditor, type CreateKind } from './CreateEditor';
 import {
   duplicateItem,
@@ -228,6 +229,8 @@ type Props = {
   createKind?: CreateKind;
   /** Agenda layers to show (all when undefined): event categories and deadlines. */
   visible?: ReadonlySet<AgendaLayer>;
+  /** Course agenda (V4): the classes among the slots, no sport nor unavailability; a new event starts as homework. */
+  coursesOnly?: boolean;
 };
 
 /** Agenda layer of a grid item, or undefined for slots and blocks (always shown). */
@@ -240,8 +243,8 @@ function layerOf(item: DayItem): AgendaLayer | undefined {
  * Interactive time grid: click to edit, right-click / long-press / Menu key for actions, click an
  * empty spot to add, drag to move, pull the bottom edge to resize, « Déplacer » for keyboard and touch.
  */
-export function WeekGrid({ dates, today, visible, createKind }: Props) {
-  const data = useAppStore(
+export function WeekGrid({ dates, today, visible, createKind, coursesOnly = false }: Props) {
+  const stored = useAppStore(
     useShallow((s) => ({
       busySlots: s.busySlots,
       slotExceptions: s.slotExceptions,
@@ -257,6 +260,7 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
       settings: s.settings,
     })),
   );
+  const data = coursesOnly ? courseOnly(stored) : stored;
   const [panel, setPanel] = useState<PanelState>(null);
   const [menu, setMenu] = useState<{ entry: Entry; anchor: Point } | null>(null);
   const [toDelete, setToDelete] = useState<{ ref: DayItemRef; date: string } | null>(null);
@@ -622,7 +626,7 @@ export function WeekGrid({ dates, today, visible, createKind }: Props) {
 
       {panel?.mode === 'create' && (
         <FloatingPanel anchor={panel.anchor} title={`Ajouter le ${formatLongDate(panel.date)}`} onClose={closePanel}>
-          <CreateEditor date={panel.date} startMinute={panel.startMinute} onClose={closePanel} initialKind={createKind} />
+          <CreateEditor date={panel.date} startMinute={panel.startMinute} onClose={closePanel} initialKind={createKind} eventCategory={coursesOnly ? 'devoir' : undefined} />
         </FloatingPanel>
       )}
 

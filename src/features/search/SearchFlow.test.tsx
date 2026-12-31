@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { useMenuStore } from '../../app/menuState';
 import { addDays, todayLocal } from '../../lib/dates';
 import { makeChapter, makeDeadline, makeFiche, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
@@ -29,6 +30,7 @@ async function type(text: string) {
 describe('general search (P2-M27)', () => {
   beforeEach(() => {
     window.scrollTo = vi.fn();
+    useMenuStore.getState().setOpen(false);
     resetStore({
       subjects: [makeSubject({ id: 'maths', name: 'Maths' }), makeSubject({ id: 'histoire', name: 'Histoire' })],
       chapters: [makeChapter({ id: 'ch6', subjectId: 'maths', number: 6, title: 'Limites', contentMd: 'Le théorème des **gendarmes** encadre une suite.' })],
@@ -48,11 +50,12 @@ describe('general search (P2-M27)', () => {
     expect(screen.getByRole('dialog', { name: 'Rechercher' })).toBeInTheDocument();
   });
 
-  it('opens from the glass of the sidebar, below the menu', () => {
+  it('opens from the glass of the open side menu, below its entries', () => {
+    useMenuStore.getState().setOpen(true);
     renderAt('/');
     const button = screen.getAllByRole('button', { name: 'Rechercher' }).find((b) => b.closest('aside'))!;
-    const nav = screen.getAllByRole('navigation', { name: 'Navigation principale' }).find((n) => n.closest('aside'))!;
-    expect(nav.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const last = within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('button', { name: 'Ma vie' });
+    expect(last.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(button);
     expect(field()).toHaveFocus();
   });

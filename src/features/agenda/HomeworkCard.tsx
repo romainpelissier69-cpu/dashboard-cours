@@ -10,7 +10,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { toggleEventDone } from './eventActions';
 import { homeworkDue } from './homework';
 
-/** Homework due today, late, and due tomorrow, on the home screen. Hidden when there is none. */
+/** Homework due today, late, and due tomorrow, in Focus cours. Hidden when there is none. */
 export function HomeworkCard({ today }: { today: string }) {
   const { events, subjects } = useAppStore(useShallow((s) => ({ events: s.events, subjects: s.subjects })));
   const theme = useTheme();
@@ -60,7 +60,7 @@ export function HomeworkCard({ today }: { today: string }) {
         <h2 id="homework-title" className="flex items-center gap-2 text-heading text-brand">
           <BookCheck size={16} className="text-primary" aria-hidden="true" /> Devoirs
         </h2>
-        <Link to="/agenda?vue=jour" className="text-sm font-semibold text-primary hover:underline">
+        <Link to="/cours/agenda?vue=jour" className="text-sm font-semibold text-primary hover:underline">
           Bilan du soir
         </Link>
       </div>

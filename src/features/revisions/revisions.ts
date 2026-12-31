@@ -152,7 +152,7 @@ export function planningPrograms(data: RevisionData, today: string): ExamProgram
   return planningDeadlines(data.deadlines, today).map((deadline) => examProgram(deadline, data, today));
 }
 
-/** The next two DS and their program: what « Aujourd’hui » and the Claude report use. */
+/** The next two DS and their program: what « Focus cours » and the Claude report use. */
 export function planningExams(data: RevisionData, today: string): ExamProgram[] {
   return nextExams(data.deadlines, today).map((deadline) => examProgram(deadline, data, today));
 }

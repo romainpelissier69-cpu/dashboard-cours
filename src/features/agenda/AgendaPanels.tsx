@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { useAppStore } from '../../store/useAppStore';
+import type { EventCategory } from '../../lib/schemas';
 import { ItemEditor } from '../schedule/ItemEditor';
 import { holidayOn, type DayItemRef } from '../schedule/schedule';
 import type { AgendaEntry } from './agenda';
@@ -24,14 +25,14 @@ export function EntryEditor({ itemRef, date, onClose, onDelete }: EntryProps) {
   return <ItemEditor itemRef={ref} date={date} onClose={onClose} onDelete={(r) => onDelete(r.type === 'event' ? { type: 'event', id: r.id } : { type: 'item', ref: r, date })} />;
 }
 
-type CreateProps = { date: string; start?: string; onClose: () => void };
+type CreateProps = { date: string; start?: string; category?: EventCategory; onClose: () => void };
 
 /** New event, pre-filled with the chosen day (and time). */
-export function EventCreator({ date, start, onClose }: CreateProps) {
+export function EventCreator({ date, start, category, onClose }: CreateProps) {
   const subjects = useAppStore((s) => s.subjects);
   return (
     <EventForm
-      defaults={{ date, ...(start ? { start } : {}) }}
+      defaults={{ date, ...(start ? { start } : {}), ...(category ? { category } : {}) }}
       subjects={subjects}
       onSubmit={(event) => {
         saveEvent(event);

@@ -2,9 +2,9 @@
 // so they work in both themes. Purely decorative: always hidden from screen readers.
 import type { SVGProps } from 'react';
 
-type ArtProps = SVGProps<SVGSVGElement>;
+export type ArtProps = SVGProps<SVGSVGElement>;
 
-function Art({ children, viewBox = '0 0 160 120', className = 'h-28 w-auto', ...rest }: ArtProps) {
+export function Art({ children, viewBox = '0 0 160 120', className = 'h-28 w-auto', ...rest }: ArtProps) {
   return (
     <svg viewBox={viewBox} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className} {...rest}>
       {children}
@@ -13,7 +13,7 @@ function Art({ children, viewBox = '0 0 160 120', className = 'h-28 w-auto', ...
 }
 
 /** Halo and orbit lines common to the illustrations. */
-function Halo() {
+export function Halo() {
   return (
     <>
       <circle cx="80" cy="62" r="50" className="fill-primary-soft" opacity="0.55" />

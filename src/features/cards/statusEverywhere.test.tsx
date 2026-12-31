@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { courseHomeShown } from '../../test/courseHome';
 import type { Flashcard } from '../../lib/schemas';
 import { addDays, todayLocal } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
@@ -72,8 +73,9 @@ describe('status computed from the cards', () => {
     expect(screen.getByText(/Niveau 1 automatique/)).toBeInTheDocument();
   });
 
-  it('counts on the home screen, in the revisions and in the list of subjects', () => {
-    open('/');
+  it('counts on the home screen, in the revisions and in the list of subjects', async () => {
+    open('/cours');
+    await courseHomeShown();
     // « À revoir : 0 fiche sur 1 », and the line of the fiche says « Maîtrisée ».
     expect(screen.getByText('fiche', { selector: 'span' }).parentElement).toHaveTextContent('0fiche');
     expect(screen.getByRole('link', { name: 'Formes indéterminées' }).closest('li')).toHaveTextContent('Maîtrisée');

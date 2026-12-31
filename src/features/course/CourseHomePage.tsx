@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
-import { ArrowRight, CalendarClock, CheckCircle2, ListChecks } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, ListChecks } from 'lucide-react';
 import { AnimatedNumber } from '../../ui/AnimatedNumber';
 import { Badge } from '../../ui/Badge';
 import { Card } from '../../ui/Card';
@@ -14,23 +14,23 @@ import { itemVariants } from '../../ui/motion';
 import { useTheme } from '../../ui/useTheme';
 import { subjectDisplay } from '../../lib/color';
 import { formatLongDate, formatShortDate, todayLocal } from '../../lib/dates';
-import { greetingFor, homeStats, type HomeStats } from '../../lib/stats';
+import { homeStats, type HomeStats } from '../../lib/stats';
 import { capitalizeFirst } from '../../lib/text';
 import { pickData, useAppStore } from '../../store/useAppStore';
-import { CardsTodayCard } from '../../features/cards/CardsTodayCard';
-import { withStatuses } from '../../features/cards/ficheStatus';
-import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../../features/deadlines/deadlines';
-import { emptyAutoText, programFormPath } from '../../features/deadlines/program';
-import { HomeworkCard } from '../../features/agenda/HomeworkCard';
-import { RevisionRow } from '../../features/revisions/RevisionRow';
-import { toRefresh } from '../../features/revisions/refresh';
-import { planningExams, todayRevisions } from '../../features/revisions/revisions';
-import { CoachCard } from '../../features/importer/CoachCard';
-import { StudyWeekCard } from '../../features/study/StudyWeekCard';
-import { TimerCard } from '../../features/study/TimerCard';
+import { CardsTodayCard } from '../cards/CardsTodayCard';
+import { withStatuses } from '../cards/ficheStatus';
+import { countdown, DEADLINE_TYPE_LABELS, splitDeadlines } from '../deadlines/deadlines';
+import { emptyAutoText, programFormPath } from '../deadlines/program';
+import { HomeworkCard } from '../agenda/HomeworkCard';
+import { RevisionRow } from '../revisions/RevisionRow';
+import { toRefresh } from '../revisions/refresh';
+import { planningExams, todayRevisions } from '../revisions/revisions';
+import { CoachCard } from '../importer/CoachCard';
+import { StudyWeekCard } from '../study/StudyWeekCard';
+import { TimerCard } from '../study/TimerCard';
 
 const UPCOMING_LIMIT = 5;
-const TITLE = "Aujourd’hui";
+const TITLE = 'Focus cours';
 
 const countdownColors = {
   neutral: 'text-muted',
@@ -103,7 +103,7 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
   return (
     <motion.section
       variants={itemVariants}
-      aria-labelledby="today-title"
+      aria-labelledby="course-title"
       className="theme-dark-island relative mb-6 overflow-hidden rounded-[1.75rem] border border-[color:var(--hero-edge)] bg-gradient-hero px-5 pb-5 pt-6 shadow-pop sm:px-8 sm:pb-7 sm:pt-8"
     >
       <div className="pointer-events-none absolute -right-10 -top-6 hidden h-[115%] opacity-90 sm:block lg:hidden" aria-hidden="true">
@@ -112,11 +112,10 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
       {/* Wide screens: the statistics sit to the right of the title. */}
       <div className="relative lg:flex lg:items-center lg:justify-between lg:gap-8">
       <div className="relative">
-        <p className="text-sm font-semibold text-primary">{greetingFor(new Date().getHours())}</p>
-        <h1 id="today-title" className="text-gradient mt-1 text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-display sm:text-[3rem]">
+        <p className="text-sm font-semibold text-primary">{capitalizeFirst(formatLongDate(today))}</p>
+        <h1 id="course-title" className="text-gradient mt-1 text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-display sm:text-[3rem]">
           {TITLE}
         </h1>
-        <p className="mt-2 text-sm text-muted">{capitalizeFirst(formatLongDate(today))}</p>
       </div>
       <div className="relative mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:mt-8 sm:max-w-2xl sm:gap-3 lg:mt-0 lg:w-[36rem] lg:max-w-none lg:shrink-0">
         <StatTile
@@ -137,7 +136,10 @@ function Hero({ today, stats, totalFiches }: { today: string; stats: HomeStats; 
   );
 }
 
-export function HomePage() {
+/**
+ * « Focus cours » (V4): the home screen of V3.2, unchanged. Nothing about daily life is shown in the course area.
+ */
+export function CourseHomePage() {
   const data = withStatuses(useAppStore(useShallow(pickData)));
   const setReviewed = useAppStore((s) => s.setReviewed);
   const theme = useTheme();
@@ -159,6 +161,11 @@ export function HomePage() {
 
   return (
     <>
+      <div className="back-slot mb-4">
+        <Link to="/">
+          <ArrowLeft size={16} aria-hidden="true" /> Aujourd’hui
+        </Link>
+      </div>
       <Hero today={today} stats={stats} totalFiches={data.fiches.length} />
 
       {data.subjects.length === 0 && <FirstSteps />}

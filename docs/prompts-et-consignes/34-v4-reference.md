@@ -96,6 +96,15 @@ La disposition vient d'une photo choisie par Romain (un tableau de bord « Overv
 
 **Animation d'ouverture** : la salutation en plein écran, puis elle rétrécit et devient la bannière. **3 s en tout** : 1,75 s tenue, 1,25 s de rétrécissement. Un appui la passe. Seulement à l'ouverture de l'app.
 
+### 4 bis. Écarts retenus en M29 (V4.0)
+
+- **Menu** : les entrées du premier niveau ont un pas de 48 px ouvert comme fermé (dessin de 40 px), pour qu'aucune icône commune ne bouge. De 768 à 1023 px, le menu posé par-dessus le contenu part toujours fermé et cet état n'est pas enregistré. Un groupe déplié par la page ouverte le reste jusqu'au rechargement ou jusqu'à ce qu'on le replie.
+- **Icônes** : Agenda des cours et Échéances ont la même (`CalendarClock`) ; `Home` et `House` sont le même dessin (Aujourd'hui et Maison).
+- **« À remplir »** : sous 1024 px, toute la ligne ouvre la première chose qui reste, sans pastilles.
+- **Sommeil et Écran** montrent « Bientôt » tant que « Cycle et suivi » est coupé (M30 lève cette condition).
+- **Mon rythme** : cases d'environ 10 px entre 1024 et 1280 px menu ouvert (12 prévus). **Pièces de ta vie** : une colonne quand la carte est étroite.
+- **Téléphone** : la rangée de pastilles des cours montre aussi « Cycle et suivi » quand il est activé. Un prénom très long se coupe avec « … » après deux lignes.
+
 ## 5. Focus cours
 
 La partie cours, telle qu'elle était en V3.2 : l'ancien Aujourd'hui y vit sans changement. **Aucune notification, aucun rappel de vie, aucune particule** dans toute cette zone. Sont dans la zone cours : `/cours`, `/cours/agenda`, `/planning`, `/echeances`, `/matieres` et leurs sous-pages, `/fiches/*`, `/chapitres/*`, `/copies/*`, `/cartes`. Une fonction pure `isCourseArea(pathname)` le dit, testée, dans `src/app/navigation.ts`, et tout le monde l'utilise.

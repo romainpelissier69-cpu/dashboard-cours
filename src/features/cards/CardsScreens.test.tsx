@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { courseHomeShown } from '../../test/courseHome';
 import { addDays, todayLocal } from '../../lib/dates';
 import type { Flashcard } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
@@ -205,7 +206,8 @@ describe('flashcards in the other screens', () => {
   });
 
   it('is found by the search, last, and opens its fiche with the card unfolded', async () => {
-    open('/');
+    open('/cours');
+    await courseHomeShown();
     fireEvent.click(screen.getAllByRole('button', { name: 'Rechercher' }).find((b) => b.title === 'Rechercher')!);
     fireEvent.change(screen.getByRole('combobox', { name: 'Rechercher' }), { target: { value: 'embaucher' } });
     const list = await screen.findByRole('listbox', { name: 'Résultats' });
@@ -228,10 +230,11 @@ describe('flashcards in the other screens', () => {
     expect(useAppStore.getState().fiches).toHaveLength(2);
   });
 
-  it('offers two old mastered things on the home screen, and leaves them there once ticked', () => {
+  it('offers two old mastered things on the home screen, and leaves them there once ticked', async () => {
     const old = (id: string, days: number) => makeFiche({ id, subjectId: 'anglais', title: `Ancienne ${id}`, status: 'maitrise', courseDate: addDays(today, -days) });
     resetStore({ ...data, fiches: [...fiches, old('a', 50), old('b', 90), old('c', 70)] });
-    open('/');
+    open('/cours');
+    await courseHomeShown();
     const section = screen.getByRole('region', { name: 'À rafraîchir' });
     const titles = () => within(section).getAllByRole('link').map((link) => link.textContent);
     expect(titles()).toEqual(['Ancienne b', 'Ancienne c']);

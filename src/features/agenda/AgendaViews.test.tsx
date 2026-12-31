@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { courseHomeShown } from '../../test/courseHome';
 import { addDays, formatWeekRange, startOfWeek, todayLocal } from '../../lib/dates';
 import type { CalendarEvent } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
@@ -97,12 +98,13 @@ describe('bilan du soir', () => {
 });
 
 describe('homework on the home screen', () => {
-  it('lists homework due today and checks it off', () => {
+  it('lists homework due today and checks it off', async () => {
     resetStore({
       subjects: [{ id: 'maths', name: 'Maths', color: '#2563eb', coef: 7 }],
       events: [{ id: 'dm', title: 'DM 3', date: today, category: 'devoir', subjectId: 'maths', blocksRevision: false, done: false }],
     });
-    renderAt('/');
+    renderAt('/cours');
+    await courseHomeShown();
     const card = screen.getByRole('region', { name: 'Devoirs' });
     expect(within(card).getByText("À rendre aujourd’hui")).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('checkbox', { name: 'DM 3 (Maths) : fait' }));

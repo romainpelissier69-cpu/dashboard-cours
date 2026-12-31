@@ -1,5 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import { motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { CalendarArrowDown, CheckCircle2, ChevronLeft, ChevronRight, Ellipsis, NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -42,6 +42,7 @@ import {
   type AgendaEntry,
   type AgendaLayer,
 } from './agenda';
+import { courseOnly } from './courseAgenda';
 import { DayPanel, EntryEditor, EventCreator, type DeleteRequest } from './AgendaPanels';
 import { LAYER_CLASSES } from './layerStyles';
 import { buildCalendarFile, calendarFileName } from './calendarExport';
@@ -98,26 +99,39 @@ function defaultView(): AgendaView {
   return narrow ? 'jour' : 'semaine';
 }
 
-/** Agenda: every dated thing in one place (day, week, month and list views), with filters per category. */
-export function AgendaPage() {
+/** What the course agenda keeps: classes, homework and deadlines. */
+const COURSE_LAYERS: AgendaLayer[] = ['echeance', 'devoir'];
+
+/**
+ * Agenda: every dated thing in one place (day, week, month and list views), with filters per category.
+ * `cours` (« Focus cours », V4): the same screen with the classes, the homework and the deadlines only.
+ */
+export function AgendaPage({ scope = 'tout' }: { scope?: 'tout' | 'cours' }) {
+  const course = scope === 'cours';
+  const layers = course ? COURSE_LAYERS : AGENDA_LAYERS;
   const today = todayLocal();
   const [params, setParams] = useSearchParams();
   const view: AgendaView = VIEWS.find((v) => v.id === params.get('vue'))?.id ?? defaultView();
   const dateParam = params.get('date');
   const anchor = dateParam && dateSchema.safeParse(dateParam).success ? dateParam : today;
-  const [visible, setVisible] = useState<Set<AgendaLayer>>(() => new Set(AGENDA_LAYERS));
+  const [visible, setVisible] = useState<Set<AgendaLayer>>(() => new Set(layers));
   const [panel, setPanel] = useState<Panel>(null);
   const [toDelete, setToDelete] = useState<DeleteRequest | null>(null);
   const [menu, setMenu] = useState<{ anchor: Point; label: string; items: MenuItem[] } | null>(null);
   const [chosenDay, setChosenDay] = useState<string>();
   const compact = useMediaQuery(COMPACT_QUERY);
+  // « Bilan du soir » opened from Aujourd'hui.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#bilan-du-soir') document.getElementById('bilan-du-soir')?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
   const closePanel = useCallback(() => setPanel(null), []);
   useUndoShortcut();
 
   const reference = useAppStore((s) => s.settings.referenceEvenWeek);
   const byWeekNumber = useAppStore((s) => s.settings.parityByWeekNumber);
   const usesParity = useAppStore((s) => s.busySlots.some((slot) => slot.weeks !== undefined));
-  const data = useAppStore(
+  const stored = useAppStore(
     useShallow((s) => ({
       events: s.events,
       deadlines: s.deadlines,
@@ -130,6 +144,7 @@ export function AgendaPage() {
       slotExceptions: s.slotExceptions,
     })),
   );
+  const data = course ? courseOnly(stored) : stored;
   const dayData = { ...data, referenceEvenWeek: reference, parityByWeekNumber: byWeekNumber };
 
   const go = (next: { vue?: AgendaView; date?: string }) => {
@@ -218,12 +233,12 @@ export function AgendaPage() {
       <>
         {view === 'jour' && <DayStudyTime date={anchor} today={today} />}
         <p className="mb-2 text-xs text-muted">{compact ? TOUCH_GRID_HINT : GRID_HINT}</p>
-        <WeekGrid dates={view === 'jour' ? [anchor] : weekDates(monday)} today={today} visible={visible} createKind="event" />
+        <WeekGrid dates={view === 'jour' ? [anchor] : weekDates(monday)} today={today} visible={visible} createKind="event" coursesOnly={course} />
         {view === 'jour' ? (
           <div className="mt-6">
             <EveningReview key={anchor} date={anchor} />
           </div>
-        ) : (
+        ) : course ? null : (
           <details className="mt-6">
             <summary className="cursor-pointer select-none text-sm font-medium text-muted hover:text-text">
               Voir tous les créneaux fixes et indisponibilités en liste
@@ -275,10 +290,10 @@ export function AgendaPage() {
     );
   }
 
-  const hiddenLayers = AGENDA_LAYERS.filter((layer) => !visible.has(layer)).length;
+  const hiddenLayers = layers.filter((layer) => !visible.has(layer)).length;
   const layerFilters = (
     <div role="group" aria-label="Afficher" className="flex flex-wrap gap-1.5">
-      {AGENDA_LAYERS.map((layer) => (
+      {layers.map((layer) => (
         <button
           key={layer}
           type="button"
@@ -310,7 +325,7 @@ export function AgendaPage() {
   return (
     <>
       <PageHeader
-        title="Agenda"
+        title={course ? 'Agenda des cours' : 'Agenda'}
         subtitle={subtitle}
         actions={
           compact ? (
@@ -429,7 +444,7 @@ export function AgendaPage() {
 
       {panel?.mode === 'create' && (
         <FloatingPanel anchor={panel.anchor} title="Nouvel événement" onClose={closePanel} width={400}>
-          <EventCreator date={panel.date} onClose={closePanel} />
+          <EventCreator date={panel.date} category={course ? 'devoir' : undefined} onClose={closePanel} />
         </FloatingPanel>
       )}
 

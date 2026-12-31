@@ -39,8 +39,8 @@ export function SidebarSearch({ className = '' }: { className?: string }) {
           className={`${part} inset-0 origin-left scale-x-[0.2] rounded-control border border-border-strong/80 bg-surface-sunken/70 opacity-0 group-hover:scale-x-100 group-hover:opacity-100`}
           aria-hidden="true"
         />
-        <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-        <span className={`${part} inset-y-0 left-[2.625rem] right-3 flex -translate-x-2 items-center justify-between opacity-0 group-hover:translate-x-0 group-hover:opacity-100`} aria-hidden="true">
+        <Search size={18} className="pointer-events-none absolute left-[15px] top-1/2 -translate-y-1/2" aria-hidden="true" />
+        <span className={`${part} inset-y-0 left-12 right-3 flex -translate-x-2 items-center justify-between opacity-0 group-hover:translate-x-0 group-hover:opacity-100`} aria-hidden="true">
           Rechercher
           <kbd className="rounded-[0.4rem] border border-border px-1.5 py-0.5 font-sans text-[0.65rem] font-semibold">{shortcutLabel()}</kbd>
         </span>

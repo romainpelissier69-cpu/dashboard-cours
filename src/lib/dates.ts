@@ -112,6 +112,11 @@ export function formatLongDate(value: string): string {
   return `${fr_(date, 'EEEE')} ${dayOfMonth(date)} ${fr_(date, 'MMMM yyyy')}`;
 }
 
+/** e.g. "jeudi 14 janvier", "mardi 1er décembre". */
+export function formatWeekdayDate(value: string): string {
+  return `${fr_(parseLocalDate(value), 'EEEE')} ${formatDayMonth(value)}`;
+}
+
 /** e.g. "7 décembre", "1er février". */
 export function formatDayMonth(value: string): string {
   const date = parseLocalDate(value);

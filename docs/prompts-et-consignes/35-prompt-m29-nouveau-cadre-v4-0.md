@@ -2,7 +2,7 @@ Mission M29 V4.0
 
 # 35 — Prompt de la mission P2-M29 (V4.0, le nouveau cadre)
 
-> Prompt **prêt à lancer**. Nouvelle session Claude Code, puis : `Mission M29 V4.0 : fais la mission 29 du dépôt`.
+> **Mission faite** côté code le 2026-12-31 (version 4.0.0, écarts dans la référence `34` §4 bis). Prompt gardé pour mémoire. Nouvelle session Claude Code, puis : `Mission M29 V4.0 : fais la mission 29 du dépôt`.
 > Première des cinq missions de la V4. Elle construit **les murs** : le menu, tous les onglets, la disposition d'Aujourd'hui et l'animation d'ouverture. Les missions suivantes les remplissent.
 
 Premier geste : applique ce titre à la session si tu en as le moyen ; sinon écris en une ligne « Titre à appliquer : /rename Mission M29 V4.0 » et continue sans attendre.
