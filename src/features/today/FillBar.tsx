@@ -63,7 +63,7 @@ export function FillBar({ items, onDialog }: { items: TodayItem[]; onDialog: Run
     <>
       <FlowerArt />
       <span className="min-w-0 flex-1 text-left lg:flex-none">
-        <span id="fill-title" role="heading" aria-level={2} className="block truncate text-sm font-semibold text-brand">
+        <span id="fill-title" role="heading" aria-level={2} className="block text-sm font-semibold text-brand">
           À remplir aujourd’hui
         </span>
         <span className="block truncate text-caption text-muted">{state}</span>

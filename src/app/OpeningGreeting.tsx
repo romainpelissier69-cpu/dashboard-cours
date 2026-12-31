@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { animate, cubicBezier } from 'framer-motion';
+import { cubicBezier } from 'framer-motion';
 import { formatWeekdayDate, todayLocal } from '../lib/dates';
 import { useDevicePrefs } from '../lib/devicePrefs';
 import { FALLBACK_MS, HOLD_MS, SHRINK_MS, SKIP_MS, useOpening } from '../lib/opening';
@@ -128,24 +128,24 @@ function Layer() {
     const { left, top, right, bottom } = found.banner;
     const [layer, fill, text, cover] = [stable.layer.current!, stable.fill.current!, stable.text.current!, veil.current!];
     // One clock for the outline, the background and the words: separate animations would drift by a frame.
-    const shrinking = animate(0, 1, {
-      duration: SHRINK_MS / 1000,
-      ease: 'linear',
-      onUpdate: (time) => {
-        const done = easeInOut(time);
-        const inset = [top, right, bottom, left].map((side) => `${side * done}px`).join(' ');
-        layer.style.clipPath = `inset(${inset} round ${BANNER_RADIUS * done}px)`;
-        fill.style.transform = toCss(found.fill, 1 - done);
-        text.style.transform = toCss(found.text, 1 - done);
-        cover.style.opacity = String(Math.min(1, (1 - time) / (1 - HANDOVER)));
-      },
+    let start: number | undefined;
+    let frame = requestAnimationFrame(function draw(now) {
+      start ??= now;
+      const time = Math.min(1, (now - start) / SHRINK_MS);
+      const done = easeInOut(time);
+      const inset = [top, right, bottom, left].map((side) => `${side * done}px`).join(' ');
+      layer.style.clipPath = `inset(${inset} round ${BANNER_RADIUS * done}px)`;
+      fill.style.transform = toCss(found.fill, 1 - done);
+      text.style.transform = toCss(found.text, 1 - done);
+      cover.style.opacity = String(Math.min(1, (1 - time) / (1 - HANDOVER)));
+      if (time < 1) frame = requestAnimationFrame(draw);
     });
     stable.date.current!.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: easeOut, fill: 'forwards' });
     const end = window.setTimeout(() => go('done'), SHRINK_MS);
     const onResize = () => go('leave', FALLBACK_MS);
     window.addEventListener('resize', onResize);
     return () => {
-      shrinking.stop();
+      cancelAnimationFrame(frame);
       window.clearTimeout(end);
       window.removeEventListener('resize', onResize);
     };
