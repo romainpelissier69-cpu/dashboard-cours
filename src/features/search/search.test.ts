@@ -139,7 +139,11 @@ describe('search', () => {
       grades: [{ id: 'g', subjectId: 'maths', date: TODAY, title: secret, grade: { value: 7, outOf: 20 } }],
       sleepLogs: [{ id: 's', date: TODAY, bedtime: '23:00', wakeTime: '07:00' }] as AppData['sleepLogs'],
       screenTimeLogs: [{ id: 't', date: TODAY, minutes: 90, topApp: secret }],
-      settings: { ...base.settings, cycleTracking: true },
+      habits: [{ id: 'h', name: secret, icon: 'bed', moment: 'soir', order: 0, from: TODAY }],
+      habitDays: [{ id: 'hd', date: TODAY, done: ['h'] }],
+      trainingLogs: [{ id: 'tr', date: TODAY, kind: 'autre', label: secret }],
+      moodLogs: [{ id: 'm', date: TODAY, body: 1 }],
+      settings: { ...base.settings, cycleTracking: true, firstName: secret },
     };
     const index = buildIndex(data, TODAY);
     expect(search(index, parseQuery(secret))).toEqual([]);

@@ -1,12 +1,19 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useShallow } from 'zustand/react/shallow';
 import { cascadeVariants } from '../../ui/motion';
 import { APP_NAME } from '../../ui/PageHeader';
-import { todayLocal } from '../../lib/dates';
+import { addDays } from '../../lib/dates';
+import { useDevicePrefs } from '../../lib/devicePrefs';
+import { lifeDay, lifeMinutes } from '../../lib/lifeDay';
 import { useOpening } from '../../lib/opening';
 import { useAppStore } from '../../store/useAppStore';
-import { sleepDuration, sleepStats } from '../tracking/tracking';
+import { markHabit } from '../habits/habitActions';
+import { canGoToBed, dayScore, MORNING_END_MIN, occurrenceContext, openNight } from '../habits/habits';
+import { LifeDialogs, type LifeDialog } from '../habits/LifeDialogs';
+import { useLife } from '../habits/useLife';
+import { plannedKinds } from '../sport/training';
+import { cancelNight, goToBed, wakeUp } from '../tracking/nightActions';
+import { sleepStats } from '../tracking/tracking';
 import { Banner } from './Banner';
 import { FillBar } from './FillBar';
 import { HabitsCard } from './HabitsCard';
@@ -19,34 +26,21 @@ import { todayList, type TodayAction } from './today';
 import { TreeCard } from './TreeCard';
 import { useNow } from './useNow';
 
-const SleepDialog = lazy(() => import('../tracking/SleepDialog').then((module) => ({ default: module.SleepDialog })));
-const ScreenDialog = lazy(() => import('../tracking/ScreenDialog').then((module) => ({ default: module.ScreenDialog })));
-
-type DialogName = Extract<TodayAction, { kind: 'dialog' }>['dialog'];
-
 /**
  * Aujourd'hui (V4): the day of a whole life, on one screen. The order and the sizes come from a picture chosen by
  * Romain (docs/prompts-et-consignes/34-v4-reference.md, §4): nothing is moved nor added here. The courses are
  * behind « Focus cours ».
  */
 export function TodayPage() {
-  const data = useAppStore(
-    useShallow((s) => ({
-      subjects: s.subjects,
-      sleepLogs: s.sleepLogs,
-      screenTimeLogs: s.screenTimeLogs,
-      journal: s.journal,
-      busySlots: s.busySlots,
-      slotExceptions: s.slotExceptions,
-      holidays: s.holidays,
-      settings: s.settings,
-    })),
-  );
+  const subjects = useAppStore((s) => s.subjects);
+  const { data, index } = useLife();
   const now = useNow();
-  const today = todayLocal(now);
-  const enabled = data.settings.cycleTracking === true;
-  const [dialog, setDialog] = useState<DialogName>();
-  const close = () => setDialog(undefined);
+  const today = lifeDay(now);
+  const leftEmpty = useDevicePrefs((s) => s.leftEmpty);
+  const setLeftEmpty = useDevicePrefs((s) => s.setLeftEmpty);
+  const [dialog, setDialog] = useState<LifeDialog>();
+  const items = useMemo(() => todayList({ ...data, subjects }, now, leftEmpty, index), [data, subjects, now, leftEmpty, index]);
+  const score = dayScore(index, today, now);
   // Behind the opening animation the cards wait, and come one after the other once the banner is in place.
   const opening = useOpening((state) => state.phase);
   const [greeted] = useState(opening !== 'done');
@@ -56,37 +50,73 @@ export function TodayPage() {
     document.title = `Aujourd’hui · ${APP_NAME}`;
   }, []);
 
-  const night = data.sleepLogs.find((log) => log.date === today);
-  const screen = data.screenTimeLogs.find((log) => log.date === today);
+  const night = index.nights.get(today);
+  const open = openNight(data, now);
+  const minutes = lifeMinutes(now);
+  const offer = canGoToBed(now) ? (open ? 'asleep' : 'bed') : !night && minutes < MORNING_END_MIN ? 'wake' : null;
+  const goal = score.items.find((item) => item.habit.auto === 'ecran')?.habit.target;
+
+  function wake() {
+    const result = wakeUp();
+    if (result === 'ask-bedtime') setDialog({ kind: 'night', question: 'bedtime' });
+    if (result === 'ask-wake') setDialog({ kind: 'night', question: 'wake' });
+    if (result === 'correct') setDialog({ kind: 'sleep', date: today });
+  }
+
+  function run(action: Exclude<TodayAction, { kind: 'link' }>) {
+    if (action.kind === 'wake') return wake();
+    if (action.kind === 'bed') return goToBed();
+    if (action.kind === 'check') return markHabit(today, action.habitId, 'done');
+    if (action.kind === 'habits') {
+      const card = document.getElementById('habitudes-du-jour');
+      card?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      card?.querySelector<HTMLElement>('[aria-pressed="false"]')?.focus({ preventScroll: true });
+      return;
+    }
+    const yesterday = addDays(today, -1);
+    if (action.dialog === 'wake-time') return setDialog({ kind: 'night', question: 'wake' });
+    if (action.dialog === 'screen-yesterday') return setDialog({ kind: 'screen', date: yesterday, onLeaveEmpty: () => setLeftEmpty(yesterday) });
+    setDialog({ kind: action.dialog, date: today });
+  }
 
   return (
     <div data-page-box className="mx-auto flex max-w-[1440px] flex-col gap-3 sm:gap-4">
-      <Banner now={now} covered={opening === 'hold' || opening === 'shrink'} />
+      <Banner
+        now={now}
+        covered={opening === 'hold' || opening === 'shrink'}
+        progress={score.total > 0 || score.done > 0 ? { done: score.done, total: score.total, complete: score.state === 'complet' } : undefined}
+      />
       <motion.div variants={cascadeVariants} {...cascade} className="flex flex-col gap-3 sm:gap-4">
-        <FillBar items={todayList(data, now)} onDialog={(action) => setDialog(action.dialog)} />
+        <FillBar items={items} onAction={run} />
         <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4 lg:grid-cols-[2fr_1fr_1fr] xl:grid-cols-[3fr_1fr_1fr]">
-          <HabitsCard className="col-span-2 lg:col-span-1" />
+          <HabitsCard date={today} score={score} started={data.habits.length > 0} open={setDialog} className="col-span-2 lg:col-span-1" />
           <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
-            <ScreenCard minutes={screen?.minutes} enabled={enabled} onOpen={() => setDialog('screen')} />
-            <SportCard />
+            <ScreenCard log={index.screens.get(today)} goal={typeof goal === 'number' ? goal : undefined} onOpen={() => setDialog({ kind: 'screen', date: today })} />
+            <SportCard
+              logs={data.trainingLogs.filter((log) => log.date === today)}
+              planned={plannedKinds(today, occurrenceContext(data)).length > 0}
+              onOpen={() => setDialog({ kind: 'training', date: today })}
+            />
           </div>
           <SleepCard
-            minutes={night && sleepDuration(night)}
+            log={night}
             averageMin={sleepStats(data.sleepLogs, today, 7).averageMin}
-            enabled={enabled}
-            onOpen={() => setDialog('sleep')}
+            offer={offer}
+            bedtime={open?.bedtime}
+            onOpen={() => setDialog({ kind: 'sleep', date: today })}
+            onBed={() => goToBed()}
+            onWake={wake}
+            onCancelNight={cancelNight}
+            onMoveBedtime={() => setDialog({ kind: 'night', question: 'move' })}
           />
         </div>
         <div className="grid items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 [&>*]:min-h-[248px] [&>*]:min-w-0">
           <TreeCard />
-          <RhythmCard today={today} />
+          <RhythmCard index={index} now={now} />
           <RoomsCard className="sm:col-span-2 lg:col-span-1" />
         </div>
       </motion.div>
-      <Suspense fallback={null}>
-        {dialog === 'sleep' && <SleepDialog log={night} onClose={close} />}
-        {dialog === 'screen' && <ScreenDialog log={screen} defaultDate={today} onClose={close} />}
-      </Suspense>
+      <LifeDialogs dialog={dialog} onClose={() => setDialog(undefined)} />
     </div>
   );
 }

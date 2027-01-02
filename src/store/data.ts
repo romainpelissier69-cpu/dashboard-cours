@@ -8,9 +8,12 @@ import {
   type Fiche,
   type Flashcard,
   type GradeEntry,
+  type Habit,
+  type HabitDay,
   type Holiday,
   type JournalEntry,
   type ManualBlock,
+  type MoodLog,
   type RevisionTask,
   type ScreenTimeLog,
   type Settings,
@@ -20,6 +23,7 @@ import {
   type SlotException,
   type Subject,
   type TeacherProfile,
+  type TrainingLog,
 } from '../lib/schemas';
 /** Revision time (minutes) the planner could not place before a deadline. */
 export type PlanAlert = { deadlineId: string; missingMin: number };
@@ -56,6 +60,14 @@ export type AppData = {
   sleepLogs: SleepLog[];
   /** « Cycle et suivi » (P2-M10): screen time, one entry per day. */
   screenTimeLogs: ScreenTimeLog[];
+  /** Habits (P2-M30): the list, stopped ones and older goals included. */
+  habits: Habit[];
+  /** Habits checked by hand, one entry per day (P2-M30). */
+  habitDays: HabitDay[];
+  /** Training sessions (P2-M30), private. */
+  trainingLogs: TrainingLog[];
+  /** How the day felt (P2-M30), private, one per day. */
+  moodLogs: MoodLog[];
   settings: Settings;
 };
 
@@ -79,10 +91,14 @@ export const COLLECTION_KEYS = [
   'grades',
   'sleepLogs',
   'screenTimeLogs',
+  'habits',
+  'habitDays',
+  'trainingLogs',
+  'moodLogs',
 ] as const;
 
-/** Collections of the private « Cycle et suivi » module (P2-M10): never read nor written by the Claude connector. */
-export const TRACKING_KEYS = ['grades', 'sleepLogs', 'screenTimeLogs'] as const satisfies readonly (typeof COLLECTION_KEYS)[number][];
+/** Private collections (« Cycle et suivi » P2-M10, training and mood P2-M30): never read nor written by the Claude connector. */
+export const TRACKING_KEYS = ['grades', 'sleepLogs', 'screenTimeLogs', 'trainingLogs', 'moodLogs'] as const satisfies readonly (typeof COLLECTION_KEYS)[number][];
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
 
@@ -107,10 +123,29 @@ export function createEmptyData(): AppData {
     grades: [],
     sleepLogs: [],
     screenTimeLogs: [],
+    habits: [],
+    habitDays: [],
+    trainingLogs: [],
+    moodLogs: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }
 
+/** What makes a browser « not empty »: an empty one is filled from the account without a question, so nothing typed may be left out. */
+const USER_DATA_KEYS = [
+  'subjects',
+  'chapters',
+  'fiches',
+  'deadlines',
+  'teachers',
+  'habits',
+  'habitDays',
+  'sleepLogs',
+  'screenTimeLogs',
+  'trainingLogs',
+  'moodLogs',
+] as const satisfies readonly CollectionKey[];
+
 export function hasUserData(data: AppData): boolean {
-  return data.subjects.length + data.chapters.length + data.fiches.length + data.deadlines.length + data.teachers.length > 0;
+  return USER_DATA_KEYS.some((key) => data[key].length > 0);
 }

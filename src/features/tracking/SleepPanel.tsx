@@ -46,7 +46,7 @@ export function SleepPanel() {
               Sommeil
             </h2>
             <p className="mt-0.5 text-caption text-muted">
-              {todayLog ? `${nightLabel(today)} : ${formatHours(sleepDuration(todayLog))}.` : 'La nuit dernière n’est pas encore saisie.'}
+              {todayLog ? `${nightLabel(today)} : ${formatHours(sleepDuration(todayLog))}${todayLog.estimated ? ' (estimé)' : ''}.` : 'La nuit dernière n’est pas encore saisie.'}
             </p>
           </div>
           <Button onClick={() => setEditing(todayLog ?? 'new')} className="min-h-[44px]">
@@ -91,7 +91,7 @@ export function SleepPanel() {
               data={stats.series.map((day, index) => ({
                 label: period === 7 ? WEEKDAY_SHORT[weekdayOf(day.date)] : index % 7 === 6 ? dayMonth(day.date) : '',
                 value: day.minutes ?? 0,
-                valueLabel: day.minutes === null ? 'non saisie' : formatHours(day.minutes),
+                valueLabel: day.minutes === null ? 'non saisie' : `${formatHours(day.minutes)}${day.estimated ? ' (estimé)' : ''}`,
                 title: `${nightLabel(day.date)}${day.quality ? `, ${SLEEP_QUALITY_LABELS[day.quality].toLowerCase()}` : ''}`,
                 highlight: day.date === today,
               }))}
@@ -116,6 +116,7 @@ export function SleepPanel() {
                       <span className="block truncate font-semibold">{nightLabel(log.date)}</span>
                       <span className="block truncate text-caption text-muted">
                         {log.bedtime} → {log.wakeTime}
+                        {log.estimated ? ' · estimé' : ''}
                         {log.quality ? ` · ${SLEEP_QUALITY_LABELS[log.quality]}` : ''}
                       </span>
                     </span>

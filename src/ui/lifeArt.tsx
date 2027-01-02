@@ -18,19 +18,6 @@ export function LifeArt({ compact = false, children, ...props }: LifeArtProps & 
   );
 }
 
-/** Habits: a sprout growing in its pot, one tick on the pot. */
-export function HabitsArt(props: LifeArtProps) {
-  return (
-    <LifeArt {...props}>
-      <path d="M80 72V48" className="stroke-success" />
-      <path d="M80 62c-1-13-10-19-24-18 0 12 9 20 24 18z" className="stroke-success" />
-      <path d="M80 50c1-14 11-21 26-19 0 13-10 21-26 19z" className="stroke-success" />
-      <path d="M58 72h44l-4 22a5 5 0 0 1-5 4H67a5 5 0 0 1-5-4z" className="fill-primary-soft stroke-primary" />
-      <path d="M73 85l5 5 9-10" className="stroke-primary" />
-    </LifeArt>
-  );
-}
-
 /** Sport: a dumbbell on the floor. */
 export function SportArt(props: LifeArtProps) {
   return (

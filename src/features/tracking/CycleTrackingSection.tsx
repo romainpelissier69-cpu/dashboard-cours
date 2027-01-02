@@ -25,8 +25,8 @@ export function CycleTrackingSection() {
         <span>
           <strong>Afficher l’onglet « Cycle et suivi »</strong>
           <span className="block text-muted">
-            Notes et moyennes, sommeil, temps d’écran. Désactivé, il n’apparaît nulle part dans l’app et tes données sont gardées. Ce réglage
-            suit ton compte en ligne : chaque compte a le sien.
+            Affiche l’onglet Cycle et suivi : notes, courbes et croisements. Désactivé, tes données sont gardées ; le sommeil et l’écran se
+            saisissent toujours dans Aujourd’hui. Ce réglage suit ton compte en ligne : chaque compte a le sien.
           </span>
         </span>
       </label>

@@ -6,10 +6,11 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { addUser, asUser, createPgliteConnectorStore, createPgliteFiles, createSupabaseLikeDb } from '../../test/pgliteSupabase';
-import { makeCard, makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeGrade, makeScreenTime, makeSleepLog, makeSubject } from '../../test/fixtures';
+import { makeCard, makeChapter, makeCopy, makeData, makeDeadline, makeFiche, makeGrade, makeHabitDay, makeMood, makeScreenTime, makeSleepLog, makeSubject, makeTraining } from '../../test/fixtures';
 import { toCloudData } from '../account/cloudSync';
 import { SCHEMA_VERSION } from '../../store/migrations';
-import type { AppData } from '../../store/data';
+import { TRACKING_KEYS, type AppData } from '../../store/data';
+import { starterHabits } from '../habits/starter';
 import { LIST_LIMIT } from './connectorData';
 import { callTool, StoreError, TOOLS, type ConnectorStore, type ToolResult } from './connectorTools';
 
@@ -154,7 +155,11 @@ describe('Claude connector tools (P2-M24)', () => {
   it('never reads nor writes the private « Cycle et suivi » data (P2-M10)', async () => {
     const tracked = {
       ...dataA,
-      settings: { ...dataA.settings, cycleTracking: true },
+      settings: { ...dataA.settings, cycleTracking: true, firstName: 'Prénom-privé', nightStartedAt: '2026-12-01T01:57' },
+      habits: starterHabits('2026-12-01'),
+      habitDays: [makeHabitDay('2026-12-01', ['habitude-lit'], ['habitude-dents-matin'])],
+      trainingLogs: [makeTraining({ date: '2026-12-01', kind: 'autre', label: 'Sport privé', durationMin: 437 })],
+      moodLogs: [makeMood({ date: '2026-12-01' })],
       grades: [makeGrade({ id: 'note-privee', title: 'Note privée' })],
       sleepLogs: [makeSleepLog({ date: '2026-12-01', bedtime: '01:23' })],
       screenTimeLogs: [makeScreenTime({ date: '2026-12-01', topApp: 'Appli privée' })],
@@ -166,9 +171,17 @@ describe('Claude connector tools (P2-M24)', () => {
       textOf(await callTool('get_context', {}, store, NOW)),
       textOf(await callTool('get_activity_report', {}, store, NOW)),
       textOf(await callTool('get_evening_review', {}, store, NOW)),
+      textOf(await callTool('get_study_time', {}, store, NOW)),
+      textOf(await callTool('list_items', { collection: 'habits' }, store, NOW)),
+      textOf(await callTool('list_items', { collection: 'habitDays' }, store, NOW)),
+      textOf(await callTool('get_item', { collection: 'habitDays', id: 'habitudes-2026-12-01' }, store, NOW)),
     ].join('\n');
-    for (const secret of ['note-privee', 'Note privée', '01:23', 'Appli privée', 'sommeil', 'ecran-']) expect(read).not.toContain(secret);
-    for (const collection of ['grades', 'sleepLogs', 'screenTimeLogs']) {
+    // P2-M30: the habits are open for reading, with what was checked by hand only.
+    expect(read).toContain('- habitude-lit : Faire mon lit (au réveil, depuis le 2026-12-01)');
+    expect(read).toContain('- habitudes-2026-12-01 : 2026-12-01, cochées à la main : Faire mon lit ; pas ce jour-là : Me brosser les dents');
+    const secrets = ['note-privee', 'Note privée', '01:23', 'Appli privée', 'sommeil', 'ecran-', 'Prénom-privé', '01:57', 'Sport privé', '437', 'sport-2026', 'ressenti'];
+    for (const secret of secrets) expect(read).not.toContain(secret);
+    for (const collection of TRACKING_KEYS) {
       expect((await callTool('list_items', { collection }, store, NOW)).isError, collection).toBe(true);
       expect((await callTool('get_item', { collection, id: 'note-privee' }, store, NOW)).isError, collection).toBe(true);
     }
@@ -176,6 +189,13 @@ describe('Claude connector tools (P2-M24)', () => {
     expect(write.isError).toBe(true);
     expect(textOf(write)).toContain('"grades" : ces données privées se saisissent seulement dans l’app');
     expect(textOf(write)).toContain('"sleepLogs"');
+    for (const data of [{ trainingLogs: [makeTraining()] }, { moodLogs: [makeMood()] }])
+      expect(textOf(await callTool('write_items', { data }, store, NOW))).toContain('ces données privées se saisissent seulement dans l’app');
+    for (const data of [{ habits: starterHabits('2026-12-02') }, { habitDays: [makeHabitDay('2026-12-02', ['habitude-lit'])] }]) {
+      const refusal = await callTool('write_items', { data }, store, NOW);
+      expect(refusal.isError).toBe(true);
+      expect(textOf(refusal)).toContain('Ça se coche dans l’app pour l’instant.');
+    }
     const doc = await docOf(A);
     expect(doc!.revision).toBe(1);
     expect(doc!.data.grades).toEqual(tracked.grades);

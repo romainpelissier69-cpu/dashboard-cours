@@ -2,7 +2,7 @@
 // `AppData`, shared with the app: the connector reuses the app's own context, report, import rules and
 // checks instead of copies of them. Nothing here talks to the network (see connectorTools.ts).
 import type { z } from 'zod';
-import { MAX_CARD_STEP, type CalendarEvent, type Chapter, type Copy, type Fiche, type Flashcard } from '../../lib/schemas';
+import { HABIT_MOMENTS, MAX_CARD_STEP, type CalendarEvent, type Chapter, type Copy, type Fiche, type Flashcard } from '../../lib/schemas';
 import { COLLECTION_KEYS, TRACKING_KEYS, type AppData, type CollectionKey } from '../../store/data';
 import { journalId } from '../../store/operations';
 import { cardCountSuffix, countCards } from '../cards/cardsText';
@@ -12,11 +12,13 @@ import { DEADLINE_TYPE_LABELS, EXAM_TYPES, splitDeadlines } from '../deadlines/d
 import { STATUS_LABELS } from '../fiches/fiches';
 import { COPY_KIND_LABELS, formatGrade, sortCopies } from '../copies/copies';
 import { chapterLevelPhrase } from '../mastery/mastery';
-import { addDays, daysBetween, formatLongDate, weekdayOf, weekParity } from '../../lib/dates';
+import { addDays, daysBetween, formatLongDate, weekParity } from '../../lib/dates';
 import { homeworkDue } from '../agenda/homework';
 import { describePreparation, timedReport, unitState } from '../importer/coach';
 import { countLabel, examProgram, isReviewedOn, reviewDays, todayRevisions } from '../revisions/revisions';
-import { holidayOn, slotOccurrences, type OccurrenceContext } from '../schedule/schedule';
+import { HABIT_MOMENT_LABELS } from '../habits/labels';
+import { holidayOn, type OccurrenceContext } from '../schedule/schedule';
+import { lessonsOn, nextSchoolDay } from '../schedule/schoolDays';
 import { formatDuration, sessionLine, sessionsOn, totalMinutes } from '../study/study';
 import {
   applyImport,
@@ -52,6 +54,9 @@ export const READABLE_COLLECTIONS = [
   'journal',
   'studySessions',
   'holidays',
+  // P2-M30: read only.
+  'habits',
+  'habitDays',
 ] as const satisfies readonly CollectionKey[];
 export type ReadableCollection = (typeof READABLE_COLLECTIONS)[number];
 
@@ -152,6 +157,23 @@ export function listItems(raw: AppData, collection: ReadableCollection, subjectI
     case 'holidays':
       lines = [...data.holidays].sort((a, b) => a.start.localeCompare(b.start)).map((h) => `- ${h.id} : ${h.label} (${h.start} → ${h.end})`);
       break;
+    case 'habits':
+      lines = [...data.habits]
+        .sort((a, b) => HABIT_MOMENTS.indexOf(a.moment) - HABIT_MOMENTS.indexOf(b.moment) || a.order - b.order || a.id.localeCompare(b.id))
+        .map((h) => {
+          const about = [HABIT_MOMENT_LABELS[h.moment].toLowerCase(), h.auto ? 'se coche seule' : '', h.bonus ? 'bonus' : '', `depuis le ${h.from}`, h.until ? `jusqu’au ${h.until}` : ''];
+          return `- ${h.id} : ${h.name} (${about.filter(Boolean).join(', ')})`;
+        });
+      break;
+    case 'habitDays': {
+      const names = new Map(data.habits.map((h) => [h.id, h.name]));
+      const list = (ids: readonly string[]) => ids.map((id) => names.get(id) ?? id).join(', ');
+      // Only the checks made by hand are stored: what checks itself comes from private data and stays in the app.
+      lines = [...data.habitDays]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((d) => `- ${d.id} : ${d.date}, cochées à la main : ${list(d.done) || 'aucune'}${d.skipped ? ` ; pas ce jour-là : ${list(d.skipped)}` : ''}`);
+      break;
+    }
   }
   if (lines.length === 0) return ['(aucun élément)'];
   if (lines.length > LIST_LIMIT) {
@@ -242,9 +264,6 @@ export function studyTimeReport(data: AppData, today: string): string[] {
 export const EVENING_EXAM_DAYS = 7;
 /** Homework questions asked at most (the rest is listed above them). */
 export const EVENING_HOMEWORK_QUESTIONS = 5;
-/** How far ahead the next school day is looked for (a Friday evening looks at Monday). */
-const NEXT_SCHOOL_DAY_HORIZON = 7;
-
 const EVENING_TYPES = [...EXAM_TYPES, 'evaluation'];
 
 function occurrenceContext(data: AppData): OccurrenceContext {
@@ -255,24 +274,6 @@ function occurrenceContext(data: AppData): OccurrenceContext {
     referenceEvenWeek: data.settings.referenceEvenWeek,
     parityByWeekNumber: data.settings.parityByWeekNumber,
   };
-}
-
-const lessonsOn = (date: string, ctx: OccurrenceContext) =>
-  slotOccurrences(date, ctx)
-    .filter((o) => o.slot.kind === 'cours')
-    .sort((a, b) => a.start.localeCompare(b.start) || a.slot.id.localeCompare(b.slot.id));
-
-/**
- * The next day with a lesson after `today` (a Friday gives the Monday); without any, the next weekday outside the
- * holidays, else tomorrow.
- */
-export function nextSchoolDay(today: string, ctx: OccurrenceContext): string {
-  const days = Array.from({ length: NEXT_SCHOOL_DAY_HORIZON }, (_, i) => addDays(today, i + 1));
-  return (
-    days.find((date) => lessonsOn(date, ctx).length > 0) ??
-    days.find((date) => weekdayOf(date) <= 5 && !holidayOn(date, ctx.holidays)) ??
-    days[0]!
-  );
 }
 
 function dayWord(date: string, today: string): string {
@@ -439,6 +440,10 @@ const ITEM_WORDS: Record<CollectionKey, [string, string, boolean]> = {
   grades: ['note', 'notes', true],
   sleepLogs: ['nuit', 'nuits', true],
   screenTimeLogs: ['temps d’écran', 'temps d’écran', false],
+  habits: ['habitude', 'habitudes', true],
+  habitDays: ['journée d’habitudes', 'journées d’habitudes', true],
+  trainingLogs: ['entraînement', 'entraînements', false],
+  moodLogs: ['ressenti', 'ressentis', false],
 };
 
 function countPhrase(key: CollectionKey, count: number, verb: 'ajouté' | 'mis à jour'): string {
@@ -533,6 +538,9 @@ export function planWrite(data: AppData, input: unknown, { progress = false }: {
   // The private « Cycle et suivi » module (P2-M10): out of Claude's reach, in both directions.
   for (const key of TRACKING_KEYS) {
     if (key in json) rules.push(`"${key}" : ces données privées se saisissent seulement dans l’app (retire "${key}").`);
+  }
+  for (const key of ['habits', 'habitDays']) {
+    if (key in json) rules.push(`"${key}" : Ça se coche dans l’app pour l’instant. (retire "${key}")`);
   }
   if (Array.isArray(json.copies)) {
     json.copies.forEach((copy, index) => {

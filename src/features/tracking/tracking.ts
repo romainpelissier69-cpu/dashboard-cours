@@ -2,6 +2,7 @@
 // Pure functions, no React, no clock: `today` is always given.
 import { addDays, parseLocalDate } from '../../lib/dates';
 import {
+  MAX_SLEEP_MIN,
   sleepMinutes,
   type Copy,
   type Deadline,
@@ -184,8 +185,23 @@ export const SLEEP_QUALITY_LABELS: Record<SleepQuality, string> = {
   5: 'Très bonne',
 };
 
-export function sleepDuration(log: Pick<SleepLog, 'bedtime' | 'wakeTime'>): number {
-  return sleepMinutes(log.bedtime, log.wakeTime);
+/**
+ * Length of a night. With its wake-up day, the change to summer or winter time counts: 23:00 → 07:00 lasts 7 hours
+ * on the last Sunday of March.
+ */
+export function sleepDuration(log: Pick<SleepLog, 'bedtime' | 'wakeTime'> & { date?: string }): number {
+  const clock = sleepMinutes(log.bedtime, log.wakeTime);
+  if (!log.date) return clock;
+  const wake = parseLocalDate(log.date);
+  const offset = (time: string, before: number) => new Date(wake.getFullYear(), wake.getMonth(), wake.getDate() - before, 0, toMinutes(time)).getTimezoneOffset();
+  const shift = offset(log.bedtime, log.bedtime < log.wakeTime ? 0 : 1) - offset(log.wakeTime, 0);
+  return Math.max(0, clock - shift);
+}
+
+/** A night the format accepts: not empty, 16 hours at most. */
+export function sleepMinutesOk(log: Pick<SleepLog, 'bedtime' | 'wakeTime'>): boolean {
+  const minutes = sleepMinutes(log.bedtime, log.wakeTime);
+  return minutes > 0 && minutes <= MAX_SLEEP_MIN;
 }
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -243,7 +259,8 @@ export function nightWindow(log: Pick<SleepLog, 'bedtime' | 'wakeTime'>): { star
 
 export type SleepStats = {
   /** Every day of the window, oldest first; `minutes` null when the night was not entered. */
-  series: { date: string; minutes: number | null; quality?: SleepQuality }[];
+  series: { date: string; minutes: number | null; quality?: SleepQuality; estimated?: true }[];
+  /** Nights really entered: « estimé » is drawn, and never counted in an average. */
   nights: number;
   averageMin: number | null;
   /** Standard deviation of the bedtimes and of the wake-up times, in minutes (null under 3 nights). */
@@ -257,9 +274,9 @@ export function sleepStats(logs: readonly SleepLog[], today: string, days: numbe
   const byDate = new Map(logs.map((log) => [log.date, log]));
   const series = lastDays(today, days).map((date) => {
     const log = byDate.get(date);
-    return { date, minutes: log ? sleepDuration(log) : null, ...(log?.quality ? { quality: log.quality } : {}) };
+    return { date, minutes: log ? sleepDuration(log) : null, ...(log?.quality ? { quality: log.quality } : {}), ...(log?.estimated ? { estimated: true as const } : {}) };
   });
-  const inWindow = series.map((day) => byDate.get(day.date)).filter((log): log is SleepLog => log !== undefined);
+  const inWindow = series.map((day) => byDate.get(day.date)).filter((log): log is SleepLog => log !== undefined && !log.estimated);
   const durations = inWindow.map(sleepDuration);
   const qualities = inWindow.map((log) => log.quality).filter((q): q is SleepQuality => q !== undefined);
   return {
@@ -294,7 +311,7 @@ export function readScreenInput(hours: string, minutes: string): { ok: true; min
 }
 
 export type ScreenStats = {
-  series: { date: string; minutes: number | null; topApp?: string }[];
+  series: { date: string; minutes: number | null; topApp?: string; estimated?: true }[];
   days: number;
   averageMin: number | null;
   /** Most used apps of the window, most frequent first (how many days each was the top one). */
@@ -305,9 +322,9 @@ export function screenStats(logs: readonly ScreenTimeLog[], today: string, days:
   const byDate = new Map(logs.map((log) => [log.date, log]));
   const series = lastDays(today, days).map((date) => {
     const log = byDate.get(date);
-    return { date, minutes: log ? log.minutes : null, ...(log?.topApp ? { topApp: log.topApp } : {}) };
+    return { date, minutes: log ? log.minutes : null, ...(log?.topApp ? { topApp: log.topApp } : {}), ...(log?.estimated ? { estimated: true as const } : {}) };
   });
-  const entered = series.filter((day) => day.minutes !== null);
+  const entered = series.filter((day) => day.minutes !== null && !day.estimated);
   const counts = new Map<string, { name: string; days: number }>();
   for (const day of entered) {
     if (!day.topApp) continue;
@@ -393,11 +410,11 @@ type CrossingData = {
  * The five comparisons of the module, on all the data entered so far:
  * sleep of the night → time revised that day, and → grade of that day;
  * screen time of a day → the night after it, → time revised that day, and → grade of the next day.
- * Only days where both values exist are used (a day without the timer is unknown, not 0).
+ * Averages put for « je ne sais plus » (P2-M30) are left out. Only days where both values exist are used (a day without the timer is unknown, not 0).
  */
 export function crossings(data: CrossingData): Crossing[] {
-  const sleepOf = new Map(data.sleepLogs.map((log) => [log.date, sleepDuration(log)]));
-  const screenOf = new Map(data.screenTimeLogs.map((log) => [log.date, log.minutes]));
+  const sleepOf = new Map(data.sleepLogs.filter((log) => !log.estimated).map((log) => [log.date, sleepDuration(log)]));
+  const screenOf = new Map(data.screenTimeLogs.filter((log) => !log.estimated).map((log) => [log.date, log.minutes]));
   const studyOf = new Map<string, number>();
   for (const session of data.studySessions) studyOf.set(session.date, (studyOf.get(session.date) ?? 0) + session.durationMin);
   const grades = countedGrades(data.grades);

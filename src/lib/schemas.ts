@@ -20,6 +20,12 @@ export const dateSchema = z
 
 export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure attendue au format HH:mm');
 
+/** Local date and time without a time zone, e.g. `2027-01-14T23:10`. */
+const localDateTimeSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/, 'Date et heure attendues au format AAAA-MM-JJTHH:mm')
+  .refine((value) => isRealDate(value.slice(0, 10)), 'Date inexistante');
+
 export const idSchema = z.string().trim().min(1, 'Identifiant vide').max(160, 'Identifiant trop long');
 
 const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Couleur attendue au format #RRGGBB');
@@ -227,6 +233,10 @@ export const settingsSchema = z
      * everywhere. Stored with the account's document, so it follows the account, not the device.
      */
     cycleTracking: z.boolean().optional(),
+    /** First name used by the greeting (P2-M30): follows the account, was kept per device before. */
+    firstName: z.string().trim().min(1, 'Champ obligatoire').max(30, 'Prénom trop long (30 caractères au plus)').optional(),
+    /** « Je vais dormir » was pressed at this local time (P2-M30) and the night is still open. Shared by all the devices. */
+    nightStartedAt: localDateTimeSchema.optional(),
   })
   .refine((s) => s.dayStart < s.dayEnd, { message: 'La fin de journée doit être après le début', path: ['dayEnd'] })
   .refine((s) => !s.dayStartWeekend || s.dayStartWeekend < s.dayEnd, {
@@ -477,6 +487,9 @@ export function sleepMinutes(bedtime: string, wakeTime: string): number {
 }
 
 export const SLEEP_QUALITIES = [1, 2, 3, 4, 5] as const;
+/** The same five steps for the intensity of a training and for the mood (P2-M30). */
+export const RATINGS = SLEEP_QUALITIES;
+const ratingSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
 
 /**
  * One night of sleep (P2-M10), entered by hand. `date` is the day of the wake-up (the night of the 1st to the
@@ -489,7 +502,9 @@ export const sleepLogSchema = z
     bedtime: timeSchema,
     wakeTime: timeSchema,
     /** 1 (very bad) to 5 (very good); absent = not rated. */
-    quality: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
+    quality: ratingSchema.optional(),
+    /** « Je ne sais plus » (P2-M30): an average, never counted in an average, a goal or a crossing. */
+    estimated: z.literal(true).optional(),
   })
   .refine((log) => sleepMinutes(log.bedtime, log.wakeTime) > 0, {
     message: 'Le coucher et le lever ne peuvent pas être à la même heure',
@@ -507,7 +522,94 @@ export const screenTimeLogSchema = z.strictObject({
   minutes: z.number().int('Nombre entier de minutes attendu').min(0, 'Pas de durée négative').max(24 * 60, '24 heures au plus'),
   /** Most used app that day, optional. */
   topApp: z.string().trim().max(60, 'Nom trop long (60 caractères au plus)').optional(),
+  /** « Je ne sais plus » (P2-M30): an average, never counted in an average, a goal or a crossing. */
+  estimated: z.literal(true).optional(),
 });
+
+export const HABIT_MOMENTS = ['reveil', 'journee', 'retour', 'soir', 'objectif'] as const;
+export const HABIT_AUTOS = ['ecran', 'sport', 'coucher', 'cours'] as const;
+export const HABIT_ICONS = [
+  'bed',
+  'apple',
+  'sparkles',
+  'cookie',
+  'notebook',
+  'book-check',
+  'dumbbell',
+  'smartphone',
+  'moon',
+  'droplets',
+  'footprints',
+  'book',
+  'music',
+  'brush',
+  'backpack',
+  'heart',
+] as const;
+
+/**
+ * One habit of the list (P2-M30). A change of goal never rewrites the past: the old version gets `until` and a
+ * new one starts (`<id>-<date>`). The day's habits are those whose `from`/`until` hold the day.
+ */
+export const habitSchema = z
+  .strictObject({
+    id: idSchema,
+    name: z.string().trim().min(1, 'Champ obligatoire').max(60, 'Nom trop long (60 caractères au plus)'),
+    /** An icon this version does not know (newer backup) becomes the default one. */
+    icon: z.enum(HABIT_ICONS).catch('sparkles'),
+    moment: z.enum(HABIT_MOMENTS),
+    /** Place in its moment. */
+    order: z.number().int('Nombre entier attendu').min(0, 'Pas de nombre négatif'),
+    /** Counts when done, never missed. */
+    bonus: z.literal(true).optional(),
+    /** Checked by itself from the other data; never written in `habitDays` (except `cours`, also by hand). */
+    auto: z.enum(HABIT_AUTOS).optional(),
+    /** Minutes of screen time (`ecran`) or bedtime `HH:mm` (`coucher`). */
+    target: z.union([z.number().int('Nombre entier de minutes attendu').min(1, 'Au moins 1 minute').max(24 * 60, '24 heures au plus'), timeSchema]).optional(),
+    /** Absent = every day. */
+    weekdays: z.array(weekdaySchema).min(1, 'Au moins un jour').max(7, 'Un jour n’apparaît qu’une fois').optional(),
+    /** First day counted. */
+    from: dateSchema,
+    /** Last day counted (habit stopped). */
+    until: dateSchema.optional(),
+  })
+  .refine((h) => (h.auto === 'ecran' ? typeof h.target === 'number' : h.auto === 'coucher' ? typeof h.target === 'string' : h.target === undefined), {
+    message: 'Objectif attendu en minutes pour l’écran, en HH:mm pour le coucher, absent ailleurs',
+    path: ['target'],
+  })
+  .refine((h) => !h.weekdays || new Set(h.weekdays).size === h.weekdays.length, { message: 'Un jour n’apparaît qu’une fois', path: ['weekdays'] });
+
+/** Checks made by hand on one day (P2-M30); id fixed per day (`habitudes-<date>`). A day without any check has no entry. */
+export const habitDaySchema = z
+  .strictObject({
+    id: idSchema,
+    date: dateSchema,
+    done: z.array(idSchema),
+    /** « Pas aujourd’hui »: out of that day's total. */
+    skipped: z.array(idSchema).optional(),
+  })
+  .refine((day) => !day.skipped?.some((id) => day.done.includes(id)), { message: 'Une habitude ne peut pas être faite et mise de côté le même jour', path: ['skipped'] });
+
+export const TRAINING_KINDS = ['gym', 'salle', 'autre'] as const;
+
+/** One training session (P2-M30), private; several a day are possible (`sport-<date>-<kind>`, then `-2`). */
+export const trainingLogSchema = z
+  .strictObject({
+    id: idSchema,
+    date: dateSchema,
+    kind: z.enum(TRAINING_KINDS),
+    /** What « autre » was. */
+    label: z.string().trim().min(1, 'Champ obligatoire').max(40, 'Texte trop long (40 caractères au plus)').optional(),
+    durationMin: z.number().int('Nombre entier de minutes attendu').min(1, 'Au moins 1 minute').max(600, '10 heures au plus').optional(),
+    /** 1 (very easy) to 5 (very hard). */
+    intensity: ratingSchema.optional(),
+  })
+  .refine((log) => log.label === undefined || log.kind === 'autre', { message: 'Un libellé ne se donne que pour « autre »', path: ['label'] });
+
+/** How the day felt (P2-M30), private; one per day (`ressenti-<date>`), 1 (very low) to 5 (very good). */
+export const moodLogSchema = z
+  .strictObject({ id: idSchema, date: dateSchema, body: ratingSchema.optional(), mind: ratingSchema.optional() })
+  .refine((log) => log.body !== undefined || log.mind !== undefined, { message: 'Donne au moins une des deux notes', path: ['body'] });
 
 export type Subject = z.infer<typeof subjectSchema>;
 export type SubjectKind = z.infer<typeof subjectKindSchema>;
@@ -544,6 +646,14 @@ export type GradeEntry = z.infer<typeof gradeEntrySchema>;
 export type SleepQuality = (typeof SLEEP_QUALITIES)[number];
 export type SleepLog = z.infer<typeof sleepLogSchema>;
 export type ScreenTimeLog = z.infer<typeof screenTimeLogSchema>;
+export type Habit = z.infer<typeof habitSchema>;
+export type HabitMoment = Habit['moment'];
+export type HabitIcon = Habit['icon'];
+export type HabitDay = z.infer<typeof habitDaySchema>;
+export type TrainingLog = z.infer<typeof trainingLogSchema>;
+export type TrainingKind = TrainingLog['kind'];
+export type MoodLog = z.infer<typeof moodLogSchema>;
+export type Rating = z.infer<typeof ratingSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   dayStart: '07:30',

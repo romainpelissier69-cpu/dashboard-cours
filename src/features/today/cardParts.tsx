@@ -11,15 +11,22 @@ export function CardTitle({ id, icon: Icon, children, to }: { id: string; icon: 
         <span className="truncate">{children}</span>
       </h2>
       {to && (
-        <Link
-          to={to}
-          aria-label={`Ouvrir ${children}`}
-          className="fx-icon relative -my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted after:absolute after:-inset-1.5 hover:bg-surface-sunken hover:text-text"
-        >
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+        <CardLink to={to} label={`Ouvrir ${children}`} />
       )}
     </div>
+  );
+}
+
+/** The way from a card to its tab. */
+export function CardLink({ to, label }: { to: string; label: string }) {
+  return (
+    <Link
+      to={to}
+      aria-label={label}
+      className="fx-icon relative -my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted after:absolute after:-inset-1.5 hover:bg-surface-sunken hover:text-text"
+    >
+      <ArrowRight size={16} aria-hidden="true" />
+    </Link>
   );
 }
 

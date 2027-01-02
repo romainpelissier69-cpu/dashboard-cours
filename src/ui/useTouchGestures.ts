@@ -19,8 +19,9 @@ export function useLongPress(onLongPress: (point: Point) => void) {
 
   return {
     onPointerDown: (event: PointerEvent) => {
-      if (event.pointerType !== 'touch') return;
+      // A mouse too: after a right click, the next left click is a real one.
       fired.current = false;
+      if (event.pointerType !== 'touch') return;
       const point = { x: event.clientX, y: event.clientY };
       start.current = point;
       cancel();

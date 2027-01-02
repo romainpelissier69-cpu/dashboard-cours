@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { cubicBezier } from 'framer-motion';
-import { formatWeekdayDate, todayLocal } from '../lib/dates';
-import { useDevicePrefs } from '../lib/devicePrefs';
+import { formatWeekdayDate } from '../lib/dates';
+import { lifeDay } from '../lib/lifeDay';
 import { FALLBACK_MS, HOLD_MS, SHRINK_MS, SKIP_MS, useOpening } from '../lib/opening';
 import { capitalizeFirst } from '../lib/text';
+import { useFirstName } from '../store/firstName';
 import { motionTokens } from '../ui/tokens';
 import { GreetingText } from '../features/today/GreetingText';
 import { greetingClass } from '../features/today/greetingClass';
@@ -83,7 +84,7 @@ function Layer() {
   const phase = useOpening((state) => state.phase);
   const leaveMs = useOpening((state) => state.leaveMs);
   const go = useOpening((state) => state.go);
-  const firstName = useDevicePrefs((state) => state.firstName);
+  const firstName = useFirstName();
   const now = useRef(new Date()).current;
   const veil = useRef<HTMLDivElement>(null);
   const entrance = useRef<HTMLDivElement>(null);
@@ -196,7 +197,7 @@ function Layer() {
           </div>
         </div>
         <div ref={date} className="absolute inset-x-0 text-center text-base font-medium text-muted sm:text-lg">
-          {capitalizeFirst(formatWeekdayDate(todayLocal(now)))}
+          {capitalizeFirst(formatWeekdayDate(lifeDay(now)))}
         </div>
       </div>
     </>

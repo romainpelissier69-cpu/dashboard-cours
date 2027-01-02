@@ -20,7 +20,7 @@ import { useAppStore } from '../store/useAppStore';
 // « Focus cours » and the tabs to come (V4): Aujourd'hui alone is in the first load.
 const CourseHomePage = lazy(() => import('../features/course/CourseHomePage').then((module) => ({ default: module.CourseHomePage })));
 const SoonPage = lazy(() => import('../ui/SoonPage').then((module) => ({ default: module.SoonPage })));
-const SOON_TABS: SoonTab[] = ['sport', 'sante', 'soin-de-soi', 'habitudes', 'objectifs', 'journal', 'argent', 'maison'];
+const SOON_TABS: SoonTab[] = ['sante', 'soin-de-soi', 'objectifs', 'journal', 'argent', 'maison'];
 // Loaded on demand: only a browser linked to an account ever opens it (keeps the first load light).
 const SyncPage = lazy(() => import('../features/account/SyncPage').then((module) => ({ default: module.SyncPage })));
 // The screens of the copies (P2-M23), with the code that makes photos smaller and sends them.
@@ -31,6 +31,9 @@ const CopyViewerPage = lazy(() => copyPages().then((module) => ({ default: modul
 // Consent page of the Claude connector (P2-M24): opened only from Claude, when it asks for access.
 // « Cycle et suivi » (P2-M10): loaded on demand, and only routed when the account turned it on.
 const TrackingPage = lazy(() => import('../features/tracking/TrackingPage').then((module) => ({ default: module.TrackingPage })));
+// Daily life (P2-M30).
+const HabitsPage = lazy(() => import('../features/habits/HabitsPage').then((module) => ({ default: module.HabitsPage })));
+const SportPage = lazy(() => import('../features/sport/SportPage').then((module) => ({ default: module.SportPage })));
 // A session of flashcards (P2-M28), full screen.
 const CardSessionPage = lazy(() => import('../features/cards/CardSessionPage').then((module) => ({ default: module.CardSessionPage })));
 const ClaudeConsentPage = lazy(() => import('../features/connector/ClaudeConsentPage').then((module) => ({ default: module.ClaudeConsentPage })));
@@ -61,6 +64,22 @@ export function AppRoutes() {
           }
         />
         <Route path="cours/agenda" element={<AgendaPage key="cours" scope="cours" />} />
+        <Route
+          path="habitudes"
+          element={
+            <Loading>
+              <HabitsPage />
+            </Loading>
+          }
+        />
+        <Route
+          path="sport"
+          element={
+            <Loading>
+              <SportPage />
+            </Loading>
+          }
+        />
         {SOON_TABS.map((tab) => (
           <Route
             key={tab}

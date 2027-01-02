@@ -16,7 +16,7 @@ describe('schema 15', () => {
   it('starts without cards and keeps everything else of version 14', () => {
     const v14 = { subjects: [makeSubject()], fiches: [makeFiche({ status: 'maitrise' })], studySessions: [makeSession()] };
     const result = migrate(v14, 14);
-    expect(SCHEMA_VERSION).toBe(15);
+    expect(SCHEMA_VERSION).toBe(16);
     expect(result).toMatchObject(v14);
     expect(result.cards).toEqual([]);
     expect(result.studySessions[0]).not.toHaveProperty('auto');

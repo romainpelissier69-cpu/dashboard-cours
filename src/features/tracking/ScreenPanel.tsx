@@ -54,7 +54,7 @@ export function ScreenPanel() {
               Temps d’écran
             </h2>
             <p className="mt-0.5 text-caption text-muted">
-              {yesterdayLog ? `Hier : ${formatHours(yesterdayLog.minutes)}.` : 'Le temps d’écran d’hier n’est pas encore saisi.'}
+              {yesterdayLog ? `Hier : ${formatHours(yesterdayLog.minutes)}${yesterdayLog.estimated ? ' (estimé)' : ''}.` : 'Le temps d’écran d’hier n’est pas encore saisi.'}
             </p>
           </div>
           <Button onClick={() => setEditing(yesterdayLog ? { log: yesterdayLog } : { date: yesterday })} className="min-h-[44px]">
@@ -98,7 +98,7 @@ export function ScreenPanel() {
               data={stats.series.map((day, index) => ({
                 label: period === 7 ? WEEKDAY_SHORT[weekdayOf(day.date)] : index % 7 === 6 ? dayMonth(day.date) : '',
                 value: day.minutes ?? 0,
-                valueLabel: day.minutes === null ? 'non saisi' : formatHours(day.minutes),
+                valueLabel: day.minutes === null ? 'non saisi' : `${formatHours(day.minutes)}${day.estimated ? ' (estimé)' : ''}`,
                 title: `${capitalizeFirst(formatLongDate(day.date))}${day.topApp ? `, surtout ${day.topApp}` : ''}`,
                 highlight: day.date === today,
               }))}
@@ -120,6 +120,7 @@ export function ScreenPanel() {
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{capitalizeFirst(formatShortDate(log.date))}</span>
+                      {log.estimated && <span className="block text-caption text-muted">Estimé</span>}
                       {log.topApp && <span className="block truncate text-caption text-muted">Surtout {log.topApp}</span>}
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums">{formatHours(log.minutes)}</span>
