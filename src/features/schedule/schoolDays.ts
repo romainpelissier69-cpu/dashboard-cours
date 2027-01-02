@@ -13,13 +13,14 @@ export const lessonsOn = (date: string, ctx: OccurrenceContext) =>
 
 /**
  * The next day with a lesson after `today` (a Friday gives the Monday); without any, the next weekday outside the
- * holidays, else tomorrow.
+ * holidays, else tomorrow. `hasLessons`: the same answer, when the caller already keeps it day by day.
  */
-export function nextSchoolDay(today: string, ctx: OccurrenceContext): string {
-  const days = Array.from({ length: NEXT_SCHOOL_DAY_HORIZON }, (_, i) => addDays(today, i + 1));
-  return (
-    days.find((date) => lessonsOn(date, ctx).length > 0) ??
-    days.find((date) => weekdayOf(date) <= 5 && !holidayOn(date, ctx.holidays)) ??
-    days[0]!
-  );
+export function nextSchoolDay(today: string, ctx: OccurrenceContext, hasLessons = (date: string) => lessonsOn(date, ctx).length > 0): string {
+  const days: string[] = [];
+  for (let i = 1; i <= NEXT_SCHOOL_DAY_HORIZON; i += 1) {
+    const date = addDays(today, i);
+    if (hasLessons(date)) return date;
+    days.push(date);
+  }
+  return days.find((date) => weekdayOf(date) <= 5 && !holidayOn(date, ctx.holidays)) ?? days[0]!;
 }

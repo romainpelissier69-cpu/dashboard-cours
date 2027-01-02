@@ -142,7 +142,7 @@ describe('bar of the day', () => {
   const show = (items: ReturnType<typeof todayList>) =>
     render(
       <MemoryRouter>
-        <FillBar items={items} onDialog={() => {}} />
+        <FillBar items={items} onAction={() => {}} />
       </MemoryRouter>,
     );
   const item = (id: string, done = false) => ({ ...todayList(createEmptyData(), new Date())[0]!, id: id as 'ecran', label: id, done });

@@ -23,9 +23,9 @@ function FlowerArt() {
   );
 }
 
-type Run = (action: Extract<TodayAction, { kind: 'dialog' }>) => void;
+type Run = (action: Exclude<TodayAction, { kind: 'link' }>, item: TodayItem) => void;
 
-function ActionLink({ item, onDialog, className, children, label }: { item: TodayItem; onDialog: Run; className: string; children: ReactNode; label?: string }) {
+function ActionLink({ item, onAction, className, children, label }: { item: TodayItem; onAction: Run; className: string; children: ReactNode; label?: string }) {
   const { action } = item;
   if (action.kind === 'link') {
     return (
@@ -35,14 +35,14 @@ function ActionLink({ item, onDialog, className, children, label }: { item: Toda
     );
   }
   return (
-    <button type="button" onClick={() => onDialog(action)} className={className} aria-haspopup="dialog" aria-label={label}>
+    <button type="button" onClick={() => onAction(action, item)} className={className} aria-haspopup={action.kind === 'dialog' ? 'dialog' : undefined} aria-label={label}>
       {children}
     </button>
   );
 }
 
 /** Thin bar under the banner: what is left to fill in today, and the way to the courses. */
-export function FillBar({ items, onDialog }: { items: TodayItem[]; onDialog: Run }) {
+export function FillBar({ items, onAction }: { items: TodayItem[]; onAction: Run }) {
   const compact = useMediaQuery(COMPACT_QUERY);
   const left = items.filter((item) => !item.done);
   const next = left[0];
@@ -80,7 +80,7 @@ export function FillBar({ items, onDialog }: { items: TodayItem[]; onDialog: Run
       {/* Below 1024 px there is no room for the pills: the whole line opens the first thing left. */}
       {compact && next ? (
         <div className="flex min-w-0 flex-1">
-          <ActionLink item={next} onDialog={onDialog} className="-mx-2 flex min-h-[44px] min-w-0 flex-1 items-center gap-3 rounded-control px-2 hover:bg-surface-sunken/70">
+          <ActionLink item={next} onAction={onAction} className="-mx-2 flex min-h-[44px] min-w-0 flex-1 items-center gap-3 rounded-control px-2 hover:bg-surface-sunken/70">
             {heading}
             <span className="sr-only">, commencer par {next.label}</span>
             <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function FillBar({ items, onDialog }: { items: TodayItem[]; onDialog: Run
                 <li key={item.id}>
                   <ActionLink
                     item={item}
-                    onDialog={onDialog}
+                    onAction={onAction}
                     className="fx-lift relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-sunken px-3 text-sm font-medium text-text after:absolute after:-inset-y-1.5 after:inset-x-0"
                   >
                     <item.icon size={15} className="text-primary" aria-hidden="true" /> {item.label}

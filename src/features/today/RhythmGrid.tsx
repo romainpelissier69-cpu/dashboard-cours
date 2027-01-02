@@ -1,5 +1,6 @@
 import { addDays } from '../../lib/dates';
-import { monthLabels, RHYTHM_WEEKS, rhythmWeeks, type RhythmDay, type RhythmLevel } from './rhythm';
+import type { RhythmDay, RhythmLevel } from '../habits/habits';
+import { monthLabels, RHYTHM_WEEKS, rhythmWeeks } from './rhythm';
 
 const LEVEL_CLASS: Record<RhythmLevel, string> = {
   0: 'bg-surface-sunken',

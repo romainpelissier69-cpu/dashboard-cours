@@ -33,9 +33,16 @@ export function TodayPage() {
   const data = useAppStore(
     useShallow((s) => ({
       subjects: s.subjects,
+      habits: s.habits,
+      habitDays: s.habitDays,
       sleepLogs: s.sleepLogs,
       screenTimeLogs: s.screenTimeLogs,
+      trainingLogs: s.trainingLogs,
+      moodLogs: s.moodLogs,
       journal: s.journal,
+      fiches: s.fiches,
+      chapters: s.chapters,
+      events: s.events,
       busySlots: s.busySlots,
       slotExceptions: s.slotExceptions,
       holidays: s.holidays,
@@ -63,7 +70,7 @@ export function TodayPage() {
     <div data-page-box className="mx-auto flex max-w-[1440px] flex-col gap-3 sm:gap-4">
       <Banner now={now} covered={opening === 'hold' || opening === 'shrink'} />
       <motion.div variants={cascadeVariants} {...cascade} className="flex flex-col gap-3 sm:gap-4">
-        <FillBar items={todayList(data, now)} onDialog={(action) => setDialog(action.dialog)} />
+        <FillBar items={todayList(data, now).filter((item) => item.action.kind === 'link')} onAction={(action) => action.kind === 'dialog' && setDialog(action.dialog)} />
         <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4 lg:grid-cols-[2fr_1fr_1fr] xl:grid-cols-[3fr_1fr_1fr]">
           <HabitsCard className="col-span-2 lg:col-span-1" />
           <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
