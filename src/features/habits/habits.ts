@@ -42,6 +42,8 @@ export type LifeIndex = {
   /** Days with an evening review, a fiche or a chapter. */
   written: Set<string>;
   homework: Set<string>;
+  /** The day after, kept: reading a date costs more than all the rest. */
+  nextDay: (date: string) => string;
   hasLessons: (date: string) => boolean;
   /** Some homework is due by the next school day after `date`. */
   hasHomework: (date: string) => boolean;
@@ -68,6 +70,7 @@ export function indexLife(data: LifeData): LifeIndex {
   for (const fiche of data.fiches) written.add(fiche.courseDate);
   for (const chapter of data.chapters) if (chapter.startDate) written.add(chapter.startDate);
   const homework = new Set(data.events.filter((event) => event.category === 'devoir' && !event.recurrence).map((event) => event.date));
+  const nextDay = remember((date) => addDays(date, 1));
   const hasLessons = remember((date) => lessonsOn(date, ctx).length > 0);
   return {
     data,
@@ -78,11 +81,15 @@ export function indexLife(data: LifeData): LifeIndex {
     trainings: new Set(data.trainingLogs.map((log) => log.date)),
     written,
     homework,
+    nextDay,
     hasLessons,
     hasHomework: remember((date) => {
       if (homework.size === 0) return false;
+      const due = nextDay(date);
+      if (homework.has(due)) return true;
+      if (hasLessons(due)) return false;
       const next = nextSchoolDay(date, ctx, hasLessons);
-      for (let day = addDays(date, 1); day <= next; day = addDays(day, 1)) if (homework.has(day)) return true;
+      for (let day = nextDay(due); day <= next; day = nextDay(day)) if (homework.has(day)) return true;
       return false;
     }),
   };
@@ -132,10 +139,10 @@ function judge(index: LifeIndex, habit: Habit, date: string, today: string): { d
       return { done: false, counted: daysBetween(date, today) <= SCREEN_GRACE_DAYS };
     }
     case 'coucher': {
-      const log = index.nights.get(addDays(date, 1));
+      const log = index.nights.get(index.nextDay(date));
       const open = index.data.settings.nightStartedAt;
       if (log?.estimated) return { done: false, counted: false };
-      const bedtime = log?.bedtime ?? (open !== undefined && wakeDayOf(open) === addDays(date, 1) ? open.slice(11) : undefined);
+      const bedtime = log?.bedtime ?? (open !== undefined && wakeDayOf(open) === index.nextDay(date) ? open.slice(11) : undefined);
       if (bedtime === undefined) return { done: false, counted: date >= today };
       return { done: inBedInTime(bedtime, String(habit.target)), counted: true };
     }
@@ -220,7 +227,7 @@ export function rhythm(index: LifeIndex, now: Date, weeks: number): Rhythm {
   const today = lifeDay(now);
   const first = index.data.habits.reduce((min, habit) => (habit.from < min ? habit.from : min), today);
   const result: Rhythm = { days: [], activeDays: 0, completeDays: 0, habitsDone: 0 };
-  for (let date = addDays(startOfWeek(today), (1 - weeks) * 7); date <= today; date = addDays(date, 1)) {
+  for (let date = addDays(startOfWeek(today), (1 - weeks) * 7); date <= today; date = index.nextDay(date)) {
     if (date < first) {
       result.days.push({ date, level: 0, label: `${formatWeekdayDate(date)}, pas encore d’habitudes` });
       continue;

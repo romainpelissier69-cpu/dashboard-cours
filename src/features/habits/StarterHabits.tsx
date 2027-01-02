@@ -2,6 +2,7 @@ import { Button } from '../../ui/Button';
 import { startHabits } from './habitActions';
 import { HABIT_ICON_CHOICES } from './habitIcons';
 import { starterHabits } from './starter';
+import { tieHours } from '../../lib/words';
 
 const TEN = starterHabits('2026-01-01');
 
@@ -21,7 +22,7 @@ export function StarterHabits({ className }: { className: string }) {
           return (
             <li key={id} className="flex h-[84px] flex-col justify-between rounded-control border border-dashed border-border p-2 text-muted">
               <Icon size={20} aria-hidden="true" />
-              <span className="line-clamp-2 text-xs font-medium leading-[1.15]">{name}</span>
+              <span className="line-clamp-2 text-xs font-medium leading-[1.15]">{tieHours(name)}</span>
             </li>
           );
         })}

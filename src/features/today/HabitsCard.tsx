@@ -41,7 +41,7 @@ export function HabitsCard({ date, score, started, open, className = '' }: Props
         {started && (
           <>
             <span aria-hidden="true" className="text-sm font-semibold tabular-nums text-muted">
-              {scoreLabel(score)}
+              {items.length > 0 && scoreLabel(score)}
             </span>
             <button
               type="button"
@@ -57,7 +57,7 @@ export function HabitsCard({ date, score, started, open, className = '' }: Props
         <CardLink to="/habitudes" label="Ouvrir Habitudes" />
       </div>
       <p className="sr-only" aria-live="polite">
-        {started ? scoreLabel(score) : ''}
+        {items.length > 0 && scoreLabel(score)}
       </p>
       <div className="mt-3 flex min-h-[180px] flex-1 flex-col">
         {!started ? (

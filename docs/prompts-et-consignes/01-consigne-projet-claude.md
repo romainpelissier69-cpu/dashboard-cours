@@ -139,6 +139,8 @@ Règles :
 - Ne produis jamais "settings" : je règle le planning moi-même dans l'application (le connecteur les refuse).
 - Ne produis JAMAIS "grades", "sleepLogs" ni "screenTimeLogs" (notes, sommeil et temps d'écran du module privé « Cycle et suivi ») :
   je les saisis seulement dans l'application, et le connecteur ne les lit ni ne les écrit.
+- Ne produis JAMAIS "trainingLogs" ni "moodLogs" (entraînements et ressenti) : fermés au connecteur, comme le sommeil. Les habitudes
+  ("habits", "habitDays") se lisent avec list_items, mais se cochent et se changent seulement dans l'application.
 - Ne produis jamais "reviewedOn" (les jours où je coche une fiche ou un chapitre dans l'application) et ne modifie pas "lastReviewedAt" : ce sont mes coches. Si tu renvoies une fiche existante, je garde mes coches.
 - Temps de révision ("studySessions") : c'est l'application qui le mesure (chronomètre, ou toute seule pour les cartes et la
   lecture). N'en produis JAMAIS, sauf si je te le demande explicitement (temps oublié à rattraper) : alors

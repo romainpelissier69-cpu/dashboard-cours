@@ -53,7 +53,7 @@ export function RhythmPanel({ index, now, selected, large = false }: Props) {
         <>
           <dl className="grid grid-cols-3 gap-2 text-center">
             {totals.map(({ label, value }) => (
-              <div key={label} className="flex flex-col-reverse">
+              <div key={label} className="flex flex-col-reverse justify-end">
                 <dt className="text-caption text-muted">{label}</dt>
                 <dd className="text-base font-bold tabular-nums text-brand">
                   <AnimatedNumber value={value} />
