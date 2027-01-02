@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
 import { addDays, todayLocal } from '../../lib/dates';
-import { FIRST_NAME_KEY, useDevicePrefs } from '../../lib/devicePrefs';
+import { NO_NAME_KEY, useDevicePrefs } from '../../lib/devicePrefs';
+import { setFirstName } from '../../store/firstName';
 import { useAppStore } from '../../store/useAppStore';
 import { makeSleepLog, makeScreenTime, makeSubject } from '../../test/fixtures';
 import { resetStore } from '../../test/store';
@@ -28,7 +29,7 @@ const withTracking = (extra = {}) =>
 
 beforeEach(() => {
   resetStore();
-  useDevicePrefs.setState({ firstName: null, opening: true });
+  useDevicePrefs.setState({ noName: false, leftEmpty: null, opening: true });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -54,7 +55,7 @@ describe('Aujourd’hui', () => {
   it('shows no number that was not entered', () => {
     withTracking();
     renderAt('/');
-    for (const name of ['Habitudes', 'Écran', 'Sport', 'Sommeil', 'Mon arbre', 'Les pièces de ta vie']) {
+    for (const name of ['Écran', 'Sport', 'Sommeil', 'Mon arbre', 'Mon rythme', 'Les pièces de ta vie']) {
       expect(screen.getByRole('region', { name }), name).not.toHaveTextContent(/\d/);
     }
   });
@@ -65,7 +66,7 @@ describe('Aujourd’hui', () => {
       screenTimeLogs: [makeScreenTime({ date: today, minutes: 160 })],
     });
     renderAt('/');
-    expect(screen.getByRole('region', { name: 'Sommeil' })).toHaveTextContent('7 h 50moyenne 7 h 20');
+    expect(screen.getByRole('region', { name: 'Sommeil' })).toHaveTextContent(/7 h 50moyenne 7 h 20/);
     fireEvent.click(screen.getByRole('button', { name: 'Écran, 2 h 40 aujourd’hui, corriger' }));
     expect(await screen.findByRole('alertdialog', { name: 'Corriger le temps d’écran' })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -117,14 +118,14 @@ describe('banner', () => {
     expect(screen.getByRole('link', { name: 'Ajouter ton prénom' })).toHaveAttribute('href', '/parametres#prenom');
     fireEvent.click(screen.getByRole('button', { name: 'Non merci' }));
     expect(screen.queryByRole('link', { name: 'Ajouter ton prénom' })).toBeNull();
-    expect(localStorage.getItem(FIRST_NAME_KEY)).toBe('');
+    expect(localStorage.getItem(NO_NAME_KEY)).toBe('oui');
   });
 
   it('greets by name, and counts the day once there is something to count', () => {
-    act(() => useDevicePrefs.getState().setFirstName('  Camille  Rose '));
-    show({ progress: { done: 2, total: 5 } });
+    act(() => setFirstName('  Camille  Rose '));
+    show({ progress: { done: 2, total: 5, complete: false } });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bonsoir, Camille Rose.');
-    expect(screen.getByText('2 faites sur 5 aujourd’hui')).toBeInTheDocument();
+    expect(screen.getByRole('region')).toHaveTextContent(/2 faites sur 5 aujourd’hui40 %/);
     expect(screen.getByRole('progressbar', { name: 'Ta journée' })).toHaveAttribute('aria-valuenow', '40');
     expect(screen.queryByText('Ta journée se remplira ici.')).toBeNull();
   });
@@ -178,6 +179,6 @@ describe('RhythmGrid', () => {
 });
 
 it('keeps the choices of this device out of the data', () => {
-  useDevicePrefs.getState().setFirstName('Camille');
-  expect(JSON.stringify(useAppStore.getState())).not.toContain('Camille');
+  useDevicePrefs.getState().setLeftEmpty('2027-01-13');
+  expect(JSON.stringify(useAppStore.getState())).not.toContain('2027-01-13');
 });

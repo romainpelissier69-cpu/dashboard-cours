@@ -98,6 +98,11 @@ export function inBedInTime(bedtime: string, target: string): boolean {
   return at >= EVENING_FROM_NOON && at <= fromNoon(target);
 }
 
+/** A bedtime goal: an evening or the small hours, never a morning. */
+export function isBedtimeGoal(time: string): boolean {
+  return fromNoon(time) >= EVENING_FROM_NOON && fromNoon(time) <= 16 * 60;
+}
+
 /** Days after which a screen time that was never entered leaves the total. */
 export const SCREEN_GRACE_DAYS = 2;
 

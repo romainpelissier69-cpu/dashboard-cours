@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { startAutoSync } from './features/account/autoSync';
 import { startFileCleanup } from './features/copies/fileCleanupRuntime';
 import { startAutoTime } from './features/study/autoTime';
+import { adoptDeviceName } from './store/firstName';
 import { requestPersistentStorage } from './lib/backup';
 import { consentRedirect } from './features/connector/claudeConnection';
 import './index.css';
@@ -23,6 +24,8 @@ if (consent) window.history.replaceState(window.history.state, '', consent);
 
 // The reading time the last visit could not record (P2-M28), before anything is sent.
 startAutoTime();
+// The first name kept on this device by V4.0 (P2-M30) goes into the data, before anything is sent.
+adoptDeviceName();
 // Automatic synchronisation with the account, once this browser is linked to one (P2-M15).
 startAutoSync();
 // Deletion of the online files no copy uses any more (P2-M23), once it is safe.

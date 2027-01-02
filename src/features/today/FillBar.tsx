@@ -1,11 +1,17 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Check, ChevronRight } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Card } from '../../ui/Card';
+import { motionTokens } from '../../ui/tokens';
 import { COMPACT_QUERY, useMediaQuery } from '../../ui/useMediaQuery';
 import type { TodayAction, TodayItem } from './today';
 
 const MAX_PILLS = 4;
+/** A thing that has just been done stays this long with its tick, then slides out. */
+const DONE_MS = 800;
+
+const pillClass = 'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-medium text-text';
 
 /** A small flower: this is a moment for oneself, not a list of chores. */
 function FlowerArt() {
@@ -41,12 +47,30 @@ function ActionLink({ item, onAction, className, children, label }: { item: Toda
   );
 }
 
+/** What has just been done on this screen, for a moment. */
+function useJustDone(items: TodayItem[]): TodayItem[] {
+  const before = useRef<Set<string>>(new Set());
+  const [justDone, setJustDone] = useState<TodayItem[]>([]);
+  useEffect(() => {
+    const fresh = items.filter((item) => item.done && before.current.has(item.id));
+    before.current = new Set(items.filter((item) => !item.done).map((item) => item.id));
+    if (fresh.length === 0) return;
+    setJustDone((list) => [...list.filter((old) => !fresh.some((item) => item.id === old.id)), ...fresh]);
+    // Not cleared by the next change: each one leaves at its own time.
+    window.setTimeout(() => setJustDone((list) => list.filter((item) => !fresh.includes(item))), DONE_MS);
+  }, [items]);
+  return justDone.filter((done) => items.some((item) => item.id === done.id && item.done));
+}
+
 /** Thin bar under the banner: what is left to fill in today, and the way to the courses. */
 export function FillBar({ items, onAction }: { items: TodayItem[]; onAction: Run }) {
   const compact = useMediaQuery(COMPACT_QUERY);
   const left = items.filter((item) => !item.done);
   const next = left[0];
-  const more = left.length - MAX_PILLS;
+  const justDone = useJustDone(items);
+  // In the order of the day: what was just done keeps its place until it leaves.
+  const pills = items.filter((item) => !item.done || justDone.some((done) => done.id === item.id)).slice(0, MAX_PILLS);
+  const more = left.filter((item) => !pills.includes(item)).length;
 
   let state: ReactNode;
   if (items.length === 0) state = 'Rien à remplir pour l’instant.';
@@ -54,6 +78,12 @@ export function FillBar({ items, onAction }: { items: TodayItem[]; onAction: Run
     state = (
       <span className="inline-flex items-center gap-1 text-text">
         <Check size={14} strokeWidth={3} className="text-success" aria-hidden="true" /> Tout est rempli.
+      </span>
+    );
+  else if (compact && justDone[0])
+    state = (
+      <span className="inline-flex items-center gap-1 text-text">
+        <Check size={14} strokeWidth={3} className="text-success" aria-hidden="true" /> {justDone[0].label}
       </span>
     );
   else if (compact) state = left.map((item) => item.label).join(' · ');
@@ -89,19 +119,23 @@ export function FillBar({ items, onAction }: { items: TodayItem[]; onAction: Run
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {heading}
-          {!compact && left.length > 0 && (
+          {!compact && pills.length > 0 && (
             <ul className="ml-3 flex min-w-0 flex-wrap items-center gap-2" aria-label="Ce qu’il reste">
-              {left.slice(0, MAX_PILLS).map((item) => (
-                <li key={item.id}>
-                  <ActionLink
-                    item={item}
-                    onAction={onAction}
-                    className="fx-lift relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-sunken px-3 text-sm font-medium text-text after:absolute after:-inset-y-1.5 after:inset-x-0"
-                  >
-                    <item.icon size={15} className="text-primary" aria-hidden="true" /> {item.label}
-                  </ActionLink>
-                </li>
-              ))}
+              <AnimatePresence initial={false}>
+                {pills.map((item) => (
+                  <motion.li key={item.id} exit={{ opacity: 0, x: 12 }} transition={{ duration: motionTokens.base, ease: motionTokens.easeOut }}>
+                    {item.done ? (
+                      <span className={`${pillClass} border-primary/25 bg-primary-soft`}>
+                        <Check size={15} strokeWidth={3} className="text-success" aria-hidden="true" /> {item.label}
+                      </span>
+                    ) : (
+                      <ActionLink item={item} onAction={onAction} className={`${pillClass} fx-lift relative border-border bg-surface-sunken after:absolute after:-inset-y-1.5 after:inset-x-0`}>
+                        <item.icon size={15} className="text-primary" aria-hidden="true" /> {item.label}
+                      </ActionLink>
+                    )}
+                  </motion.li>
+                ))}
+              </AnimatePresence>
               {more > 0 && <li className="text-sm font-medium text-muted">+ {more}</li>}
             </ul>
           )}

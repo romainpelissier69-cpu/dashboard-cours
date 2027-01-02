@@ -10,26 +10,29 @@ import { useDismiss } from '../../ui/useDismiss';
 import { todayLocal } from '../../lib/dates';
 import { MAX_SLEEP_MIN, SLEEP_QUALITIES, sleepMinutes, type SleepLog, type SleepQuality } from '../../lib/schemas';
 import { useAppStore } from '../../store/useAppStore';
+import { saveNight } from '../../store/lifeOperations';
+import { estimateNight } from '../habits/estimates';
+import { DontKnow } from './DontKnow';
 import { formatHours, nightLabel, SLEEP_QUALITY_LABELS } from './tracking';
 
 const undoAction = { label: 'Annuler', run: () => useAppStore.getState().undo() };
 
-type Props = { log?: SleepLog; onClose: () => void };
+type Props = { log?: SleepLog; /** Wake-up day of a new night: today by default. */ defaultDate?: string; onClose: () => void };
 
 /**
  * Enters or corrects one night (P2-M10). A night is dated by its wake-up day; saving a day that already has a
  * night corrects it (one entry per night, never two).
  */
-export function SleepDialog({ log, onClose }: Props) {
+export function SleepDialog({ log, defaultDate, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, onClose);
   const logs = useAppStore((s) => s.sleepLogs);
-  const setSleepLog = useAppStore((s) => s.setSleepLog);
+  const update = useAppStore((s) => s.update);
   const remove = useAppStore((s) => s.deleteSleepLog);
   const today = todayLocal();
   // A new night starts from the times of the last one (habits change slowly).
   const last = [...logs].sort((a, b) => b.date.localeCompare(a.date))[0];
-  const [date, setDate] = useState(log?.date ?? today);
+  const [date, setDate] = useState(log?.date ?? defaultDate ?? today);
   const [bedtime, setBedtime] = useState(log?.bedtime ?? last?.bedtime ?? '23:00');
   const [wakeTime, setWakeTime] = useState(log?.wakeTime ?? last?.wakeTime ?? '07:00');
   const [quality, setQuality] = useState<SleepQuality | undefined>(log?.quality);
@@ -43,11 +46,21 @@ export function SleepDialog({ log, onClose }: Props) {
           ? 'Nuit de plus de 16 heures : vérifie les heures (le coucher est-il bien le soir ?).'
           : undefined;
   const replaced = logs.find((l) => l.date === date && l.date !== log?.date);
+  const entered = logs.find((l) => l.date === date);
+  const estimate = entered && !entered.estimated ? null : estimateNight(logs, date);
+
+  function dontKnow() {
+    if (!estimate) return;
+    update((data) => saveNight(data, { date, ...estimate, estimated: true }, log?.date));
+    showToast('Nuit estimée', undoAction);
+    onClose();
+  }
 
   function save(event: FormEvent) {
     event.preventDefault();
     if (error) return;
-    setSleepLog({ date, bedtime, wakeTime, ...(quality ? { quality } : {}) }, log?.date);
+    // Typed by hand, the night is a real one: « estimé » goes.
+    update((data) => saveNight(data, { date, bedtime, wakeTime, ...(quality ? { quality } : {}) }, log?.date));
     showToast(log || replaced ? 'Nuit corrigée' : 'Nuit enregistrée', undoAction);
     onClose();
   }
@@ -67,7 +80,7 @@ export function SleepDialog({ log, onClose }: Props) {
             {log ? 'Corriger la nuit' : 'Saisir une nuit'}
           </h2>
           <p id="sleep-hint" className="mt-1 text-sm text-muted">
-            {nightLabel(date)}. La nuit porte la date du réveil.
+            {nightLabel(date)}. {log?.estimated ? 'Valeur estimée : l’enregistrer la rend réelle.' : 'La nuit porte la date du réveil.'}
           </p>
         </div>
         <Field label="Jour du réveil" htmlFor="sleep-date">
@@ -121,7 +134,7 @@ export function SleepDialog({ log, onClose }: Props) {
               <Trash2 size={16} aria-hidden="true" /> <span className="hidden sm:inline">Supprimer</span>
             </Button>
           ) : (
-            <span />
+            <DontKnow onClick={estimate ? dontKnow : undefined} />
           )}
           <div className="flex gap-2">
             <Button variant="secondary" onClick={onClose} className="min-h-[44px]">

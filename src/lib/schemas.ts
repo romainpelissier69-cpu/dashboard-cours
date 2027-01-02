@@ -487,6 +487,8 @@ export function sleepMinutes(bedtime: string, wakeTime: string): number {
 }
 
 export const SLEEP_QUALITIES = [1, 2, 3, 4, 5] as const;
+/** The same five steps for the intensity of a training and for the mood (P2-M30). */
+export const RATINGS = SLEEP_QUALITIES;
 const ratingSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
 
 /**

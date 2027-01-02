@@ -45,7 +45,7 @@ describe('menu (V4)', () => {
 
   it('marks the tabs that are not built yet', () => {
     const soon = itemsOf(topEntries).filter((item) => item.soon).map((item) => item.label);
-    expect(soon).toEqual(['Sport', 'Santé', 'Soin de soi', 'Habitudes', 'Objectifs', 'Journal', 'Argent', 'Maison']);
+    expect(soon).toEqual(['Santé', 'Soin de soi', 'Objectifs', 'Journal', 'Argent', 'Maison']);
   });
 
   it('shows three icons when folded, and four entries in the phone bar', () => {

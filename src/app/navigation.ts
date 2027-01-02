@@ -43,7 +43,7 @@ export type NavEntry = { kind: 'item'; item: NavItem } | { kind: 'group'; group:
 
 const TODAY_ITEM: NavItem = { to: '/', label: 'Aujourd’hui', icon: Home, end: true, inBottomBar: true };
 const AGENDA_ITEM: NavItem = { to: '/agenda', label: 'Agenda', icon: CalendarDays, inBottomBar: true };
-const HABITS_ITEM: NavItem = { to: '/habitudes', label: 'Habitudes', icon: Sprout, inBottomBar: true, soon: true };
+const HABITS_ITEM: NavItem = { to: '/habitudes', label: 'Habitudes', icon: Sprout, inBottomBar: true };
 
 /** Always alone at the very bottom of the menu. « Importer » lives in the settings since P2-M27. */
 export const SETTINGS_ITEM: NavItem = { to: '/parametres', label: 'Paramètres', icon: Settings, alsoActiveOn: ['/import'] };
@@ -73,7 +73,7 @@ const BODY_GROUP: NavGroup = {
   label: 'Corps et santé',
   icon: Activity,
   items: [
-    { to: '/sport', label: 'Sport', icon: Dumbbell, soon: true },
+    { to: '/sport', label: 'Sport', icon: Dumbbell },
     { to: '/sante', label: 'Santé', icon: HeartPulse, soon: true },
     { to: '/soin-de-soi', label: 'Soin de soi', icon: Flower2, soon: true },
   ],

@@ -19,7 +19,7 @@ export function greeting(now: Date, firstName: string | null): string {
 
 /** What a tap on a thing to fill in does. */
 export type TodayAction =
-  | { kind: 'dialog'; dialog: 'sleep' | 'screen' | 'screen-yesterday' | 'training' | 'mood' }
+  | { kind: 'dialog'; dialog: 'wake-time' | 'screen' | 'screen-yesterday' | 'training' | 'mood' }
   | { kind: 'link'; to: string }
   | { kind: 'wake' }
   | { kind: 'bed' }
@@ -72,7 +72,7 @@ export function todayList(data: TodayData, now: Date, leftEmpty: string | null =
 
   const slept = index.nights.has(day);
   const open = openNight(data, now);
-  if (open && open.wakeDay <= day && (open.forgotten || !between(0, MORNING_END_MIN))) add('lever', 'Heure du lever', Sunrise, false, { kind: 'dialog', dialog: 'sleep' });
+  if (open && open.wakeDay <= day && (open.forgotten || !between(0, MORNING_END_MIN))) add('lever', 'Heure du lever', Sunrise, false, { kind: 'dialog', dialog: 'wake-time' });
   else if (between(0, MORNING_END_MIN)) add('reveil', 'Je suis réveillé', Sun, slept, { kind: 'wake' });
 
   const morning = habits.filter((item) => item.habit.moment === 'reveil' && (item.counted || item.done));

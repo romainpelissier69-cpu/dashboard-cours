@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OPENING_KEY, useDevicePrefs } from '../lib/devicePrefs';
+import { DEFAULT_SETTINGS } from '../lib/schemas';
 import { startOpening, useOpening } from '../lib/opening';
 import { OPENED_KEY, openingBootScript } from '../lib/openingConfig';
 import { resetStore } from '../test/store';
@@ -19,8 +20,8 @@ function withLayout() {
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2027, 0, 14, 20, 0) });
-  resetStore();
-  useDevicePrefs.setState({ firstName: 'Camille', opening: true });
+  resetStore({ settings: { ...DEFAULT_SETTINGS, firstName: 'Camille' } });
+  useDevicePrefs.setState({ opening: true });
   window.location.hash = '#/';
 });
 afterEach(() => {

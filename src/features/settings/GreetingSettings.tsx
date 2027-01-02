@@ -3,10 +3,13 @@ import { useLocation } from 'react-router';
 import { Field } from '../../ui/Field';
 import { inputClass } from '../../ui/styles';
 import { FIRST_NAME_MAX, useDevicePrefs } from '../../lib/devicePrefs';
+import { setFirstName, useFirstName } from '../../store/firstName';
+import { useAppStore } from '../../store/useAppStore';
 
 /** Paramètres → Apparence: the first name of the greeting, and the animation that opens the app (V4). */
 export function GreetingSettings() {
-  const { firstName, opening, setFirstName, setOpening } = useDevicePrefs();
+  const { opening, setOpening } = useDevicePrefs();
+  const firstName = useFirstName();
   const [text, setText] = useState(firstName ?? '');
   const field = useRef<HTMLInputElement>(null);
   const { hash } = useLocation();
@@ -20,7 +23,7 @@ export function GreetingSettings() {
 
   return (
     <div className="mt-5 flex flex-col gap-4 border-t border-border pt-5">
-      <Field label="Ton prénom" htmlFor="first-name" hint="Pour te saluer dans Aujourd’hui. Il reste sur cet appareil.">
+      <Field label="Ton prénom" htmlFor="first-name" hint="Pour te saluer dans Aujourd’hui. Il suit ton compte ; Claude ne le voit pas.">
         <input
           ref={field}
           id="first-name"
@@ -33,7 +36,7 @@ export function GreetingSettings() {
             setText(event.target.value);
             setFirstName(event.target.value);
           }}
-          onBlur={() => setText(useDevicePrefs.getState().firstName ?? '')}
+          onBlur={() => setText(useAppStore.getState().settings.firstName ?? '')}
         />
       </Field>
       <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-control bg-surface-sunken p-3 text-sm">

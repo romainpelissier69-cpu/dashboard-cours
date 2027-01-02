@@ -25,16 +25,16 @@ describe('« Cycle et suivi » module', () => {
     useAppStore.setState({ ...createEmptyData(), subjects: [makeSubject()], grades: [makeGrade()], sleepLogs: [makeSleepLog()], past: [] });
   });
 
-  it('is off by default and leaves no trace: no menu entry, nothing under « Plus », nothing on the home screen', () => {
+  it('is off by default and leaves no trace: no menu entry, nothing under « Plus », no name on the home screen', () => {
     expect(useAppStore.getState().settings.cycleTracking).toBeUndefined();
     const { container } = renderAt('/');
     expect(within(screen.getByRole('navigation', { name: 'Navigation principale' })).queryByText(/Cycle et suivi/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Plus' }));
     expect(within(screen.getByRole('dialog', { name: 'Plus' })).queryByText(/Cycle et suivi/)).toBeNull();
-    expect(container).not.toHaveTextContent(/Cycle et suivi|temps d’écran/i);
-    // Aujourd'hui keeps the place of its two cards (V4), without any value nor way in.
-    expect(screen.getByRole('region', { name: 'Sommeil' })).toHaveTextContent('Sommeil—Bientôt');
-    expect(screen.queryByRole('button', { name: /Sommeil|Écran/ })).toBeNull();
+    expect(container).not.toHaveTextContent(/Cycle et suivi/i);
+    // Sleep and screen time are entered on Aujourd'hui all the same (P2-M30): the setting hides the tab only.
+    expect(screen.getByRole('button', { name: /^Sommeil,/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Écran,/ })).toBeInTheDocument();
   });
 
   it('has no address when off: « /suivi » goes back to the home screen', () => {
