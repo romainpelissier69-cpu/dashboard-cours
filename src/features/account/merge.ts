@@ -3,8 +3,10 @@
 // question; what changed differently on both sides is a conflict that the user settles. Nothing is
 // ever dropped silently: until a conflict is settled, this browser keeps its version and the account
 // keeps its own.
-import type { CardReview } from '../../lib/schemas';
+import { wakeDayOf } from '../../lib/lifeDay';
+import type { CardReview, HabitDay } from '../../lib/schemas';
 import { COLLECTION_KEYS, type AppData, type CollectionKey } from '../../store/data';
+import { tidyHabitDay, withoutUnknownHabits } from '../../store/lifeOperations';
 import { withoutDeadline, withoutTarget } from '../../store/operations';
 import { alignCardSubjects, stableStringify } from '../importer/importFormat';
 
@@ -63,6 +65,8 @@ const SET_FIELDS: Partial<Record<MergeScope, readonly string[]>> = {
   deadlines: ['ficheIds', 'chapterIds'],
   // P2-M23: two devices adding a photo each to the same copy keep both; a file removed on one side goes.
   copies: ['files', 'chapterIds'],
+  // P2-M30: each device checks its own habits.
+  habitDays: ['done', 'skipped'],
 };
 
 /** Dates where the latest one is right whatever the side (« révisée le », « mis à jour le »). */
@@ -71,6 +75,8 @@ const LATEST_FIELDS: Partial<Record<MergeScope, readonly string[]>> = {
   chapters: ['lastReviewedAt'],
   teachers: ['updatedAt'],
   studentProfiles: ['updatedAt'],
+  // P2-M30: « Je vais dormir » pressed on two devices.
+  settings: ['nightStartedAt'],
 };
 
 /**
@@ -86,6 +92,9 @@ const PAIRED_FIELDS: Partial<Record<MergeScope, readonly [string, string]>> = {
 const LOCAL_ONLY_FIELDS: Partial<Record<MergeScope, readonly string[]>> = {
   settings: ['lastExportAt'],
 };
+
+/** One entry per day, typed a bit at a time (P2-M30): a field given on one device only is not a question. */
+const DAILY_SCOPES: readonly MergeScope[] = ['sleepLogs', 'screenTimeLogs', 'trainingLogs', 'moodLogs'];
 
 function same(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -212,6 +221,10 @@ function mergeFields(scope: MergeScope, base: Item | null, local: Item, remote: 
     else if (base && (same(r, b) || (r === undefined && b === undefined))) both = l;
     else if (SET_FIELDS[scope]?.includes(key)) both = mergeSet(b, l, r);
     else if (LATEST_FIELDS[scope]?.includes(key)) both = latest(l, r);
+    // Habits (P2-M30): « Commencer » pressed on two devices counts from the first day; the place in the list is never a question.
+    else if (scope === 'habits' && key === 'from') both = String(l) <= String(r) ? l : r;
+    else if (scope === 'habits' && key === 'order') both = l;
+    else if (!base && (DAILY_SCOPES.includes(scope) || key === 'firstName') && (l === undefined || r === undefined)) both = l ?? r;
     else if (scope === 'revisionTasks') both = key === 'done' ? l === true || r === true : l;
     // Cards (P2-M28): only a text rewritten on both sides is a question. The subject follows the fiche (`repairReferences`).
     else if (scope === 'cards' && key === 'review') both = latestReview(l as CardReview | undefined, r as CardReview | undefined);
@@ -231,6 +244,17 @@ function mergeFields(scope: MergeScope, base: Item | null, local: Item, remote: 
   return { local: outLocal as Item, remote: outRemote as Item, fields };
 }
 
+/**
+ * The checks of a day (P2-M30) are never a question, even when one side cleared its last check (no entry left) while
+ * the other one checked something: both changes count.
+ */
+function mergeHabitDay(b: Item | null, l: Item | null, r: Item | null): Item | null {
+  const known = (l ?? r ?? b)!;
+  const empty: Item = { id: known.id, date: known.date, done: [] };
+  const merged = mergeFields('habitDays', b ?? empty, l ?? empty, r ?? empty).local;
+  return tidyHabitDay(merged as unknown as HabitDay) as unknown as Item | null;
+}
+
 type ItemMerge = { local: Item | null; remote: Item | null; conflict: Conflict | null };
 
 /** Deleted on one side, changed on the other: each side keeps its own until the user's choice. */
@@ -244,7 +268,13 @@ function mergeItem(scope: MergeScope, id: string, hasBase: boolean, b: Item | nu
   if (hasBase && sameItem(scope, l, b)) return agreed(r);
   if (hasBase && sameItem(scope, r, b)) return agreed(l);
   const key = `${scope}/${id}`;
+  if (scope === 'habitDays') return agreed(mergeHabitDay(b, l, r));
   if (l && r) {
+    // A real value always wins over « estimé » (P2-M30); between two averages, either will do.
+    if (scope === 'sleepLogs' || scope === 'screenTimeLogs') {
+      if (l.estimated === true) return agreed(r.estimated === true ? l : r);
+      if (r.estimated === true) return agreed(l);
+    }
     const fields = mergeFields(scope, hasBase ? b : null, l, r);
     if (fields.fields.length === 0) return agreed(fields.local);
     return { local: fields.local, remote: fields.remote, conflict: { key, scope, id, reason: 'both-changed', local: fields.local, remote: fields.remote, fields: fields.fields } };
@@ -277,6 +307,25 @@ function settingsOf(item: Item | null, fallback: AppData['settings']): AppData['
   const { id: _id, ...settings } = item;
   void _id;
   return settings as AppData['settings'];
+}
+
+function onePerDay<T extends { date: string; estimated?: true }>(items: T[]): T[] {
+  const kept = new Map<string, T>();
+  for (const item of items) {
+    const first = kept.get(item.date);
+    if (!first || (first.estimated && !item.estimated)) kept.set(item.date, item);
+  }
+  return kept.size === items.length ? items : items.filter((item) => kept.get(item.date) === item);
+}
+
+function oneHabitDayPerDate(days: HabitDay[]): HabitDay[] {
+  const byDate = new Map<string, HabitDay>();
+  for (const day of days) {
+    const first = byDate.get(day.date);
+    byDate.set(day.date, first ? { ...first, done: [...first.done, ...day.done], skipped: [...(first.skipped ?? []), ...(day.skipped ?? [])] } : day);
+  }
+  if (byDate.size === days.length) return days;
+  return [...byDate.values()].flatMap((day) => tidyHabitDay(day) ?? []);
 }
 
 /** Keeps the merged data consistent: what an item still points to must exist (conception §5.2). */
@@ -371,10 +420,19 @@ function repairReferences(data: AppData, sources: AppData[]): { data: AppData; r
   // A grade keeps its value when its deadline is gone (P2-M10), as the deletion does.
   next.grades = next.grades.map((grade) => (grade.deadlineId !== undefined && !liveDeadlineIds.has(grade.deadlineId) ? withoutDeadline(grade) : grade));
   // One night and one screen time per day (P2-M10): ids are fixed per day, so only an imported entry under another id can double a day; the first one stays.
-  const nights = new Set<string>();
-  next.sleepLogs = next.sleepLogs.filter((l) => !nights.has(l.date) && nights.add(l.date));
-  const screenDays = new Set<string>();
-  next.screenTimeLogs = next.screenTimeLogs.filter((l) => !screenDays.has(l.date) && screenDays.add(l.date));
+  next.sleepLogs = onePerDay(next.sleepLogs);
+  next.screenTimeLogs = onePerDay(next.screenTimeLogs);
+  next.moodLogs = onePerDay(next.moodLogs);
+  // The checks of a day under two ids are put together; checks of unknown habits go (P2-M30).
+  next.habitDays = oneHabitDayPerDate(next.habitDays);
+  next.habitDays = withoutUnknownHabits(next).habitDays;
+  // A night already saved for that morning closes the open one (P2-M30).
+  const open = next.settings.nightStartedAt;
+  if (open !== undefined && next.sleepLogs.some((l) => l.date === wakeDayOf(open) && !l.estimated)) {
+    const { nightStartedAt: _night, ...settings } = next.settings;
+    void _night;
+    next.settings = settings;
+  }
   next.busySlots = next.busySlots.map(dropSubject);
   next.events = next.events.map(dropSubject);
 

@@ -1,4 +1,4 @@
-import type { Chapter, Deadline, Fiche, Flashcard, StudySession, Subject, TeacherProfile, Copy, StudentProfile, GradeEntry, SleepLog, ScreenTimeLog } from '../lib/schemas';
+import type { Chapter, Deadline, Fiche, Flashcard, StudySession, Subject, TeacherProfile, Copy, StudentProfile, GradeEntry, SleepLog, ScreenTimeLog, HabitDay, MoodLog, TrainingLog } from '../lib/schemas';
 import { createEmptyData, type AppData } from '../store/data';
 
 export function makeSubject(overrides: Partial<Subject> = {}): Subject {
@@ -82,4 +82,19 @@ export function makeSleepLog(overrides: Partial<SleepLog> = {}): SleepLog {
 export function makeScreenTime(overrides: Partial<ScreenTimeLog> = {}): ScreenTimeLog {
   const date = overrides.date ?? '2026-12-01';
   return { id: `ecran-${date}`, date, minutes: 150, ...overrides };
+}
+
+/** Daily life (P2-M30): fictitious checks, sessions and marks only. */
+export function makeHabitDay(date: string, done: string[], skipped?: string[]): HabitDay {
+  return { id: `habitudes-${date}`, date, done, ...(skipped ? { skipped } : {}) };
+}
+
+export function makeTraining(overrides: Partial<TrainingLog> = {}): TrainingLog {
+  const { date = '2026-12-01', kind = 'gym' } = overrides;
+  return { id: `sport-${date}-${kind}`, date, kind, ...overrides };
+}
+
+export function makeMood(overrides: Partial<MoodLog> = {}): MoodLog {
+  const date = overrides.date ?? '2026-12-01';
+  return { id: `ressenti-${date}`, date, body: 3, mind: 4, ...overrides };
 }

@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { BusySlot, CalendarEvent } from '../../lib/schemas';
 import { makeChapter, makeData, makeDeadline, makeFiche, makeSession, makeSubject } from '../../test/fixtures';
 import type { AppData } from '../../store/data';
-import { eveningReview, nextSchoolDay, planWrite } from './connectorData';
+import { nextSchoolDay } from '../schedule/schoolDays';
+import { eveningReview, planWrite } from './connectorData';
 
 const WEDNESDAY = '2026-12-02';
 const FRIDAY = '2026-12-04';

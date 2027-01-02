@@ -10,9 +10,12 @@ import {
   ficheSchema,
   formatPath,
   gradeEntrySchema,
+  habitDaySchema,
+  habitSchema,
   holidaySchema,
   journalEntrySchema,
   manualBlockSchema,
+  moodLogSchema,
   revisionTaskSchema,
   screenTimeLogSchema,
   settingsSchema,
@@ -22,6 +25,7 @@ import {
   studySessionSchema,
   subjectSchema,
   teacherProfileSchema,
+  trainingLogSchema,
   type Chapter,
   type Copy,
   type Fiche,
@@ -62,6 +66,11 @@ export const importPayloadSchema = z
     grades: z.array(gradeEntrySchema).optional(),
     sleepLogs: z.array(sleepLogSchema).optional(),
     screenTimeLogs: z.array(screenTimeLogSchema).optional(),
+    // Daily life (P2-M30): kept by backups; the Claude connector reads the habits and writes none of these.
+    habits: z.array(habitSchema).optional(),
+    habitDays: z.array(habitDaySchema).optional(),
+    trainingLogs: z.array(trainingLogSchema).optional(),
+    moodLogs: z.array(moodLogSchema).optional(),
     settings: settingsSchema.optional(),
   })
   .superRefine((payload, ctx) => {
@@ -82,8 +91,8 @@ export const importPayloadSchema = z
       }
       profiled.add(profile.subjectId);
     });
-    // One night and one screen time per day (P2-M10).
-    for (const key of ['sleepLogs', 'screenTimeLogs'] as const) {
+    // One night, one screen time (P2-M10), one list of checks and one mood (P2-M30) per day.
+    for (const key of ['sleepLogs', 'screenTimeLogs', 'habitDays', 'moodLogs'] as const) {
       const days = new Set<string>();
       (payload[key] ?? []).forEach((entry, index) => {
         if (days.has(entry.date)) ctx.addIssue({ code: 'custom', path: [key, index, 'date'], message: `Un seul relevé par jour : le ${entry.date} en a déjà un` });
@@ -192,6 +201,10 @@ const ITEM_LABELS: Record<CollectionKey, string> = {
   grades: 'Note',
   sleepLogs: 'Nuit',
   screenTimeLogs: 'Temps d’écran',
+  habits: 'Habitude',
+  habitDays: 'Journée d’habitudes',
+  trainingLogs: 'Entraînement',
+  moodLogs: 'Ressenti',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -267,7 +280,22 @@ const FIELD_LABELS: Record<string, string> = {
   lastOn: 'dernière réponse',
   count: 'nombre de réponses',
   lapses: 'nombre d’oublis',
-  auto: 'temps compté tout seul',
+  auto: 'automatique',
+  icon: 'icône',
+  moment: 'moment',
+  order: 'place',
+  bonus: 'bonus',
+  target: 'objectif',
+  weekdays: 'jours',
+  from: 'premier jour',
+  until: 'dernier jour',
+  skipped: 'pas ce jour-là',
+  estimated: 'estimé',
+  intensity: 'intensité',
+  body: 'physique',
+  mind: 'mental',
+  firstName: 'prénom',
+  nightStartedAt: 'nuit commencée',
 };
 
 function isCollectionKey(value: unknown): value is CollectionKey {
@@ -454,10 +482,21 @@ export function applyImport(data: AppData, payload: ImportPayload, options: Appl
   for (const log of payload.screenTimeLogs ?? []) {
     next.screenTimeLogs = upsertById(next.screenTimeLogs.filter((l) => l.date !== log.date || l.id === log.id), log);
   }
+  for (const habit of payload.habits ?? []) next.habits = upsertById(next.habits, habit);
+  // One list of checks and one mood per day (P2-M30), as above.
+  for (const day of payload.habitDays ?? []) {
+    next.habitDays = upsertById(next.habitDays.filter((d) => d.date !== day.date || d.id === day.id), day);
+  }
+  for (const log of payload.trainingLogs ?? []) next.trainingLogs = upsertById(next.trainingLogs, log);
+  for (const log of payload.moodLogs ?? []) {
+    next.moodLogs = upsertById(next.moodLogs.filter((l) => l.date !== log.date || l.id === log.id), log);
+  }
   if (payload.settings) {
-    // Turning the private module on or off (P2-M10) is done in the app: settings that do not mention it keep it.
-    const cycleTracking = payload.settings.cycleTracking ?? next.settings.cycleTracking;
-    next.settings = { ...payload.settings, ...(cycleTracking !== undefined ? { cycleTracking } : {}) };
+    // Set in the app only: the private module (P2-M10), the first name and the open night (P2-M30). Settings that do
+    // not mention them keep them.
+    const { cycleTracking, firstName, nightStartedAt } = next.settings;
+    const kept = Object.fromEntries(Object.entries({ cycleTracking, firstName, nightStartedAt }).filter(([, value]) => value !== undefined));
+    next.settings = { ...kept, ...payload.settings };
   }
   return next;
 }
@@ -549,6 +588,12 @@ export function checkReferences(data: AppData): string[] {
     if (g.deadlineId !== undefined && !deadlineIds.has(g.deadlineId))
       errors.push(`Note « ${g.title ?? g.id} » : échéance « ${g.deadlineId} » introuvable`);
   }
+  const habitIds = new Set(data.habits.map((h) => h.id));
+  for (const day of data.habitDays) {
+    for (const id of [...day.done, ...(day.skipped ?? [])]) {
+      if (!habitIds.has(id)) errors.push(`Journée d’habitudes du ${day.date} : habitude « ${id} » introuvable`);
+    }
+  }
   return errors;
 }
 
@@ -572,6 +617,10 @@ export const COLLECTION_LABELS: Record<CollectionKey, string> = {
   grades: 'Notes',
   sleepLogs: 'Sommeil',
   screenTimeLogs: 'Temps d’écran',
+  habits: 'Habitudes',
+  habitDays: 'Journées d’habitudes',
+  trainingLogs: 'Entraînements',
+  moodLogs: 'Ressenti',
 };
 
 export type ItemChange = 'new' | 'updated' | 'unchanged';
@@ -745,6 +794,10 @@ export function buildExport(data: AppData, createdAt: string): ImportPayload {
     grades: data.grades,
     sleepLogs: data.sleepLogs,
     screenTimeLogs: data.screenTimeLogs,
+    habits: data.habits,
+    habitDays: data.habitDays,
+    trainingLogs: data.trainingLogs,
+    moodLogs: data.moodLogs,
     settings: data.settings,
   };
 }

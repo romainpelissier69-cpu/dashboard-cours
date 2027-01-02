@@ -101,7 +101,8 @@ export const TOOLS: ToolDefinition[] = [
       'subjects (matières), teachers (profils de profs), studentProfiles (« Mon profil »), chapters (chapitres), fiches, ' +
       'cards (flashcards : question, réponse, fiche, avancement), deadlines (échéances), ' +
       'copies (copies notées, entraînements, copies de référence), events (événements de l’agenda), journal (bilans du soir), ' +
-      'studySessions (temps révisé), holidays (vacances).',
+      'studySessions (temps révisé), holidays (vacances), ' +
+      'habits (ses habitudes) et habitDays (celles cochées à la main, par jour), toutes deux en lecture seule.',
     {
       type: 'object',
       properties: {
@@ -169,7 +170,7 @@ export const TOOLS: ToolDefinition[] = [
       'Crée ou met à jour des éléments du Dashboard Cours (fiches, flashcards, chapitres, échéances, profils, analyses de copies…), directement sur le compte de Romain : ' +
       'l’app les reçoit par la synchronisation. « data » est un bloc au format "dashboard-import" version 1 (mêmes champs que la consigne du Projet), ' +
       'par exemple { "fiches": [ { …fiche complète… } ] }. Chaque élément est complet (pas de champ partiel) : pour modifier, pars de get_item. ' +
-      'Création ou mise à jour par id, statut et niveau existants gardés ; aucune suppression possible ; "settings" et les fichiers des copies sont refusés. ' +
+      'Création ou mise à jour par id, statut et niveau existants gardés ; aucune suppression possible ; "settings", les habitudes et les fichiers des copies sont refusés. ' +
       'Une flashcard (« cards ») = { id: "carte-<ficheId>-<nn>", subjectId, ficheId (ou chapterId sans ficheId), front, back } : front et back en Markdown court avec formules, ' +
       '50 au plus par écriture ; lis d’abord celles de la fiche (get_item) pour ne pas en refaire ni changer d’id ; réécrire une carte garde son avancement, « review » est ignoré. ' +
       '« progress » : true applique aussi le statut envoyé d’une fiche existante et AJOUTE les jours cochés envoyés (reviewedOn) d’une fiche ou d’un chapitre existant ' +

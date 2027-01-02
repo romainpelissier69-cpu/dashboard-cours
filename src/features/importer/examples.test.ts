@@ -23,6 +23,7 @@ describe('docs/examples', () => {
       '09-evaluation.json',
       '10-profil-et-copies.json',
       '11-flashcards.json',
+      '12-ma-journee.json',
       'erreurs-exemple.json',
     ]);
   });

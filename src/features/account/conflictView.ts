@@ -1,7 +1,10 @@
 // Texts of the conflicts on the synchronisation screen (P2-M15), pure so the wording is tested in one place.
 // Loaded with that screen only; the indicator's texts are in syncStatusText.ts.
-import type { SubjectKind } from '../../lib/schemas';
+import type { HabitMoment, Rating, SubjectKind, TrainingKind, Weekday } from '../../lib/schemas';
 import { KIND_LABELS, kindOfSubject, levelTextOf } from '../mastery/mastery';
+import { HABIT_MOMENT_LABELS, INTENSITY_LABELS, MOOD_LABELS, TRAINING_KIND_LABELS } from '../habits/labels';
+import { WEEKDAY_SHORT } from '../schedule/schedule';
+import { SLEEP_QUALITY_LABELS } from '../tracking/tracking';
 import { COPY_KIND_LABELS, formatGrade } from '../copies/copies';
 import type { Conflict, MergeScope } from './merge';
 
@@ -25,6 +28,10 @@ const SCOPE_LABELS: Record<MergeScope, string> = {
   grades: 'Note',
   sleepLogs: 'Nuit',
   screenTimeLogs: 'Temps d’écran',
+  habits: 'Habitude',
+  habitDays: 'Journée d’habitudes',
+  trainingLogs: 'Entraînement',
+  moodLogs: 'Ressenti',
   settings: 'Réglages',
 };
 
@@ -99,12 +106,28 @@ const FIELD_LABELS: Record<string, string> = {
   back: 'Réponse',
   suspended: 'Mise de côté',
   ficheId: 'Fiche',
+  icon: 'Icône',
+  moment: 'Moment',
+  order: 'Place',
+  bonus: 'Bonus',
+  auto: 'Se coche seule',
+  target: 'Objectif',
+  weekdays: 'Jours',
+  from: 'Depuis le',
+  until: 'Jusqu’au',
+  skipped: 'Pas ce jour-là',
+  estimated: 'Estimé',
+  intensity: 'Intensité',
+  body: 'Physique',
+  mind: 'Mental',
+  firstName: 'Prénom',
+  nightStartedAt: 'Nuit commencée',
 };
 
 const STATUS_LABELS: Record<string, string> = { a_revoir: 'À revoir', moyen: 'Moyen', maitrise: 'Maîtrisé' };
 
 /** Fields shown for a deleted-or-kept item, in this order, when present. */
-const SUMMARY_FIELDS = ['name', 'title', 'label', 'front', 'back', 'suspended', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'grade', 'coef', 'bedtime', 'wakeTime', 'quality', 'minutes', 'topApp', 'files', 'contentMd', 'analysisMd', 'notesMd', 'text', 'notes'];
+const SUMMARY_FIELDS = ['name', 'title', 'label', 'front', 'back', 'suspended', 'date', 'courseDate', 'start', 'end', 'status', 'level', 'kind', 'grade', 'coef', 'bedtime', 'wakeTime', 'quality', 'minutes', 'topApp', 'estimated', 'durationMin', 'intensity', 'body', 'mind', 'moment', 'target', 'weekdays', 'files', 'contentMd', 'analysisMd', 'notesMd', 'text', 'notes'];
 
 /** Fields shown for a study session: never its start time. */
 const SESSION_SUMMARY_FIELDS = ['date', 'durationMin', 'type', 'level', 'note'];
@@ -119,6 +142,7 @@ export function fieldLabel(field: string, scope?: MergeScope): string {
   if (field === 'kind' && scope === 'copies') return 'Type de copie';
   // Since P2-M27 a chapter only shows its level: its old status is kept in the data, without any effect.
   if (field === 'status' && scope === 'chapters') return 'Ancien statut (sans effet)';
+  if (field === 'kind' && scope === 'trainingLogs') return 'Type d’entraînement';
   if (field === 'note' && scope === 'studySessions') return 'Note sur l’entraînement';
   return FIELD_LABELS[field] ?? field;
 }
@@ -133,7 +157,7 @@ export function conflictSubjectKind(conflict: Conflict, subjects: readonly { id:
 export function conflictTitle(conflict: Conflict): string {
   if (conflict.scope === 'settings') return SCOPE_LABELS.settings;
   const item = conflict.local ?? conflict.remote;
-  const name = item?.title ?? item?.name ?? item?.label ?? item?.front ?? (['journal', 'studySessions', 'grades', 'sleepLogs', 'screenTimeLogs'].includes(conflict.scope) ? item?.date : undefined);
+  const name = item?.title ?? item?.name ?? item?.label ?? item?.front ?? (['journal', 'studySessions', 'grades', 'sleepLogs', 'screenTimeLogs', 'trainingLogs', 'moodLogs', 'habitDays'].includes(conflict.scope) ? item?.date : undefined);
   if (typeof name !== 'string' || !name) return SCOPE_LABELS[conflict.scope];
   // The question of a card can be long.
   return `${SCOPE_LABELS[conflict.scope]} « ${conflict.scope === 'cards' && name.length > 60 ? `${name.slice(0, 59)}…` : name} »`;
@@ -166,6 +190,12 @@ export function formatValue(field: string, value: unknown, context: ValueContext
     return formatGrade(value as { value: number; outOf: number });
   if (field === 'files' && Array.isArray(value))
     return value.length ? value.map((f) => String((f as { name?: unknown }).name ?? 'fichier')).join(', ') : '(aucun)';
+  if (field === 'kind' && context.scope === 'trainingLogs' && typeof value === 'string') return TRAINING_KIND_LABELS[value as TrainingKind] ?? value;
+  if (field === 'moment' && typeof value === 'string') return HABIT_MOMENT_LABELS[value as HabitMoment] ?? value;
+  if (field === 'quality' && typeof value === 'number') return SLEEP_QUALITY_LABELS[value as Rating] ?? String(value);
+  if (field === 'intensity' && typeof value === 'number') return INTENSITY_LABELS[value as Rating] ?? String(value);
+  if ((field === 'body' || field === 'mind') && typeof value === 'number') return MOOD_LABELS[value as Rating] ?? String(value);
+  if (field === 'weekdays' && Array.isArray(value)) return value.map((day) => WEEKDAY_SHORT[day as Weekday] ?? String(day)).join(', ');
   if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
   if (Array.isArray(value)) return value.length ? value.map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(', ') : '(aucun)';
   if (typeof value === 'object') {

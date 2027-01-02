@@ -112,6 +112,10 @@ export function pickData(state: AppData): AppData {
     grades: state.grades,
     sleepLogs: state.sleepLogs,
     screenTimeLogs: state.screenTimeLogs,
+    habits: state.habits,
+    habitDays: state.habitDays,
+    trainingLogs: state.trainingLogs,
+    moodLogs: state.moodLogs,
     settings: state.settings,
   };
 }
